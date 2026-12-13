@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DashSpec — интерактивный прототип</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#172238;--line:#26344d;--text:#e8eef8;--muted:#91a0b8;--accent:#7c9cff;--cyan:#42d6c4;--green:#4bd39b;--yellow:#f3c969;--red:#ff7b86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 70% -10%,#1d2b4a 0%,transparent 65%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.app{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}.sidebar{background:#0d1526;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.logo{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#83a5ff,#5ee4d1);display:grid;place-items:center;color:#081326;font-weight:900;font-size:19px;box-shadow:0 8px 25px #628cff33}.brand strong{font-size:17px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.nav-label{color:#647590;font-size:10px;font-weight:800;letter-spacing:1.5px;padding:0 12px;margin-bottom:5px}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;text-align:left;border-radius:9px;padding:11px 12px;color:#aab7cc;display:flex;gap:12px;align-items:center}.nav button:hover,.nav button.active{background:#1b2942;color:#fff}.nav button.active{box-shadow:inset 3px 0 var(--accent)}.nav .ico{width:19px;text-align:center;font-size:16px}.sidebar-foot{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:13px;background:#101a2c}.status-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:6px}.sidebar-foot small{color:var(--muted)}main{min-width:0;padding:24px clamp(16px,3vw,38px) 38px}.topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:26px}.eyebrow{color:var(--muted);font-size:12px}.title{font-size:26px;letter-spacing:-.7px;margin:3px 0 0}.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#162239;padding:9px 12px;border-radius:9px;color:#dce6f7}.btn:hover{background:#22324f}.btn.primary{background:var(--accent);color:#081326;border-color:transparent;font-weight:750}.avatar{height:34px;width:34px;display:grid;place-items:center;border-radius:50%;background:#293b60;color:#dce7ff;font-weight:700}.notice{border:1px solid #66572d;background:#2c2619;color:#f1dba0;border-radius:10px;padding:10px 13px;margin-bottom:19px;font-size:12px;display:flex;gap:9px;align-items:flex-start}.filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}.field{display:grid;gap:6px;color:var(--muted);font-size:11px}.field input,.field select,.search{background:#0f192b;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 10px;min-width:145px;outline:none}.field input:focus,.field select:focus,.search:focus{border-color:var(--accent)}.field .date{min-width:155px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.card{background:linear-gradient(160deg,#141f34,#101829);border:1px solid var(--line);border-radius:14px;min-width:0;box-shadow:0 10px 30px #00000010}.kpi{padding:17px}.kpi-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--muted);font-size:12px}.kpi-icon{height:30px;width:30px;display:grid;place-items:center;border-radius:9px;background:#253657;color:#a9c0ff;font-size:15px}.kpi-value{font-size:27px;font-weight:760;letter-spacing:-.8px;margin:13px 0 4px}.trend{font-size:11px;color:var(--green)}.trend.down{color:var(--red)}.muted{color:var(--muted)}.grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:15px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:17px 18px 0}.panel-head h2{font-size:14px;margin:0;font-weight:700}.panel-head p{margin:4px 0 0;color:var(--muted);font-size:11px}.chart-wrap{padding:12px 15px 14px;height:250px;position:relative}.chart-wrap canvas{width:100%;height:100%;display:block}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:11px}.legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--c);margin-right:6px}.donut-area{display:flex;align-items:center;justify-content:center;gap:22px;padding:20px 14px 25px;min-height:220px}.donut{width:150px;height:150px;border-radius:50%;position:relative;flex-shrink:0}.donut:after{content:"";position:absolute;inset:24px;border-radius:50%;background:#121c30;border:1px solid var(--line)}.donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:1;font-weight:750;font-size:20px}.donut-center small{font-size:10px;font-weight:500;color:var(--muted)}.legend-list{display:grid;gap:12px;font-size:11px;min-width:95px}.legend-list div{display:flex;gap:7px;align-items:center;color:var(--muted)}.legend-list i{width:8px;height:8px;border-radius:3px;display:inline-block}.table-panel{margin-bottom:16px}.table-tools{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 18px}.search{width:min(320px,100%);min-width:190px}.table-scroll{overflow:auto;border-top:1px solid var(--line)}table{border-collapse:collapse;width:100%;min-width:700px;text-align:left}th,td{padding:12px 16px;border-bottom:1px solid #202d43;white-space:nowrap}th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#92a2bc;background:#111a2b;cursor:pointer;user-select:none}th:hover{color:#fff}td{font-size:12px;color:#e1e9f6}tbody tr:hover{background:#18253b}.status{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:700}.status.ok{background:#14382f;color:#7ce5b7}.status.warn{background:#3a3019;color:#f4d27c}.status.err{background:#41222a;color:#ff9ba4}.status:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 18px;color:var(--muted);font-size:11px}.page-actions{display:flex;gap:5px}.page-actions button{border:1px solid var(--line);background:#152139;border-radius:7px;padding:6px 10px}.page-actions button:disabled{opacity:.35;cursor:not-allowed}.bottom-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.perf{padding:17px 18px}.perf-row{display:grid;grid-template-columns:105px 1fr 45px;gap:10px;align-items:center;margin:17px 0;font-size:11px;color:var(--muted)}.bar{height:7px;background:#26334b;border-radius:10px;overflow:hidden}.bar span{height:100%;display:block;border-radius:10px;background:linear-gradient(90deg,#698cff,#47d8c5)}.event-list{padding:7px 18px 16px}.event{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #202d43}.event:last-child{border:0}.event-icon{height:28px;width:28px;flex-shrink:0;border-radius:8px;background:#23314b;display:grid;place-items:center}.event strong{font-size:12px;font-weight:650}.event p{margin:3px 0 0;font-size:11px;color:var(--muted)}.event time{display:block;color:#71819b;font-size:10px;margin-top:4px}.view{display:none}.view.active{display:block}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.setting-card{padding:18px}.setting-card h3{margin:0 0 6px;font-size:14px}.setting-card p{font-size:12px;color:var(--muted);margin:0 0 15px}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-top:1px solid var(--line)}.setting-row label{font-size:12px}.setting-row small{display:block;color:var(--muted);margin-top:3px;font-size:10px}.toggle{appearance:none;width:37px;height:21px;background:#34425b;border-radius:20px;position:relative;cursor:pointer;flex-shrink:0}.toggle:checked{background:#698cff}.toggle:before{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:white;top:3px;left:3px;transition:.15s}.toggle:checked:before{left:19px}.empty{padding:30px;text-align:center;color:var(--muted)}.toast{position:fixed;right:20px;bottom:20px;background:#1a2b43;border:1px solid #3b5275;border-radius:10px;padding:12px 16px;box-shadow:0 12px 40px #0008;z-index:20;display:none;max-width:min(380px,calc(100vw - 40px))}.toast.show{display:block;animation:fade .2s}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.mobile-menu{display:none}.footnote{font-size:11px;color:#74839c;margin-top:20px}.pill{font-size:10px;padding:4px 7px;border-radius:6px;background:#1d2b43;color:#a8bbdc}.range{width:100%;accent-color:var(--accent)}@media(max-width:1050px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr)}}@media(max-width:780px){.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:10;inset:0 auto 0 0;width:250px;transform:translateX(-100%);transition:transform .2s;box-shadow:20px 0 40px #0006}.sidebar.open{transform:translateX(0)}.mobile-menu{display:inline-flex}.topbar{align-items:flex-start}.title{font-size:22px}.grid2,.bottom-grid{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}main{padding:18px 14px 30px}.avatar{display:none}.chart-wrap{height:230px}}@media(max-width:430px){.kpis{gap:8px}.kpi{padding:12px}.kpi-value{font-size:22px}.kpi-top{font-size:10px}.filters .field{flex:1}.field input,.field select{width:100%;min-width:0}.filters .field{min-width:calc(50% - 8px)}.top-actions .btn{padding:8px}.donut-area{gap:10px}.donut{width:125px;height:125px}.donut:after{inset:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="logo">D</div><div><strong>DashSpec</strong><small>Analytics workspace</small></div></div>
+  <div><div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div><nav class="nav" aria-label="Основная навигация">
+    <button class="active" data-view="overview"><span class="ico">◫</span>Обзор</button>
+    <button data-view="data"><span class="ico">▤</span>Данные и запросы</button>
+    <button data-view="performance"><span class="ico">◴</span>Производительность</button>
+    <button data-view="settings"><span class="ico">⚙</span>Настройки</button>
+  </nav></div>
+  <div><div class="nav-label">РЕСУРСЫ</div><nav class="nav">
+    <button id="exportJson"><span class="ico">⇩</span>Экспорт данных</button>
+    <button id="aboutBtn"><span class="ico">ⓘ</span>О прототипе</button>
+  </nav></div>
+  <div class="sidebar-foot"><div><span class="status-dot"></span><strong style="font-size:12px">Демо работает</strong></div><small>Локальные тестовые данные<br>Сервер не подключён</small></div>
+</aside>
+<main>
+  <header class="topbar">
+    <div style="display:flex;gap:11px;align-items:flex-start"><button class="btn mobile-menu" id="menuBtn" aria-label="Открыть меню">☰</button><div><div class="eyebrow">Рабочее пространство / Аналитика</div><h1 class="title" id="pageTitle">Обзор системы</h1></div></div>
+    <div class="top-actions"><span class="pill">DEMO MODE</span><button class="btn" id="refreshBtn">↻ Обновить</button><button class="btn primary" id="exportCsv">⇩ Экспорт CSV</button><div class="avatar">DS</div></div>
+  </header>
+  <div class="notice"><span>⚠</span><div><strong>Демонстрационный прототип.</strong> Все показатели, события и строки таблицы сгенерированы для примера. Реальное подключение к репозиторию, API или базам данных DashSpec не выполнено.</div></div>
+  <section class="view active" id="view-overview">
+    <div class="filters">
+      <label class="field">Дата начала<input class="date" type="date" id="startDate" aria-label="Дата начала периода"></label>
+      <label class="field">Дата окончания<input class="date" type="date" id="endDate" aria-label="Дата окончания периода"></label>
+      <label class="field">Источник данных<select id="sourceFilter"><option value="all">Все источники</option><option value="SQL Server">SQL Server</option><option value="PostgreSQL">PostgreSQL (демо)</option><option value="REST API">REST API (демо)</option></select></label>
+      <label class="field">Статус<select id="statusFilter"><option value="all">Все статусы</option><option value="Успешно">Успешно</option><option value="Медленно">Медленно</option><option value="Ошибка">Ошибка</option></select></label>
+      <button class="btn" id="resetFilters">Сбросить фильтры</button>
+    </div>
+    <div class="kpis">
+      <article class="card kpi"><div class="kpi-top">Выполнено запросов <span class="kpi-icon">↗</span></div><div class="kpi-value" id="kpiQueries">24 861</div><div class="trend">↑ 12,8% <span class="muted">к предыдущему периоду</span></div></article>
+      <article class="card kpi"><div class="kpi-top">Среднее время ответа <span class="kpi-icon">◷</span></div><div class="kpi-value" id="kpiLatency">184 мс</div><div class="trend" id="latencyTrend">↓ 8,4% <span class="muted">быстрее</span></div></article>
+      <article class="card kpi"><div class="kpi-top">Успешность запросов <span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpiSuccess">98,7%</div><div class="trend">↑ 0,6 п.п. <span class="muted">к предыдущему периоду</span></div></article>
+      <article class="card kpi"><div class="kpi-top">Активные дашборды <span class="kpi-icon">▦</span></div><div class="kpi-value" id="kpiDashboards">18</div><div class="trend"><span class="muted">Демонстрационный показатель</span></div></article>
+    </div>
+    <div class="grid2">
+      <article class="card"><div class="panel-head"><div><h2>Нагрузка и время ответа</h2><p>Синтетические значения по дням</p></div><div class="legend"><span style="--c:#7c9cff">Запросы</span><span style="--c:#42d6c4">Время ответа</span></div></div><div class="chart-wrap"><canvas id="lineChart" aria-label="График нагрузки и времени ответа"></canvas></div></article>
+      <article class="card"><div class="panel-head"><div><h2>Запросы по статусу</h2><p>Доля результатов за выбранный период</p></div><span class="pill">ТЕСТ</span></div><div class="donut-area"><div class="donut" id="donut"><div class="donut-center" id="donutCenter">98,7%<small>успешно</small></div></div><div class="legend-list"><div><i style="background:#4bd39b"></i>Успешно <b id="legOk">98,7%</b></div><div><i style="background:#f3c969"></i>Медленно <b id="legSlow">1,0%</b></div><div><i style="background:#ff7b86"></i>Ошибка <b id="legErr">0,3%</b></div></div></div></article>
+    </div>
+    <article class="card table-panel">
+      <div class="panel-head"><div><h2>Последние запросы</h2><p>Поиск, сортировка по столбцам и постраничный просмотр</p></div><span class="pill" id="rowCount">12 записей</span></div>
+      <div class="table-tools"><input class="search" id="searchInput" type="search" placeholder="Поиск по запросу, источнику или статусу…" aria-label="Поиск по таблице"><label class="field" style="display:flex;align-items:center;flex-direction:row;gap:8px">Строк на странице<select id="pageSize" style="min-width:75px"><option>5</option><option selected>8</option><option>12</option></select></label></div>
+      <div class="table-scroll"><table><thead><tr><th data-sort="id">ID ↕</th><th data-sort="query">Запрос ↕</th><th data-sort="source">Источник ↕</th><th data-sort="duration">Время ↕</th><th data-sort="rows">Строк ↕</th><th data-sort="status">Статус ↕</th><th data-sort="time">Время запуска ↕</th></tr></thead><tbody id="queryRows"></tbody></table></div>
+      <div class="pagination"><span id="pageInfo">Страница 1</span><div class="page-actions"><button id="prevPage">← Назад</button><button id="nextPage">Вперёд →</button></div></div>
+    </article>
+    <div class="bottom-grid">
+      <article class="card"><div class="panel-head"><div><h2>Использование ресурсов</h2><p>Текущие синтетические значения</p></div><span class="status ok">В норме</span></div><div class="perf"><div class="perf-row"><span>CPU</span><div class="bar"><span style="width:38%" id="cpuBar"></span></div><strong id="cpuVal">38%</strong></div><div class="perf-row"><span>Память</span><div class="bar"><span style="width:62%" id="memBar"></span></div><strong id="memVal">62%</strong></div><div class="perf-row"><span>Пул соединений</span><div class="bar"><span style="width:44%" id="poolBar"></span></div><strong id="poolVal">44%</strong></div><div class="perf-row"><span>Очередь</span><div class="bar"><span style="width:18%" id="queueBar"></span></div><strong id="queueVal">18%</strong></div></div></article>
+      <article class="card"><div class="panel-head"><div><h2>События системы</h2><p>Пример ленты событий</p></div><span class="pill">DEMO</span></div><div class="event-list" id="events"><div class="event"><div class="event-icon">✓</div><div><strong>Обновление дашборда завершено</strong><p>Dashboard: Operations Overview</p><time>2 минуты назад</time></div></div><div class="event"><div class="event-icon">◷</div><div><strong>Запрос выполнялся дольше обычного</strong><p>SQL Server · 1,42 с</p><time>8 минут назад</time></div></div><div class="event"><div class="event-icon">↻</div><div><strong>Демо-метрики обновлены</strong><p>Сгенерированы локально в браузере</p><time>15 минут назад</time></div></div></div></article>
+    </div>
+  </section>
+  <section class="view" id="view-data">
+    <div class="notice"><span>ℹ</span><div>Этот экран показывает только локальный демонстрационный набор запросов. Выполнение SQL и соединение с источниками не производится.</div></div>
+    <article class="card table-panel"><div class="panel-head"><div><h2>Каталог запросов</h2><p>Управление и просмотр тестовых записей</p></div><button class="btn primary" id="addQuery">＋ Добавить демо-запись</button></div><div class="table-tools"><input class="search" id="dataSearch" placeholder="Поиск в каталоге…" type="search"><button class="btn" id="exportJson2">Экспорт JSON</button></div><div class="table-scroll"><table><thead><tr><th>ID</th><th>Название</th><th>Источник</th><th>Длительность</th><th>Строк</th><th>Статус</th></tr></thead><tbody id="dataRows"></tbody></table></div><div class="pagination"><span id="dataCount">0 записей</span><span class="muted">Данные можно экспортировать в JSON или CSV</span></div></article>
+  </section>
+  <section class="view" id="view-performance">
+    <div class="notice"><span>⚠</span><div>Показатели производительности ниже — случайно варьируемая демонстрация. Это не телеметрия реального сервера DashSpec.</div></div>
+    <div class="kpis"><article class="card kpi"><div class="kpi-top">CPU <span class="kpi-icon">⌁</span></div><div class="kpi-value" id="perfCpu">38%</div><div class="muted">Синтетическая нагрузка</div></article><article class="card kpi"><div class="kpi-top">Память <span class="kpi-icon">▤</span></div><div class="kpi-value" id="perfMem">62%</div><div class="muted">Условный процент</div></article><article class="card kpi"><div class="kpi-top">P95 задержка <span class="kpi-icon">◷</span></div><div class="kpi-value" id="perfP95">420 мс</div><div class="muted">Демо-оценка</div></article><article class="card kpi"><div class="kpi-top">Очередь <span class="kpi-icon">≋</span></div><div class="kpi-value" id="perfQueue">18%</div><div class="muted">Условная заполненность</div></article></div>
+    <div class="grid2"><article class="card"><div class="panel-head"><div><h2>Ресурсы во времени</h2><p>Перерисуйте график кнопкой обновления</p></div></div><div class="chart-wrap"><canvas id="perfChart"></canvas></div></article><article class="card"><div class="panel-head"><div><h2>Рекомендации по наблюдаемости</h2><p>Что подключить в реальной системе</p></div></div><div class="event-list"><div class="event"><div class="event-icon">1</div><div><strong>Метрики приложения</strong><p>CPU, память, GC, активные запросы и очереди через .NET metrics.</p></div></div><div class="event"><div class="event-icon">2</div><div><strong>Трассировка запросов</strong><p>OpenTelemetry: время компиляции, SQL, чтения и сериализации.</p></div></div><div class="event"><div class="event-icon">3</div><div><strong>Алерты</strong><p>Пороговые значения p95, ошибок, тайм-аутов и заполнения очереди.</p></div></div></div></article></div>
+  </section>
+  <section class="view" id="view-settings">
+    <div class="notice"><span>ℹ</span><div>Настройки применяются только к этому прототипу в текущей вкладке. Они не изменяют настройки реального сервера.</div></div>
+    <div class="settings-grid">
+      <article class="card setting-card"><h3>Внешний вид</h3><p>Настройки интерфейса прототипа</p><div class="setting-row"><div><label for="compactToggle">Компактные таблицы</label><small>Уменьшить вертикальные отступы</small></div><input class="toggle" id="compactToggle" type="checkbox"></div><div class="setting-row"><div><label for="motionToggle">Анимации интерфейса</label><small>Разрешить переходы и анимации</small></div><input class="toggle" id="motionToggle" type="checkbox" checked></div><div class="setting-row"><div><label for="refreshToggle">Автообновление демо-метрик</label><small>Обновлять синтетические значения вручную или автоматически</small></div><input class="toggle" id="refreshToggle" type="checkbox"></div></article>
+      <article class="card setting-card"><h3>Производительность</h3><p>Локальные параметры отображения</p><div class="setting-row"><div><label for="chartPoints">Точек на графике</label><small>Влияет на детализацию визуализации</small></div><select id="chartPoints" class="field-input"><option value="7">7</option><option value="14" selected>14</option><option value="30">30</option></select></div><div class="setting-row"><div><label for="defaultPageSize">Размер страницы</label><small>Число строк таблицы по умолчанию</small></div><select id="defaultPageSize" class="field-input"><option>5</option><option selected>8</option><option>12</option></select></div><div class="setting-row"><div><label>Сбросить демо-данные</label><small>Вернуть первоначальный набор записей</small></div><button class="btn" id="resetData">Сбросить</button></div></article>
+      <article class="card setting-card"><h3>Интеграция</h3><p>Статус подключения</p><div class="setting-row"><div><label>Реальный DashSpec API</label><small>Подключение не настроено</small></div><span class="status warn">Не подключён</span></div><div class="setting-row"><div><label>Источники данных</label><small>Записи являются демонстрационными</small></div><span class="status warn">Только демо</span></div><div class="setting-row"><div><label>Внешние библиотеки</label><small>Графики рисуются встроенным Canvas</small></div><span class="status ok">Не требуются</span></div></article>
+      <article class="card setting-card"><h3>Экспорт и приватность</h3><p>Все действия выполняются локально</p><div class="setting-row"><div><label>Экспорт CSV</label><small>Текущий набор строк в формате CSV</small></div><button class="btn" id="settingsCsv">Экспорт</button></div><div class="setting-row"><div><label>Экспорт JSON</label><small>Демо-запросы и метаданные прототипа</small></div><button class="btn" id="settingsJson">Экспорт</button></div></article>
+    </div>
+  </section>
+  <p class="footnote">DashSpec UI prototype · автономный HTML · данные вымышлены · нет подключения к реальному серверу или репозиторию.</p>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const initialRows=[
+{id:"Q-1042",query:"RevenueByMonth",source:"SQL Server",duration:142,rows:360,status:"Успешно",time:"10:42:18"},
+{id:"Q-1041",query:"ActiveUsersSummary",source:"SQL Server",duration:86,rows:24,status:"Успешно",time:"10:41:52"},
+{id:"Q-1040",query:"OrdersByRegion",source:"PostgreSQL",duration:1280,rows:8,status:"Медленно",time:"10:41:04"},
+{id:"Q-1039",query:"CustomerSegments",source:"REST API",duration:314,rows:120,status:"Успешно",time:"10:39:47"},
+{id:"Q-1038",query:"InventorySnapshot",source:"SQL Server",duration:95,rows:842,status:"Успешно",time:"10:38:21"},
+{id:"Q-1037",query:"PaymentFailures",source:"PostgreSQL",duration:1680,rows:13,status:"Ошибка",time:"10:37:55"},
+{id:"Q-1036",query:"ConversionFunnel",source:"SQL Server",duration:242,rows:6,status:"Успешно",time:"10:36:12"},
+{id:"Q-1035",query:"LatencyPercentiles",source:"REST API",duration:528,rows:7,status:"Медленно",time:"10:35:09"},
+{id:"Q-1034",query:"ProductPerformance",source:"SQL Server",duration:116,rows:88,status:"Успешно",time:"10:34:43"},
+{id:"Q-1033",query:"DailyRevenue",source:"PostgreSQL",duration:174,rows:30,status:"Успешно",time:"10:33:17"},
+{id:"Q-1032",query:"StockAlerts",source:"SQL Server",duration:91,rows:4,status:"Успешно",time:"10:32:08"},
+{id:"Q-1031",query:"UserCohorts",source:"REST API",duration:910,rows:16,status:"Медленно",time:"10:31:29"},
+{id:"Q-1030",query:"MonthlyRetention",source:"PostgreSQL",duration:205,rows:12,status:"Успешно",time:"10:30:10"},
+{id:"Q-1029",query:"SystemHealth",source:"SQL Server",duration:68,rows:9,status:"Успешно",time:"10:29:56"},
+{id:"Q-1028",query:"FailedJobs",source:"REST API",duration:1320,rows:21,status:"Ошибка",time:"10:28:42"},
+{id:"Q-1027",query:"SessionDuration",source:"SQL Server",duration:182,rows:60,status:"Успешно",time:"10:27:31"},
+{id:"Q-1026",query:"WeeklyActiveUsers",source:"PostgreSQL",duration:143,rows:7,status:"Успешно",time:"10:26:08"},
+{id:"Q-1025",query:"ApiRequests",source:"REST API",duration:660,rows:1680,status:"Медленно",time:"10:25:44"}
+];
+let rows=initialRows.map(x=>({...x})),sortKey="time",sortDir=-1,page=1,dataPage=1,toastTimer,autoTimer=null;
+const fmt=n=>new Intl.NumberFormat("ru-RU").format(n);
+function notify(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3000)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function filteredRows(searchId="#searchInput"){
+ const q=($(searchId)?.value||"").trim().toLowerCase(),source=$("#sourceFilter")?.value||"all",status=$("#statusFilter")?.value||"all";
+ return rows.filter(r=>(!q||[r.id,r.query,r.source,r.status].join(" ").toLowerCase().includes(q))&&(source==="all"||r.source===source)&&(status==="all"||r.status===status));
+}
+function statusHtml(s){const c=s==="Успешно"?"ok":s==="Медленно"?"warn":"err";return `<span class="status ${c}">${escapeHtml(s)}</span>`}
+function renderTable(){
+ const data=filteredRows(),size=Number($("#pageSize").value),pages=Math.max(1,Math.ceil(data.length/size));page=Math.min(page,pages);
+ const sorted=[...data].sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(typeof x==="number"&&typeof y==="number")return (x-y)*sortDir;return String(x).localeCompare(String(y),"ru",{numeric:true})*sortDir});
+ const slice=sorted.slice((page-1)*size,page*size);
+ $("#queryRows").innerHTML=slice.length?slice.map(r=>`<tr><td>${escapeHtml(r.id)}</td><td><strong>${escapeHtml(r.query)}</strong></td><td>${escapeHtml(r.source)}</td><td>${fmt(r.duration)} мс</td><td>${fmt(r.rows)}</td><td>${statusHtml(r.status)}</td><td>${escapeHtml(r.time)}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">Ничего не найдено. Измените фильтры или поисковый запрос.</td></tr>`;
+ $("#rowCount").textContent=`${data.length} записей`;$("#pageInfo").textContent=`Страница ${page} из ${pages}`;$("#prevPage").disabled=page<=1;$("#nextPage").disabled=page>=pages;
+}
+function renderDataTable(){
+ const q=($("#dataSearch").value||"").toLowerCase(),data=rows.filter(r=>[r.id,r.query,r.source,r.status].join(" ").toLowerCase().includes(q));
+ $("#dataRows").innerHTML=data.length?data.map(r=>`<tr><td>${escapeHtml(r.id)}</td><td><strong>${escapeHtml(r.query)}</strong></td><td>${escapeHtml(r.source)}</td><td>${fmt(r.duration)} мс</td><td>${fmt(r.rows)}</td><td>${statusHtml(r.status)}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">Записи не найдены</td></tr>`;
+ $("#dataCount").textContent=`${data.length} из ${rows.length} записей`;
+}
+function getFilteredMetrics(){
+ const data=filteredRows(),total=data.length||1,ok=data.filter(r=>r.status==="Успешно").length,slow=data.filter(r=>r.status==="Медленно").length,err=data.filter(r=>r.status==="Ошибка").length;
+ return {data,total,ok:ok/total*100,slow:slow/total*100,err:err/total*100,avg:data.reduce((a,r)=>a+r.duration,0)/total};
+}
+function getPeriodDays(){
+ const start=$("#startDate").value,end=$("#endDate").value;
+ if(!start||!end)return 30;
+ const a=new Date(start+"T00:00:00"),b=new Date(end+"T00:00:00");
+ if(b<a)return 1;
+ return Math.max(1,Math.round((b-a)/86400000)+1);
+}
+function renderMetrics(){
+ const m=getFilteredMetrics(),days=getPeriodDays(),scale=days/30;
+ $("#kpiQueries").textContent=fmt(Math.round((24861*(m.data.length/rows.length||.05))*scale));
+ $("#kpiLatency").textContent=`${Math.round(m.avg)} мс`;
+ $("#kpiSuccess").textContent=`${m.ok.toLocaleString("ru-RU",{maximumFractionDigits:1})}%`;
+ $("#kpiDashboards").textContent=fmt(Math.max(1,Math.round(18*(m.data.length/rows.length||.05))));
+ $("#donutCenter").innerHTML=`${m.ok.toLocaleString("ru-RU",{maximumFractionDigits:1})}%<small>успешно</small>`;
+ $("#legOk").textContent=`${m.ok.toLocaleString("ru-RU",{maximumFractionDigits:1})}%`;
+ $("#legSlow").textContent=`${m.slow.toLocaleString("ru-RU",{maximumFractionDigits:1})}%`;
+ $("#legErr").textContent=`${m.err.toLocaleString("ru-RU",{maximumFractionDigits:1})}%`;
+ $("#donut").style.background=`conic-gradient(#4bd39b 0 ${m.ok}%,#f3c969 ${m.ok}% ${m.ok+m.slow}%,#ff7b86 ${m.ok+m.slow}% 100%)`;
+ drawLineChart($("#lineChart"),Number($("#chartPoints")?.value||14));
+}
+function drawLineChart(canvas,n){
+ if(!canvas||!canvas.getContext)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ const dpr=window.devicePixelRatio||1;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);const c=canvas.getContext("2d");c.scale(dpr,dpr);
+ const w=rect.width,h=rect.height,p={l:35,r:12,t:15,b:28},cw=w-p.l-p.r,ch=h-p.t-p.b;
+ c.clearRect(0,0,w,h);const vals=Array.from({length:n},(_,i)=>({q:45+Math.sin(i*.72)*13+Math.random()*10,lat:25+Math.cos(i*.55)*9+Math.random()*7}));
+ c.font="10px system-ui";c.fillStyle="#7f90aa";c.strokeStyle="#27354c";c.lineWidth=1;
+ for(let i=0;i<5;i++){let y=p.t+ch*i/4;c.beginPath();c.moveTo(p.l,y);c.lineTo(w-p.r,y);c.stroke();c.fillText(String(100-i*25),2,y+3)}
+ const series=[{key:"q",color:"#7c9cff",max:100},{key:"lat",color:"#42d6c4",max:50}];
+ series.forEach(s=>{c.beginPath();vals.forEach((v,i)=>{let x=p.l+cw*i/(n-1||1),y=p.t+ch*(1-v[s.key]/s.max);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle=s.color;c.lineWidth=2;c.stroke();vals.forEach((v,i)=>{if(i%Math.max(1,Math.floor(n/7))===0){let x=p.l+cw*i/(n-1||1),y=p.t+ch*(1-v[s.key]/s.max);c.beginPath();c.arc(x,y,2.3,0,Math.PI*2);c.fillStyle=s.color;c.fill()}})});
+ for(let i=0;i<5;i++){let x=p.l+cw*i/4;c.fillStyle="#7f90aa";c.fillText(["−"+Math.round(n), "−"+Math.round(n*.75),"−"+Math.round(n*.5),"−"+Math.round(n*.25),"сейчас"][i],x-10,h-7)}
+}
+function drawPerfChart(){
+ const canvas=$("#perfChart");if(!canvas)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=window.devicePixelRatio||1;canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;const c=canvas.getContext("2d");c.scale(dpr,dpr);const w=rect.width,h=rect.height,p={l:35,r:10,t:12,b:25},cw=w-p.l-p.r,ch=h-p.t-p.b;c.clearRect(0,0,w,h);c.font="10px system-ui";
+ for(let i=0;i<5;i++){const y=p.t+ch*i/4;c.strokeStyle="#27354c";c.beginPath();c.moveTo(p.l,y);c.lineTo(w-p.r,y);c.stroke();c.fillStyle="#7f90aa";c.fillText(String(100-i*25)+"%",1,y+3)}
+ [{color:"#7c9cff",base:35},{color:"#42d6c4",base:60}].forEach(s=>{c.beginPath();for(let i=0;i<20;i++){const x=p.l+cw*i/19,y=p.t+ch*(1-(s.base+Math.sin(i*.7)*9+Math.random()*6)/100);i?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=s.color;c.lineWidth=2;c.stroke()});
+}
+function updateResources(){
+ const v={cpu:rand(22,68),mem:rand(45,79),pool:rand(25,70),queue:rand(5,38)},set=(name,val)=>{const bar=$("#"+name+"Bar"),txt=$("#"+name+"Val");if(bar)bar.style.width=val+"%";if(txt)txt.textContent=val+"%"};
+ Object.entries(v).forEach(([k,x])=>set(k,x));
+ $("#perfCpu").textContent=v.cpu+"%";$("#perfMem").textContent=v.mem+"%";$("#perfQueue").textContent=v.queue+"%";$("#perfP95").textContent=rand(220,620)+" мс";drawPerfChart();
+}
+function rand(a,b){return Math.floor(a+Math.random()*(b-a+1))}
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify("Файл "+name+" подготовлен для скачивания")}
+function toCsv(data){const cols=["id","query","source","duration","rows","status","time"];return "\uFEFF"+[cols.join(";"),...data.map(r=>cols.map(k=>`"${String(r[k]).replace(/"/g,'""')}"`).join(";"))].join("\r\n")}
+function exportCsv(){download("dashspec-demo-queries.csv",toCsv(rows),"text/csv;charset=utf-8")}
+function exportJson(){download("dashspec-demo-export.json",JSON.stringify({notice:"Демонстрационные данные. Реальная интеграция с DashSpec не подключена.",generatedAt:new Date().toISOString(),queries:rows},null,2),"application/json")}
+function setView(name){$$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));$$(".nav [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("#pageTitle").textContent=({overview:"Обзор системы",data:"Данные и запросы",performance:"Производительность",settings:"Настройки"})[name]||"DashSpec";$("#sidebar").classList.remove("open");if(name==="performance")setTimeout(drawPerfChart,30)}
+$$(".nav [data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+$("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+$("#searchInput").addEventListener("input",()=>{page=1;renderTable()});
+$("#dataSearch").addEventListener("input",renderDataTable);
+$("#pageSize").addEventListener("change",()=>{page=1;renderTable()});
+$("#prevPage").addEventListener("click",()=>{page--;renderTable()});$("#nextPage").addEventListener("click",()=>{page++;renderTable()});
+$$("th[data-sort]").forEach(th=>th.addEventListener("click",()=>{const k=th.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}page=1;renderTable();$$("th[data-sort]").forEach(t=>t.textContent=t.dataset.sort===k?t.textContent.replace(/[↑↓↕]/g,"")+(sortDir===1?" ↑":" ↓"):t.textContent.replace(/[↑↓]/g,"↕"))}));
+["period","sourceFilter","statusFilter"].forEach(id=>$("#"+id).addEventListener("change",()=>{page=1;renderTable();renderMetrics()}));
+$("#resetFilters").addEventListener("click",()=>{setDefaultDates();$("#sourceFilter").value="all";$("#statusFilter").value="all";$("#searchInput").value="";page=1;renderTable();renderMetrics();notify("Фильтры сброшены")});
+$("#refreshBtn").addEventListener("click",()=>{updateResources();renderMetrics();notify("Демо-метрики обновлены локально")});
+$("#exportCsv").addEventListener("click",exportCsv);$("#exportJson").addEventListener("click",exportJson);$("#exportJson2").addEventListener("click",exportJson);$("#settingsCsv").addEventListener("click",exportCsv);$("#settingsJson").addEventListener("click",exportJson);
+$("#aboutBtn").addEventListener("click",()=>notify("DashSpec — автономный UI-прототип. Реальные API и базы данных не подключены."));
+$("#addQuery").addEventListener("click",()=>{const n=rows.length+1025;rows.unshift({id:"Q-"+n,query:"DemoQuery"+n,source:"SQL Server",duration:rand(50,1500),rows:rand(1,1500),status:"Успешно",time:new Date().toLocaleTimeString("ru-RU")});page=1;renderTable();renderDataTable();renderMetrics();notify("Добавлена демонстрационная запись")});
+$("#resetData").addEventListener("click",()=>{rows=initialRows.map(x=>({...x}));page=1;renderTable();renderDataTable();renderMetrics();notify("Демо-данные восстановлены")});
+$("#defaultPageSize").addEventListener("change",e=>{$("#pageSize").value=e.target.value;page=1;renderTable()});
+$("#chartPoints").addEventListener("change",renderMetrics);
+$("#compactToggle").addEventListener("change",e=>{document.body.classList.toggle("compact",e.target.checked);$$("td,th").forEach(el=>{el.style.padding=e.target.checked?"7px 12px":""});notify("Компактный режим "+(e.target.checked?"включён":"выключен"))});
+$("#motionToggle").addEventListener("change",e=>{document.documentElement.style.setProperty("--transition",e.target.checked?".2s":"0s");document.querySelectorAll("*").forEach(el=>{if(!e.target.checked)el.style.animationDuration="0s"})});
+$("#refreshToggle").addEventListener("change",e=>{if(autoTimer)clearInterval(autoTimer);autoTimer=null;if(e.target.checked){autoTimer=setInterval(updateResources,5000);notify("Автообновление демо включено (5 с)")}else notify("Автообновление демо выключено")});
+window.addEventListener("resize",()=>{renderMetrics();drawPerfChart()});
+setDefaultDates();renderTable();renderDataTable();renderMetrics();updateResources();
+})();
+</script>
+</body>
+</html>

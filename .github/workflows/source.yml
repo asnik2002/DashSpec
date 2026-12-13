@@ -1,0 +1,21 @@
+name: Original HTML checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c SHA256SUMS.txt
+      - name: Parse inline JavaScript
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          import re, subprocess
+          for file in Path('.').rglob('*.html'):
+              scripts=re.findall(r'<script[^>]*>(.*?)</script>',file.read_text(encoding='utf8'),re.S|re.I)
+              assert scripts
+              for script in scripts:
+                  subprocess.run(['node','--check'],input=script,text=True,check=True)
+          PYTHON
