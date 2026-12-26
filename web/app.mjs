@@ -34,18 +34,26 @@ let reportConfig=defaultReportConfig(),reportConfigWarning=false,reportHistory=i
 const reportConfigKey="dashspec.fixture.report-layout.v1";
 let draftUndo=null;
 function setReportDraft(config,reset=false){
-  draftUndo=reset||!draftUndo?initialReportDraftHistory(config):changeReportDraftHistory(draftUndo,config);
+  draftUndo=reset?initialReportDraftHistory(config):changeReportDraftHistory(draftUndo??initialReportDraftHistory(reportConfig),config);
   reportConfig=draftUndo.present;reportDraft=JSON.stringify(config)!==JSON.stringify(reportPublished(reportHistory).config);render();
 }
 function navigateDraftHistory(direction){
   if(!draftUndo)return;const next=direction==="undo"?undoReportDraft(draftUndo):redoReportDraft(draftUndo);if(next===draftUndo)return;draftUndo=next;reportConfig=next.present;reportDraft=JSON.stringify(reportConfig)!==JSON.stringify(reportPublished(reportHistory).config);render();
 }
+document.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.isComposing||event.repeat||!event.ctrlKey||event.altKey||event.metaKey||!reportViews.has(view)||!draftUndo)return;
+  if(event.target instanceof Element&&event.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return;
+  if(document.querySelector("dialog[open]")&&!$("settingsDialog").open)return;
+  const key=event.key.toLowerCase(),direction=key==="z"?(event.shiftKey?"redo":"undo"):key==="y"&&!event.shiftKey?"redo":null;
+  if(!direction||!(direction==="undo"?draftUndo.past.length:draftUndo.future.length))return;
+  event.preventDefault();navigateDraftHistory(direction);
+});
 function saveReportPage(next){
   try{setReportDraft(updateReportPage(reportConfig,view,next))}catch(e){error(e)}
 }
 function reportSession(){
   return {
-    canUndo:!!draftUndo?.past.length,canRedo:!!draftUndo?.future.length,undo:()=>navigateDraftHistory("undo"),redo:()=>navigateDraftHistory("redo"),version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
+    undoDepth:draftUndo?.past.length??0,redoDepth:draftUndo?.future.length??0,canUndo:!!draftUndo?.past.length,canRedo:!!draftUndo?.future.length,undo:()=>navigateDraftHistory("undo"),redo:()=>navigateDraftHistory("redo"),version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
     templates:()=>readTemplates().items.map(t=>t.name),saveTemplate:name=>saveTemplate(name,reportConfig),loadTemplate:name=>setReportDraft(loadTemplate(name)),removeTemplate:name=>removeTemplate(name),
     publish:()=>{try{
       // Optimistic stale-tab detection; localStorage is not a transactional CAS.
