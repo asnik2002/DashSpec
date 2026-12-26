@@ -434,6 +434,7 @@ function setupDialogs(){
   window.addEventListener("pagehide",()=>stopVoice?.());
 }
 function render(refreshSettings=true){
+  if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(view))sourceData=createSourceFixture();
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
@@ -446,6 +447,7 @@ function render(refreshSettings=true){
   installTableFilters(document,lang,view,["editor","compare","catalog"].includes(view)?()=>{page=0;render()}:null);installButtonTips(document,lang);
 }
 function showView(v){
+  if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();
   const nextData=v==="editor"?editorData:reportData;
   if(data!==nextData){
     if(data===editorData)editorFilters=filters();else reportFilters=filters();
@@ -460,14 +462,18 @@ function showView(v){
 }
 async function boot(){
   const responses=await Promise.all([fetch("catalog.json"),fetch("fixture.json")]);if(responses.some(r=>!r.ok))throw Error("Fixture assets unavailable");
-  catalog=await responses[0].json();editorData=indexFixtureData(await responses[1].json());reportData=indexFixtureData(createReportFixture());sourceData=createSourceFixture();data=reportData;
+  catalog=await responses[0].json();editorData=indexFixtureData(await responses[1].json());
+  const loading=document.createElement("p");loading.setAttribute("role","status");loading.textContent="Подготовка данных первого раздела…";$("reports").hidden=false;$("reports").replaceChildren(loading);
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  reportData=indexFixtureData(createReportFixture());data=reportData;
   if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
   settings=history.at(-1).settings;
   try{reportStoredRaw=localStorage.getItem(reportConfigKey);if(reportStoredRaw!==null){reportHistory=decodeReportHistory(reportStoredRaw);reportConfig=reportPublished(reportHistory).config}}catch{reportConfigWarning=true}
   replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
-  fillFilters();syncControls();setLanguage();showView("programs");setupDialogs();addFullscreenButton($("chart").closest(".chart-panel"),lang,$("chart").closest(".chart-panel").querySelector(".panel-head"));
+  fillFilters();syncControls();setLanguage();showView("programs");setupDialogs();
+  const warmSources=()=>{if(!sourceData)sourceData=createSourceFixture()};if(typeof requestIdleCallback==="function")requestIdleCallback(warmSources);else setTimeout(warmSources,1500);addFullscreenButton($("chart").closest(".chart-panel"),lang,$("chart").closest(".chart-panel").querySelector(".panel-head"));
   $("editorTitleFilter").onclick=()=>chartFilter($("editorTitleFilter"));
   try{bookmarks=readBookmarks();refreshBookmarks()}catch(e){refreshBookmarks();error(e)}
   $("saveBookmark").onclick=()=>{try{persistBookmarks(saveBookmark(readBookmarks(),{name:$("bookmarkName").value.trim(),filters:filters(),settings:validateView(settings,filters()),sourceVersion:history.at(-1).version},data,catalog));$("bookmarkName").value="";clearError()}catch(e){error(e)}};
