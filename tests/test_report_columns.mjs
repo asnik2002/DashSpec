@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {virtualReportWindow} from "../web/report-window.mjs";
 import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "../web/report-columns.mjs";
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
 let checks=0;function check(f){f();checks++}
@@ -28,4 +29,11 @@ for(const view of ["overview","programs","users","computers","analytics"]){
 const history=initialReportHistory(),draft=structuredClone(config);
 draft.pages.users.tables.groups.items.users.width=240;
 check(()=>assert.equal(publishReportHistory(history,draft,1).revisions.at(-1).config.pages.users.tables.groups.items.users.width,240));
-console.log("PASS report column profiles: "+checks+" checks");
+// Test runner prints the summary after all window assertions.
+
+check(()=>assert.deepEqual(virtualReportWindow(1000,0,34,340,5),{start:0,end:20,top:0,bottom:33320,total:1000}));
+check(()=>{const w=virtualReportWindow(1000,3400,34,340,5);assert.equal(w.end-w.start,20);assert.ok(w.start<=100&&w.end>100);assert.equal(w.top+(w.end-w.start)*34+w.bottom,34000)});
+check(()=>assert.deepEqual(virtualReportWindow(0,0,34,340,5),{start:0,end:0,top:0,bottom:0,total:0}));
+check(()=>assert.throws(()=>virtualReportWindow(10,-1)));
+
+console.log("PASS report columns + viewport: "+checks+" checks");
