@@ -16,10 +16,13 @@
     "id": "c2",
     "label": "Pictorial Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pictorial",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -133,20 +136,26 @@
     "id": "c12",
     "label": "Polar Area",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "polar-area",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c13",
     "label": "Rose Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "polar-area",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -269,10 +278,13 @@
     "id": "c24",
     "label": "Treemap",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "treemap",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -434,10 +446,13 @@
     "id": "c39",
     "label": "Treemap / Partition",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "treemap",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -628,10 +643,13 @@
     "id": "c55",
     "label": "Radial Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "radial-bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -953,10 +971,13 @@
     "id": "c86",
     "label": "Polar Bar",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "polar-bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1279,10 +1300,13 @@
     "id": "c116",
     "label": "Stem-and-Leaf display",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "stem-leaf",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

@@ -35,7 +35,7 @@ def main():
             page.select_option("#chartType","c17");page.click("#preview")
             assert page.locator("#matrix").is_visible()
             page.select_option("#channel","GUARD")
-            for id in ["c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"]:
+            for id in ["c2","c12","c13","c24","c39","c55","c86","c116","c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"]:
                 page.select_option("#chartType",id);page.click("#preview")
                 assert page.locator("#error").is_hidden(),id
                 assert page.locator("#chart").is_visible(),id

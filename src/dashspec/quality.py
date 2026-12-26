@@ -41,7 +41,7 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
     return [*history,{"scope":scope,"revision":len(history)+1,"state":state,"coverage":coverage,
                       "as_of":as_of,"evidence_ref":evidence_ref,
                       "closed_at":as_of if state in ("closed","corrected") else None,
-                      "invalidate":bool(last and last["evidence_ref"]!=evidence_ref)}]
+                      "invalidate":bool(last and (last["state"],last["coverage"],last["evidence_ref"])!=(state,coverage,evidence_ref))}]
 
 def resolve(profile, observations, *, as_of, target):
     """Explicit product/metric/scope/version/unit/semantics/period match. No implicit sums.
@@ -81,7 +81,7 @@ def resolve(profile, observations, *, as_of, target):
             elif row["value"] is None: reason="unknown"
             elif row.get("quality")!="confirmed": reason="unconfirmed"
             elif abs((reference-observed).total_seconds())>lag: reason="stale"
-            elif row["coverage"] is None or row["coverage"]<minimum: reason="insufficient_coverage"
+            elif row["coverage"] is None or row["coverage"]<=0 or row["coverage"]<minimum: reason="insufficient_coverage"
             else: reason="eligible"
         visible=deepcopy(row) if reason!="not_available_as_of" else None
         series.append({"source":pair,"reason":reason,"observation":visible})
@@ -89,13 +89,14 @@ def resolve(profile, observations, *, as_of, target):
     candidates=series[:1] if mode=="strict" else series
     if mode!="compare":
         chosen=next((r for r in candidates if r["reason"]=="eligible"),None)
-    # All deltas are relative to primary, only comparable eligible observations.
+    # Deltas require equal, positive known coverage as well as eligibility.
+    # Unequal coverage observations remain visible as separate series.
     deltas=[]
     first=series[0]
     if first["reason"]=="eligible":
         base=first["observation"]["value"]
         for item in series[1:]:
-            if item["reason"]=="eligible":
+            if item["reason"]=="eligible" and item["observation"]["coverage"]==first["observation"]["coverage"]:
                 d=item["observation"]["value"]-base
                 deltas.append({"source":item["source"],"delta":d,"absolute":abs(d),
                                "relative_percent":100*d/base if base!=0 else None})

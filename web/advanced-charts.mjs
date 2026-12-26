@@ -2,6 +2,8 @@
 // no fabricated duration, capacity, OHLC, hierarchical or geographic data.
 export const advancedTypes=Object.freeze({
   "pie":"frequency","doughnut":"frequency","pareto":"frequency",
+  "polar-area":"frequency","polar-bar":"frequency","radial-bar":"frequency",
+  "treemap":"frequency","pictorial":"frequency","stem-leaf":"stem",
   "scatter-time":"time","strip":"distribution","jitter":"distribution",
   "slope":"endpoints","dumbbell":"endpoints","waterfall":"change",
   "calendar":"calendar","timeline":"time"
@@ -23,8 +25,18 @@ export function prepareAdvanced(renderer,rows){
     const counts=new Map();for(const r of known)counts.set(r.value,(counts.get(r.value)||0)+1);
     if(counts.size>24)throw Error("Too many distinct sample values; select histogram");
     const frequencies=[...counts].map(([value,count])=>({value,count})).sort((a,b)=>renderer==="pareto"?b.count-a.count||a.value-b.value:a.value-b.value);
+    if(renderer==="pictorial"&&(known.length>240||frequencies.length>12||frequencies.some(r=>r.count>100)))throw Error("Pictorial mark layout exceeds limit");
+    if(renderer==="radial-bar"&&frequencies.length>12)throw Error("Radial ring layout exceeds limit");
     let cumulative=0;
     return {...base,frequencies:frequencies.map(r=>({...r,fraction:r.count/known.length,cumulative:(cumulative+=r.count)/known.length}))};
+  }
+  if(base.kind==="stem"){
+    if(known.length>200||known.some(r=>!Number.isSafeInteger(r.value)||r.value>1000000))throw Error("Stem-and-leaf requires bounded integer samples");
+    const groups=new Map();
+    for(const r of known){const stem=Math.floor(r.value/10);if(!groups.has(stem))groups.set(stem,[]);groups.get(stem).push(r.value%10)}
+    const stems=[...groups].sort((a,b)=>a[0]-b[0]).map(([stem,leaves])=>({stem,leaves:leaves.sort((a,b)=>a-b)}));
+    if(stems.length>12||stems.some(r=>r.leaves.length>20))throw Error("Stem-and-leaf layout exceeds limit");
+    return {...base,stems};
   }
   if(base.kind==="endpoints"){
     if(series.length<2||series[0].value===null||series.at(-1).value===null)throw Error("Both observed endpoints required");
@@ -74,7 +86,36 @@ export function drawAdvanced(ctx,width,height,renderer,model,settings,{fg,line,u
   const flags=()=>tr("unknown")+": "+model.missing+" · "+tr("provisional")+": "+model.provisional;
   if(model.kind==="frequency"){
     const freqs=model.frequencies,n=freqs.length;
-    if(renderer==="pareto"){
+    const max=Math.max(...freqs.map(r=>r.count));
+    if(renderer==="polar-area"||renderer==="polar-bar"){
+      const cx=width*.38,cy=height*.48,R=Math.min(width*.23,height*.37);
+      freqs.forEach((v,i)=>{
+        const a=-Math.PI/2+i*2*Math.PI/n,b=a+2*Math.PI/n,
+          r=R*(renderer==="polar-area"?Math.sqrt(v.count/max):v.count/max),
+          gap=renderer==="polar-bar"?(b-a)*.09:0;
+        ctx.fillStyle=palette(color,i);ctx.beginPath();ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,r,a+gap,b-gap);ctx.closePath();ctx.fill();
+      });
+      if(settings.legend)freqs.slice(0,10).forEach((v,i)=>{const x=width*.67,y=30+i*22;ctx.fillStyle=palette(color,i);ctx.fillRect(x,y-9,9,9);text(short(v.value)+": "+v.count,x+14,y)});
+      text(tr(renderer==="polar-area"?"frequencyArea":"frequencyRadius"),left,16);
+    }else if(renderer==="treemap"){
+      let x=left;
+      freqs.forEach((v,i)=>{const ww=w*v.fraction;ctx.fillStyle=palette(color,i);ctx.fillRect(x,top,ww,h);ctx.strokeStyle=line;ctx.strokeRect(x,top,ww,h);
+        if(ww>65)text(short(v.value)+": "+v.count,x+4,top+20);x+=ww});
+      text(tr("frequencyArea"),left,16);
+    }else if(renderer==="radial-bar"){
+      const cx=width*.38,cy=height*.48,R=Math.min(width*.23,height*.37),step=R/(n+1);
+      freqs.forEach((v,i)=>{const r=step*(i+1);ctx.lineWidth=step*.75;ctx.strokeStyle=line;ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.stroke();
+        ctx.strokeStyle=palette(color,i);ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+2*Math.PI*v.count/max);ctx.stroke()});
+      ctx.lineWidth=1;
+      if(settings.legend)freqs.slice(0,10).forEach((v,i)=>{const x=width*.67,y=30+i*22;ctx.fillStyle=palette(color,i);ctx.fillRect(x,y-9,9,9);text(short(v.value)+": "+v.count,x+14,y)});
+      text(tr("frequencyArc")+" · max "+max,left,16);
+    }else if(renderer==="pictorial"){
+      const rowH=h/n,spacing=(w-60)/max,r=Math.min(5,spacing*.4,rowH*.3);
+      freqs.forEach((v,i)=>{const y=top+(i+.5)*rowH;text(short(v.value),left-46,y+4);
+        for(let j=0;j<v.count;j++)dot(left+(j+.5)*spacing,y,color,r);text(v.count,right-35,y+4)});
+      text(tr("sampleFrequency"),left,16);
+    }else if(renderer==="pareto"){
       axis(tr("value")+" ("+unit+")",tr("frequency"));
       const max=Math.max(...freqs.map(r=>r.count)),bw=w/n;
       let prev=null;freqs.forEach((r,i)=>{
@@ -97,6 +138,12 @@ export function drawAdvanced(ctx,width,height,renderer,model,settings,{fg,line,u
       text(tr("sampleFrequency"),left,16);
     }
     return tr("sampleFrequency")+" · "+freqs.map(r=>short(r.value)+": "+r.count+" ("+short(r.fraction*100)+"%)").join(" · ")+" · "+flags();
+  }
+  if(model.kind==="stem"){
+    text(tr("value")+" ("+unit+") · "+tr("stemKey"),left,16);
+    const rowH=h/model.stems.length;
+    model.stems.forEach((r,i)=>{const y=top+(i+.5)*rowH; text(r.stem,left,y);segment(left+45,y-12,left+45,y+4);ctx.fillStyle=fg;ctx.fillText(r.leaves.join(" "),left+55,y,Math.max(1,w-55))});
+    return model.stems.map(r=>r.stem+" | "+r.leaves.join(" ")).join(" · ")+" · "+flags();
   }
   if(model.kind==="calendar"){
     const weeks=model.cells.at(-1).week+1,sz=Math.max(1,Math.min(24,(w-4)/weeks,(h-4)/7));

@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,24);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,32);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -42,7 +42,7 @@ test("comparison rejects unequal coverage or grain",()=>{const changed=structure
 import {advancedTypes,prepareAdvanced,drawAdvanced} from "../web/advanced-charts.mjs";
 import {exportConfig,importConfig,assertCompatibleChartRows} from "../web/model.mjs";
 const sampleRows=values=>values.map((value,i)=>({period:{from:new Date(Date.UTC(2026,11,21+i,8)).toISOString()},value,day_status:i===values.length-1?"provisional":"closed"}));
-const advancedIds=["c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"];
+const advancedIds=["c2","c12","c13","c24","c39","c55","c86","c116","c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"];
 // Canvas call-level smoke, not a real browser or visual acceptance.
 function fakeCanvas(){
   const calls=[];
@@ -59,11 +59,11 @@ for(const id of advancedIds)test("advanced fixture preset "+id+" model and canva
   assert.equal(validateSettings({chart:id},catalog).chart,id);
   const model=prepareAdvanced(entry.renderer,sampleRows([0,3,3,7]));
   const {ctx,calls}=fakeCanvas(),text=drawAdvanced(ctx,640,300,entry.renderer,model,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:k=>k});
-  assert.ok(calls.length>=8);assert.match(text,/provisional: 1/);assert.equal(model.known,4);
+  assert.ok(calls.length>=(id==="c116"?5:8));assert.match(text,/provisional: 1/);assert.equal(model.known,4);
   assert.equal(prepareAdvanced(entry.renderer,sampleRows([null])).empty,true);
 });
 test("frequency presets count samples not summed observations",()=>{
-  for(const renderer of ["pie","doughnut","pareto"]){
+  for(const renderer of ["pie","doughnut","pareto","polar-area","polar-bar","radial-bar","treemap","pictorial"]){
     const m=prepareAdvanced(renderer,sampleRows([0,0,10,null]));assert.equal(m.known,3);assert.equal(m.missing,1);
     assert.deepEqual(m.frequencies.map(r=>[r.value,r.count]),[[0,2],[10,1]]);assert.equal(m.frequencies.at(-1).cumulative,1);
   }
@@ -124,3 +124,28 @@ test("fixture boundary validates provenance, day, source, UTC and coverage",()=>
 test("chart scope guard rejects mixed series but permits product matrix",()=>{const rows=filterRows(data,f);assert.equal(assertCompatibleChartRows(rows),rows);const mixed=structuredClone(rows);mixed[1].dimensions.user_id="another";assert.throws(()=>assertCompatibleChartRows(mixed));const all=filterRows(data,{...f,product:""});assert.throws(()=>assertCompatibleChartRows(all));assert.equal(assertCompatibleChartRows(all,{matrix:true}),all);mixed[1].dimensions.user_id=mixed[0].dimensions.user_id;mixed[1].source.rule_version="different";assert.throws(()=>assertCompatibleChartRows(mixed))});
 
 test("conflicting or unknown quality cannot produce numeric comparison delta",()=>{const changed=structuredClone(data);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT")r.quality="conflict";assert.ok(compare(changed,f,"GUARD","SESS-COUNT").every(x=>!x.compatible&&x.delta===null));});
+
+test("polar area and bar encode count using distinct radius semantics",()=>{
+  const model=prepareAdvanced("polar-area",sampleRows([0,0,0,0,1]));
+  for(const [renderer,ratio] of [["polar-area",.5],["polar-bar",.25]]){
+    const {ctx,calls}=fakeCanvas();drawAdvanced(ctx,640,300,renderer,model,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:x=>x});
+    const arcs=calls.filter(c=>c[0]==="arc");assert.equal(arcs.length,2);assert.ok(Math.abs(arcs[1][3]/arcs[0][3]-ratio)<1e-12);
+  }
+});
+test("flat treemap allocates rectangle area by sample count",()=>{
+  const {ctx,calls}=fakeCanvas(),model=prepareAdvanced("treemap",sampleRows([0,0,0,1]));
+  drawAdvanced(ctx,640,300,"treemap",model,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:x=>x});
+  const rects=calls.filter(c=>c[0]==="fillRect");assert.equal(rects.length,2);assert.equal(rects[0][3]/rects[1][3],3);
+});
+test("pictorial has exactly one mark per known observation",()=>{
+  const {ctx,calls}=fakeCanvas(),model=prepareAdvanced("pictorial",sampleRows([0,0,7,null]));
+  drawAdvanced(ctx,640,300,"pictorial",model,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:x=>x});
+  assert.equal(calls.filter(c=>c[0]==="arc").length,3);assert.throws(()=>prepareAdvanced("pictorial",sampleRows(Array(101).fill(1))));
+  assert.throws(()=>prepareAdvanced("radial-bar",sampleRows(Array.from({length:13},(_,i)=>i))));
+});
+test("stem-and-leaf reconstructs integer samples, keeps zero and rejects lossy decimal",()=>{
+  const m=prepareAdvanced("stem-leaf",sampleRows([13,0,17,13,null]));
+  assert.deepEqual(m.stems,[{stem:0,leaves:[0]},{stem:1,leaves:[3,3,7]}]);assert.equal(m.missing,1);
+  assert.throws(()=>prepareAdvanced("stem-leaf",sampleRows([1.25])));
+  assert.throws(()=>prepareAdvanced("stem-leaf",sampleRows(Array(21).fill(1))));
+});

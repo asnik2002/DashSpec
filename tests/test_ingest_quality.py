@@ -99,6 +99,12 @@ class DayTests(unittest.TestCase):
         self.assertEqual(c[-1]["state"],"corrected");self.assertEqual(a[0]["state"],"closed")
         self.assertEqual(revision(c,as_of=NOW+timedelta(minutes=15),evidence_ref="fixture-v2"),c)
 
+    def test_same_evidence_maturity_changes_invalidate(self):
+        a=revision(); b=revision(a,as_of=NOW+timedelta(minutes=5),coverage=.75)
+        self.assertEqual(b[-1]["state"],"incomplete"); self.assertTrue(b[-1]["invalidate"])
+        c=revision(b,as_of=NOW+timedelta(minutes=10),coverage=1)
+        self.assertEqual(c[-1]["state"],"corrected"); self.assertTrue(c[-1]["invalidate"])
+
 TARGET=dict(product="fixture-product",metric="active_sessions",scope="fixture-pool",unit="session",
             semantics="same_scope_snapshot",definition_version="1",period="fixture-time-bucket",freshness_at=NOW)
 ORDER=[("SRC-POLL","POLL"),("SRC-GUARD","GUARD"),("SRC-SESS","SESS-COUNT")]
@@ -132,6 +138,17 @@ class ResolutionTests(unittest.TestCase):
         r=resolve(profile(),rows,as_of=NOW,target=TARGET)
         self.assertIsNone(r["value"]);self.assertIsNone(r["series"][0]["observation"])
         self.assertEqual(r["series"][1]["reason"],"insufficient_coverage")
+    def test_zero_coverage_never_eligible(self):
+        rows=[observation(0,0,coverage=0),observation(1,2,coverage=.5)]
+        r=resolve(profile(min_coverage=0),rows,as_of=NOW,target=TARGET)
+        self.assertEqual(r["series"][0]["reason"],"insufficient_coverage")
+        self.assertEqual(r["value"],2); self.assertEqual(r["deltas"],[])
+    def test_unequal_coverage_separate_series_no_delta(self):
+        rows=[observation(0,0,coverage=.5),observation(1,2,coverage=.75),observation(2,3,coverage=.5)]
+        r=resolve(profile("compare",min_coverage=.5),rows,as_of=NOW,target=TARGET)
+        self.assertTrue(all(x["reason"]=="eligible" for x in r["series"]))
+        self.assertEqual([x["source"] for x in r["deltas"]],[ORDER[2]])
+        self.assertIsNone(r["deltas"][0]["relative_percent"])
     def test_profile_revision_isolated(self):
         rows=[observation(0,12),observation(1,10)]
         old=resolve(profile(),rows,as_of=NOW,target=TARGET)
