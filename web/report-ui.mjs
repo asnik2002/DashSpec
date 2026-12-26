@@ -481,22 +481,27 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
 // Shared timeline settings for software, users and computers.
 function renderConcurrentTimeline(left,plot,points,show,en){
  const L=(ru,eng)=>en?eng:ru,key="dashspec.concurrent.timeline.v1";
- let prefs={start:6,end:21,step:5};try{const x=JSON.parse(localStorage.getItem(key));if(x&&Number.isInteger(x.start)&&Number.isInteger(x.end)&&x.start>=0&&x.end<=24&&x.start<x.end&&[5,60].includes(x.step))prefs=x}catch{}
- const title=el("button",undefined,"chart-title-filter"),settings=el("button",L("Настройки шкалы","Timeline settings")),form=el("div",undefined,"concurrent-time-settings"),axis=el("div",undefined,"concurrent-user-axis");
- const start=el("select"),end=el("select"),step=el("select");
+ let prefs={start:6,end:21,step:5,defaultType:"bar"};try{const x=JSON.parse(localStorage.getItem(key));if(x&&Number.isInteger(x.start)&&Number.isInteger(x.end)&&x.start>=0&&x.end<=24&&x.start<x.end&&[5,60].includes(x.step)&&["bar","line","area"].includes(x.defaultType))prefs={...prefs,...x}}catch{}
+ const title=el("button",undefined,"chart-title-filter"),settings=el("button",L("Настройки шкалы","Timeline settings")),switchType=el("button",undefined,"concurrent-chart-type"),form=el("div",undefined,"concurrent-time-settings"),axis=el("div",undefined,"concurrent-user-axis");
+ const start=el("select"),end=el("select"),step=el("select"),defaultType=el("select");
  for(let h=0;h<=24;h++){for(const select of [start,end]){const o=el("option",String(h).padStart(2,"0")+":00");o.value=String(h);select.append(o)}}
  for(const n of [5,60]){const o=el("option",n===5?L("5 мин","5 min"):L("1 час","1 hour"));o.value=String(n);step.append(o)}
- for(const [label,control] of [[L("Начало UTC","Start UTC"),start],[L("Конец UTC","End UTC"),end],[L("Интервал","Interval"),step]]){const l=el("label",label);l.append(control);form.append(l)}
- start.value=String(prefs.start);end.value=String(prefs.end);step.value=String(prefs.step);form.hidden=true;
- const save=el("button",L("Применить","Apply"));form.append(save);
- const toggle=()=>{form.hidden=!form.hidden};title.onclick=toggle;settings.onclick=toggle;
- left.insertBefore(title,plot);left.insertBefore(settings,plot);left.insertBefore(form,plot);left.append(axis);
- const value=p=>p.count===undefined?p.value:p.count;
- function draw(){title.textContent=L("Динамика, ","Trend, ")+(prefs.step===5?L("5 мин","5 min"):L("1 час","1 hour"));plot.replaceChildren();axis.replaceChildren();
- const bins=[];for(let i=prefs.start*12;i<prefs.end*12;i+=prefs.step/5){const group=points.slice(i,i+prefs.step/5),known=group.filter(p=>value(p)!==null);const p=known.reduce((best,x)=>!best||value(x)>value(best)?x:best,null)??group[0];if(p)bins.push(p)}
- plot.style.gridTemplateColumns="repeat("+Math.max(1,bins.length)+",minmax(2px,1fr))";axis.style.minWidth="0";const max=bins.reduce((a,p)=>Math.max(a,value(p)??0),1);let best=null;
- for(const p of bins){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((value(p)??0)/max*100)+"%");b.title=p.time.slice(11,16)+" UTC · "+(value(p)??"—");b.setAttribute("aria-label",b.title);if(value(p)===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(p)};plot.append(b);if(!best||(value(p)??-1)>best.value)best={b,value:value(p)??-1}}
+ const typeNames={bar:L("Столбчатая","Bar"),line:L("Линейная","Line"),area:L("С областями","Area")};
+ for(const type of ["bar","line","area"]){const o=el("option",typeNames[type]);o.value=type;defaultType.append(o)}
+ for(const [label,control] of [[L("Начало UTC","Start UTC"),start],[L("Конец UTC","End UTC"),end],[L("Интервал","Interval"),step],[L("Тип диаграммы по умолчанию","Default chart type"),defaultType]]){const l=el("label",label);l.append(control);form.append(l)}
+ start.value=String(prefs.start);end.value=String(prefs.end);step.value=String(prefs.step);defaultType.value=prefs.defaultType;form.hidden=true;const save=el("button",L("Применить","Apply"));form.append(save);
+ const toggle=()=>{form.hidden=!form.hidden};title.onclick=toggle;settings.onclick=toggle;left.insertBefore(title,plot);left.insertBefore(settings,plot);left.insertBefore(switchType,plot);left.insertBefore(form,plot);left.append(axis);
+ const value=p=>p.count===undefined?p.value:p.count;let selectedType=prefs.defaultType,validTypes=["bar"];
+ function draw(){
+ title.textContent=L("Динамика, ","Trend, ")+(prefs.step===5?L("5 мин","5 min"):L("1 час","1 hour"));plot.replaceChildren();axis.replaceChildren();const bins=[];
+ for(let i=prefs.start*12;i<prefs.end*12;i+=prefs.step/5){const group=points.slice(i,i+prefs.step/5),known=group.filter(p=>value(p)!==null),p=known.reduce((best,x)=>!best||value(x)>value(best)?x:best,null)??group[0];if(p)bins.push(p)}
+ validTypes=["bar"];if(bins.filter(p=>value(p)!==null).length>=3)validTypes.push("line","area");if(!validTypes.includes(selectedType))selectedType="bar";
+ switchType.textContent=selectedType==="bar"?"▥":selectedType==="line"?"⌁":"▱";switchType.title=L("Тип диаграммы: ","Chart type: ")+typeNames[selectedType]+" · "+L("нажмите для смены","click to change");switchType.setAttribute("aria-label",switchType.title);
+ plot.style.gridTemplateColumns="repeat("+Math.max(1,bins.length)+",minmax(2px,1fr))";plot.classList.toggle("timeline-line",selectedType==="line");plot.classList.toggle("timeline-area",selectedType==="area");const max=bins.reduce((a,p)=>Math.max(a,value(p)??0),1);let best=null;
+ if(selectedType!=="bar"&&bins.length){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 1000 100");svg.setAttribute("preserveAspectRatio","none");svg.classList.add("concurrent-chart-overlay");const pts=bins.map((p,i)=>[bins.length===1?500:i*1000/(bins.length-1),100-(value(p)??0)/max*94]);if(selectedType==="area"){const polygon=document.createElementNS(ns,"polygon");polygon.setAttribute("points",[[pts[0][0],100],...pts,[pts.at(-1)[0],100]].map(p=>p.join(",")).join(" "));polygon.setAttribute("class","timeline-area-fill");svg.append(polygon)}const line=document.createElementNS(ns,"polyline");line.setAttribute("points",pts.map(p=>p.join(",")).join(" "));line.setAttribute("class","timeline-line-stroke");svg.append(line);plot.append(svg)}
+ for(const p of bins){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((value(p)??0)/max*100)+"%");b.title=p.time.slice(11,16)+" UTC · "+(value(p)??"—");b.setAttribute("aria-label",b.title);if(value(p)===null)b.classList.add("unknown");if(selectedType!=="bar")b.classList.add("timeline-point-hit");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(p)};plot.append(b);if(!best||(value(p)??-1)>best.value)best={b,value:value(p)??-1}}
  for(let h=prefs.start;h<=prefs.end;h++)axis.append(el("span",String(h).padStart(2,"0")+":00"));best?.b.click();
  }
- save.onclick=()=>{if(+start.value>=+end.value){end.setCustomValidity(L("Конец должен быть позже начала","End must follow start"));end.reportValidity();return}end.setCustomValidity("");prefs={start:+start.value,end:+end.value,step:+step.value};try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}form.hidden=true;draw()};draw();
+ switchType.onclick=()=>{selectedType=validTypes[(validTypes.indexOf(selectedType)+1)%validTypes.length];draw()};
+ save.onclick=()=>{if(+start.value>=+end.value){end.setCustomValidity(L("Конец должен быть позже начала","End must follow start"));end.reportValidity();return}end.setCustomValidity("");prefs={start:+start.value,end:+end.value,step:+step.value,defaultType:defaultType.value};selectedType=prefs.defaultType;try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}form.hidden=true;draw()};draw();
 }
