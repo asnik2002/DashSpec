@@ -13,7 +13,7 @@ export const trendMetrics=Object.freeze(["mean","known-share","positive-share"])
 export function defaultReportPage(view){
   if(!reportViews.includes(view))throw Error("Unknown report page");
   const order=({
-    overview:[...baseOrder],programs:["ranking","trend","heat","table","quality","distribution"],
+    overview:[...baseOrder],programs:["heat","ranking","trend","table","quality","distribution"],
     users:["userPeak","ranking","table","heat","trend","quality","distribution"],
     computers:["heat","ranking","table","trend","distribution","quality"],
     analytics:["quality","distribution","sourceQuality","trend","ranking","heat","table"]
@@ -39,6 +39,7 @@ export function validateReportPage(page,view){
     if(!Object.hasOwn(page,"elements"))page.elements=defaultReportElements();
     if(!Object.hasOwn(page,"tables"))page.tables={groups:defaultTableColumns("groups"),sessions:defaultTableColumns("sessions")};
     if(Array.isArray(page.order)&&page.widgets&&typeof page.widgets==="object"&&!Object.hasOwn(page.widgets,"gantt")&&!page.order.includes("gantt")&&page.order.length<=ids.length-1){page.order=[...page.order,"gantt"];page.widgets={...page.widgets,gantt:d.widgets.gantt}}
+    if(view==="programs"&&JSON.stringify(page.order)===JSON.stringify(["ranking","trend","heat","table","quality","distribution","gantt"]))page.order=["heat","ranking","trend","table","quality","distribution","gantt"];
     if(view==="users"&&Array.isArray(page.order)&&page.widgets&&!Object.hasOwn(page.widgets,"userPeak")&&!page.order.includes("userPeak")){page.order=["userPeak",...page.order];page.widgets={...page.widgets,userPeak:d.widgets.userPeak}}
   }
   if(!exact(page,Object.keys(d))||!Array.isArray(page.order)||page.order.length!==ids.length||
