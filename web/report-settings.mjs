@@ -165,3 +165,22 @@ export function toggleReportWidgetWidth(page,view,id){
 // Coordinates are derived from canonical order/width (two-column desktop grid), no conflicting duplicate position state.
 export function reportGridPositions(page,view){const p=validateReportPage(page,view),out={};let row=1,col=1,position=0;for(const id of p.order){const w=p.widgets[id];if(!w.visible)continue;const span=w.wide?2:1;if(span===2&&col===2){row++;col=1}out[id]={position:++position,row,column:col,span};col+=span;if(col>2){row++;col=1}}return out}
 export function setReportPosition(page,view,id,position){const p=validateReportPage(page,view),visible=p.order.filter(k=>p.widgets[k].visible);if(!visible.includes(id)||!Number.isInteger(position)||position<1||position>visible.length)throw Error("Invalid grid position");return dropReportWidget(p,view,id,visible[position-1])}
+
+// Draft-only undo/redo: bounded snapshots, no changes to published history.
+export const reportDraftUndoLimit=20;
+export function initialReportDraftHistory(config){
+ return {past:[],present:validateReportConfig(config),future:[]};
+}
+export function changeReportDraftHistory(history,config){
+ const next=validateReportConfig(config);
+ if(JSON.stringify(next)===JSON.stringify(history.present))return history;
+ return {past:[...history.past,history.present].slice(-reportDraftUndoLimit),present:next,future:[]};
+}
+export function undoReportDraft(history){
+ if(!history.past.length)return history;
+ return {past:history.past.slice(0,-1),present:history.past.at(-1),future:[history.present,...history.future].slice(0,reportDraftUndoLimit)};
+}
+export function redoReportDraft(history){
+ if(!history.future.length)return history;
+ return {past:[...history.past,history.present].slice(-reportDraftUndoLimit),present:history.future[0],future:history.future.slice(1)};
+}
