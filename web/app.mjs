@@ -433,12 +433,22 @@ function setupDialogs(){
   $("settingsDialog").addEventListener("close",restoreEditorConfig);
   window.addEventListener("pagehide",()=>stopVoice?.());
 }
+let overviewSummary=null,overviewWorker=null,overviewFailure=false;
+function renderStartupOverview(){
+ const host=$("reports"),en=lang==="en",L=(ru,eng)=>en?eng:ru;host.replaceChildren();
+ const note=document.createElement("p");note.textContent=L("Вся история · активность за последние 90 дней · DEMO","All history · last 90 days activity · DEMO");host.append(note);
+ const grid=document.createElement("div");grid.className="startup-overview";host.append(grid);
+ const labels=[L("Программ в каталоге","Software in catalog"),L("Пользователей за всю историю","Historical users"),L("Компьютеров за всю историю","Historical computers"),L("Утилит за всю историю","Historical utilities"),L("Активных программ","Active software"),L("Активных пользователей","Active users"),L("Активных компьютеров","Active computers"),L("Активных утилит","Active utilities"),L("Топ-5 программ, ч","Top 5 software, h"),L("Топ-5 пользователей, ч","Top 5 users, h"),L("Топ-5 компьютеров, ч","Top 5 computers, h"),L("Топ-5 утилит, вызовы","Top 5 utilities, calls"),L("Пик присутствий ПО","Peak software presences"),L("Пик пользователей","Peak users"),L("Пик компьютеров","Peak computers"),L("Максимум вызовов утилит за день","Peak daily utility calls")];
+ labels.forEach((label,i)=>{const tile=document.createElement("button");tile.className="panel startup-tile";const h=document.createElement("h3");h.textContent=label;tile.append(h);const v=overviewSummary;if(i>=8&&i<12&&v){const list=document.createElement("ol");for(const [name,n] of v.top[i-8]){const li=document.createElement("li");li.textContent=name+" — "+n.toLocaleString(lang,{maximumFractionDigits:1});list.append(li)}tile.append(list)}else{const strong=document.createElement("strong");strong.textContent=v?String(i<4?v.totals[i]:i<8?v.active[i-4]:v.peaks[i-12]):overviewFailure?L("Недоступно","Unavailable"):"…";tile.append(strong)}tile.onclick=()=>showView(["programs","users","computers","utilities"][i%4]);grid.append(tile)});
+ if(!overviewSummary&&!overviewWorker&&!overviewFailure){try{overviewWorker=new Worker(new URL("./overview-worker.mjs",import.meta.url),{type:"module"});overviewWorker.onmessage=e=>{overviewSummary=e.data;overviewWorker.terminate();overviewWorker=null;if(view==="overview")renderStartupOverview()};overviewWorker.onerror=()=>{overviewWorker.terminate();overviewWorker=null;overviewFailure=true;if(view==="overview")renderStartupOverview()}}catch{overviewFailure=true}}
+}
 function render(refreshSettings=true){
   if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(view))sourceData=createSourceFixture();
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
-  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
+  try{if(view==="overview"){renderStartupOverview()}
+    else if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="sources")renderSourceData($("sources"),sourceData,reportData,filters(),lang);else if(["utilities","utilityAnalytics","utilitySources"].includes(view))renderUtilities($(view),sourceData,reportData,filters(),lang,view==="utilityAnalytics"?"analytics":view==="utilitySources"?"raw":"report");else if(view==="agent")renderAgentProposal($("agent"),sourceData,lang);else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
@@ -448,7 +458,8 @@ function render(refreshSettings=true){
 }
 function showView(v){
   if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();
-  const nextData=v==="editor"?editorData:reportData;
+  if(v!=="overview"&&!reportData){reportData=indexFixtureData(createReportFixture());data=reportData;fillFilters()}
+  const nextData=v==="editor"?editorData:reportData??editorData;
   if(data!==nextData){
     if(data===editorData)editorFilters=filters();else reportFilters=filters();
     data=nextData;fillFilters();const saved=data===editorData?editorFilters:reportFilters;
@@ -472,8 +483,8 @@ async function boot(){
   settings=history.at(-1).settings;
   try{reportStoredRaw=localStorage.getItem(reportConfigKey);if(reportStoredRaw!==null){reportHistory=decodeReportHistory(reportStoredRaw);reportConfig=reportPublished(reportHistory).config}}catch{reportConfigWarning=true}
   replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
-  fillFilters();syncControls();setLanguage();showView("programs");setupDialogs();
-  const warmSources=()=>{if(!sourceData)sourceData=createSourceFixture()};if(typeof requestIdleCallback==="function")requestIdleCallback(warmSources);else setTimeout(warmSources,1500);addFullscreenButton($("chart").closest(".chart-panel"),lang,$("chart").closest(".chart-panel").querySelector(".panel-head"));
+  fillFilters();syncControls();setLanguage();showView("overview");setupDialogs();
+  addFullscreenButton($("chart").closest(".chart-panel"),lang,$("chart").closest(".chart-panel").querySelector(".panel-head"));
   $("editorTitleFilter").onclick=()=>chartFilter($("editorTitleFilter"));
   try{bookmarks=readBookmarks();refreshBookmarks()}catch(e){refreshBookmarks();error(e)}
   $("saveBookmark").onclick=()=>{try{persistBookmarks(saveBookmark(readBookmarks(),{name:$("bookmarkName").value.trim(),filters:filters(),settings:validateView(settings,filters()),sourceVersion:history.at(-1).version},data,catalog));$("bookmarkName").value="";clearError()}catch(e){error(e)}};
