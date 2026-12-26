@@ -283,10 +283,13 @@
     "id": "c20",
     "label": "Funnel",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "funnel",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "stage",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -354,29 +357,30 @@
     "id": "c25",
     "label": "Sankey",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "sankey",
+    "dataset_shape": "technical",
     "required_fields": [
-      "source_node",
-      "target_node",
+      "source",
+      "target",
       "weight"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c26",
     "label": "Candlestick",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "candlestick",
+    "dataset_shape": "technical",
     "required_fields": [
+      "time",
       "open",
       "high",
       "low",
       "close"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -447,10 +451,14 @@
     "id": "c31",
     "label": "Effect Scatter",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "effect",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -508,10 +516,14 @@
     "id": "c35",
     "label": "Bar3D",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "bar3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -596,10 +608,14 @@
     "id": "c41",
     "label": "Scatter3D",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "scatter3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -623,54 +639,55 @@
     "id": "c43",
     "label": "Geo Map",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "map",
+    "dataset_shape": "technical",
     "required_fields": [
-      "geography",
+      "region",
+      "polygon",
       "value"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c44",
     "label": "Geo Scatter",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "geoscatter",
+    "dataset_shape": "technical",
     "required_fields": [
-      "latitude",
       "longitude",
+      "latitude",
       "value"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c45",
     "label": "Geo Lines",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "geolines",
+    "dataset_shape": "technical",
     "required_fields": [
       "origin",
       "destination"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c46",
     "label": "Geo Heatmap",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "geoheat",
+    "dataset_shape": "technical",
     "required_fields": [
-      "latitude",
       "longitude",
+      "latitude",
       "value"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -765,15 +782,16 @@
     "id": "c53",
     "label": "Candlestick / OHLC",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "ohlc",
+    "dataset_shape": "technical",
     "required_fields": [
+      "time",
       "open",
       "high",
       "low",
       "close"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -810,14 +828,14 @@
     "id": "c56",
     "label": "Gantt-style Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "gantt",
+    "dataset_shape": "technical",
     "required_fields": [
-      "interval_start",
-      "interval_end",
-      "entity"
+      "entity",
+      "start",
+      "end"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -841,10 +859,14 @@
     "id": "c58",
     "label": "Surface3D",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "surface3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1127,20 +1149,26 @@
     "id": "c76",
     "label": "Kagi Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "kagi",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c77",
     "label": "Point & Figure",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pointfigure",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1405,14 +1433,15 @@
     "id": "c94",
     "label": "Gantt Project Plan",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "project",
+    "dataset_shape": "technical",
     "required_fields": [
-      "interval_start",
-      "interval_end",
-      "entity"
+      "entity",
+      "start",
+      "end",
+      "progress"
     ],
-    "status": "not-implemented",
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1546,10 +1575,15 @@
     "id": "c104",
     "label": "Forest Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "forest",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "label",
+      "estimate",
+      "lower",
+      "upper"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1573,10 +1607,15 @@
     "id": "c106",
     "label": "Cohort Heatmap",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "cohort",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "group",
+      "age",
+      "size",
+      "retained"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1671,30 +1710,41 @@
     "id": "c113",
     "label": "Cartogram approximation",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "cartogram",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "region",
+      "polygon",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c114",
     "label": "Flow Map schematic",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "flowmap",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "origin",
+      "destination",
+      "weight"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c115",
     "label": "Bland–Altman Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "bland",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "a",
+      "b"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1731,10 +1781,14 @@
     "id": "c118",
     "label": "Geographic Hexbin approximation",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "geohex",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "longitude",
+      "latitude",
+      "value"
+    ],
+    "status": "technical-renderer",
     "acceptance": "NOT RUN"
   },
   {

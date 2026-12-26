@@ -1,4 +1,4 @@
-import {defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
+import {applyFormLayout,defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 import {defaultSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv} from "./source-profile.mjs";
 import {defaultExecutiveConfig,executivePresentation,validateExecutiveConfig} from "./executive-settings.mjs";
@@ -65,7 +65,7 @@ export function renderSourcePreferences(host,view,lang,onApply){
  }choose.onchange=draw;draw();
 }
 export function renderUtilityLayoutSettings(host,view,lang,onApply){
- const L=(ru,en)=>text(lang,ru,en),title={kpis:L("Показатели","KPIs"),location:L("Локации","Locations"),project:L("Проекты","Projects"),utility:L("Утилиты","Utilities"),product:L("ПО","Software"),user:L("Пользователи","Users"),hour:L("Часы","Hours"),heat:L("Тепловая карта","Heatmap"),table:L("Таблица","Table")};
+ const L=(ru,en)=>text(lang,ru,en),title={kpis:L("Показатели","KPIs"),location:L("Локации","Locations"),project:L("Проекты","Projects"),utility:L("Утилиты","Utilities"),product:L("ПО","Software"),user:L("Пользователи","Users"),hour:L("Часы","Hours"),heat:L("Тепловая карта","Heatmap"),table:L("Таблица","Table"),tabs:L("Вкладки","Tabs"),charts:L("График и редактор","Chart and editor"),preview:L("Предпросмотр","Preview"),policy:L("Политика","Policy"),programs:L("Список ПО","Software list")};
  let draft=readSectionLayout(view);const field=el("div",undefined,"report-config-grid"),status=el("p");status.setAttribute("role","status");host.append(el("h4",L("Расположение элементов формы","Form element layout")),field,status);
  const draw=()=>{field.replaceChildren();const positions=sectionPosition(view,draft);for(const id of draft.order){const card=el("fieldset",undefined,"report-config-card");card.append(el("legend",title[id]));const pos=positions[id];card.append(el("small",pos?L("Строка / столбец / ширина: ","Row / column / span: ")+pos.row+" / "+pos.column+" / "+pos.span:L("Скрыто","Hidden")));
  for(const [key,caption] of [["visible",L("Показывать","Visible")],["wide",L("На всю ширину","Full width")]]){const input=el("input");input.type="checkbox";input.checked=draft.items[id][key];const label=el("label",caption);label.prepend(input);input.onchange=()=>{const next=structuredClone(draft);next.items[id][key]=input.checked;try{draft=validateSectionLayout(view,next);draw()}catch(e){status.textContent=e.message;input.checked=draft.items[id][key]}};card.append(label)}
@@ -84,11 +84,11 @@ export function renderSourceData(host,source,report,f,lang){
  const nav=el("div",undefined,"source-tabs");for(const [key,def] of Object.entries(dataTables).filter(([k])=>k!=="utilities")){
   const b=button(def[lang==="en"?"en":"ru"],()=>{selectedTable=key;renderSourceData(host,source,report,f,lang)});b.classList.toggle("active",selectedTable===key);b.setAttribute("aria-pressed",String(selectedTable===key));nav.append(b)
  }
- host.append(nav);const def=dataTables[selectedTable],section=el("article",undefined,"panel source-panel");
+ nav.dataset.formWidget="tabs";host.append(nav);const def=dataTables[selectedTable],section=el("article",undefined,"panel source-panel");section.dataset.formWidget="table";
  section.append(el("h2",def[lang==="en"?"en":"ru"]));
  section.append(el("p",def.unavailable?L("Сервер не подключён. Показана только ожидаемая структура; журнал не имитируется.","Server is not connected. Expected fields only; logs not simulated."):def.reference?L("Справочник · синтетический снимок, фильтр периода не применяется. Поля лицензий неизвестны.","Reference · synthetic snapshot, date filter does not apply. Entitlements unknown."):def.channel?L("Нормализованные демонстрационные наблюдения выбранного источника, не сырые события лицензирования. Каналы разделены.","Normalized demo observations of the selected source, not raw license events. Channels are separate."):L("Все строки выбранного периода и области. Сортировка и поиск по каждому столбцу работают до разбивки на страницы. Все значения — синтетические.","All rows in the selected period and scope. Per-column search and sort apply before pagination. All values synthetic.")));
  const table=el("div");section.append(table);host.append(section);
- const key=selectedTable;renderTable(table,selectSourceRows(source,report,key,f),key,lang,"sources",profile=>exportSourceCsv(source,report,key,f,{},profile));
+ const key=selectedTable;renderTable(table,selectSourceRows(source,report,key,f),key,lang,"sources",profile=>exportSourceCsv(source,report,key,f,{},profile));applyFormLayout(host,"sources");
 }
 function rankPanel(label,entries,lang,onPick,limit=10){
  const a=el("article",undefined,"panel source-chart");a.append(el("h3",label));addFullscreenButton(a,lang);const scale=Math.max(1,...entries.map(x=>x[1]));

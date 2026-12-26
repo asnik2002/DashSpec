@@ -196,8 +196,12 @@ def main():
             assert page.locator("#catalogPreviewCanvas").evaluate("(e)=>e.style.height")=="440px"
             page.click("#catalogPreviewClose");assert not page.locator("#catalogPreview").is_visible()
             page.fill("#search","c26");assert page.locator("#catalogRows tr").count()==1
-            assert "Не реализовано" in page.locator("#catalogRows").inner_text()
-            page.select_option("#lang","en");assert "Not implemented" in page.locator("#catalogRows").inner_text()
+            assert "Технический рендерер" in page.locator("#catalogRows").inner_text()
+            page.locator("#catalogRows button").click();assert page.locator("#catalogPreviewCanvas").is_visible()
+            assert not page.locator("#catalogPreviewDesigner").is_visible()
+            page.check("#catalogPreviewShowValues");assert page.locator("#catalogPreviewValues table").is_visible()
+            page.click("#catalogPreviewClose")
+            page.select_option("#lang","en");assert "Technical renderer" in page.locator("#catalogRows").inner_text()
             page.set_viewport_size({"width":400,"height":800});page.click("[data-view=overview]")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not external,external
