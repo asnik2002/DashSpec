@@ -112,28 +112,24 @@ export function executiveSummary(report,source,f){
 function computeExecutiveSummary(report,source,f){
  if(report.data_mode!=="fixture"||source.data_mode!=="fixture")throw Error("Fixture only");
  const selected=filterRows(report,{...f,channel:"POLL"}),usage=estimatePollUsage(selected),rows=selected.filter(r=>r.value===1).map(r=>({product:r.dimensions.product_id,user:r.dimensions.user_id,device:r.dimensions.device_id,time:r.period.from,date:day(r.period.from)}));
- const daily=new Map(),slots=new Map(),byUser=new Map(),byUserSlot=new Map(),byProduct=new Map(),userTime=new Map(),userPeak=new Map();
+ const daily=new Map(),slots=new Map(),byUser=new Map(),byUserSlot=new Map(),byDeviceSlot=new Map(),byDevice=new Map(),byProduct=new Map(),userTime=new Map(),userPeak=new Map(),productDaySlot=new Map();
  for(const r of rows){
   if(!daily.has(r.date))daily.set(r.date,[]);daily.get(r.date).push(r);
   if(!slots.has(r.time))slots.set(r.time,[]);slots.get(r.time).push(r);
   if(!byUser.has(r.user))byUser.set(r.user,new Set());byUser.get(r.user).add(r.product);
+  if(!byDevice.has(r.device))byDevice.set(r.device,new Set());byDevice.get(r.device).add(r.product);
   if(!byProduct.has(r.product))byProduct.set(r.product,new Set());byProduct.get(r.product).add(r.user);
   if(!userTime.has(r.user))userTime.set(r.user,new Set());userTime.get(r.user).add(r.time);
   const k=JSON.stringify([r.user,r.time]);if(!byUserSlot.has(k))byUserSlot.set(k,new Set());byUserSlot.get(k).add(r.product);
+  const dk=JSON.stringify([r.device,r.time]);if(!byDeviceSlot.has(dk))byDeviceSlot.set(dk,new Set());byDeviceSlot.get(dk).add(r.product);
+  const pk=JSON.stringify([r.product,r.date,r.time]);if(!productDaySlot.has(pk))productDaySlot.set(pk,new Set());productDaySlot.get(pk).add(r.device);
  }
  const days=[...daily.values()],workdays=days.filter(a=>{const d=new Date(a[0].date).getUTCDay();return d>0&&d<6});
  const catalog=source.products.filter(p=>!f.product||p.product===f.product);
  const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
  const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("R&D");
  const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
- const licenseSlots=new Map(),licenseProducts=new Map();
- if(!f.user&&!f.device)for(const sample of source.licenseSamples??[]){if(day(sample.time)<f.from||day(sample.time)>f.to||f.product&&sample.product!==f.product)continue;
-  const slot=licenseSlots.get(sample.time)??[0,0];slot[0]+=sample.used;slot[1]+=sample.capacity;licenseSlots.set(sample.time,slot);
-  const product=licenseProducts.get(sample.product)??[0,0];product[0]+=sample.used;product[1]+=sample.capacity;licenseProducts.set(sample.product,product)}
- const utilization=[...licenseSlots.values()].filter(x=>x[1]>0).map(x=>round(100*x[0]/x[1]));
- const licenseRanking=[...licenseProducts].map(([name,x])=>[name,round(100*x[0]/x[1])]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
- const licenseUnderused=licenseRanking.filter(([,value])=>value<20).slice().sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
- const licenseNearCapacity=licenseRanking.filter(([,value])=>value>=85);
+
  // Fixture-only observed activity; no inference of actual absence outside observed closed days.
  const closedDays=new Set(selected.filter(r=>r.day_status==="closed"&&r.value!==null).map(r=>day(r.period.from)));
  const activeDays=new Map();for(const r of rows){if(!closedDays.has(r.date))continue;const set=activeDays.get(r.user)??new Set();set.add(r.date);activeDays.set(r.user,set)}
@@ -142,9 +138,10 @@ function computeExecutiveSummary(report,source,f){
  const inactive=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)/closedDays.size<0.2).length:null;
  const everyday=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)===closedDays.size).length:null;
  const neverLaunched=selected.length&&!f.user&&!f.device?catalog.filter(p=>!byProduct.has(p.product)).length:null;
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
  const cards=[catalog.length+" / "+new Set(catalog.map(p=>p.productId+"|"+p.version)).size,rows.length?unique(rows,"user"):null,rows.length?unique(rows,"device"):null,round(usage.deviceMinutes===null?null:usage.deviceMinutes/60),
- max(utilization),max(days.map(r=>unique(r,"user"))),max(days.map(r=>unique(r,"device"))),round(max(days.map(r=>r.length/12))),
- min(utilization),min(workdays.map(r=>unique(r,"user"))),min(workdays.map(r=>unique(r,"device"))),round(min(workdays.map(r=>r.length/12))),
+ round(avg([...byUserSlot.values()].map(x=>x.size))),max(days.map(r=>unique(r,"user"))),max(days.map(r=>unique(r,"device"))),round(max(days.map(r=>r.length/12))),
+ round(avg([...byDeviceSlot.values()].map(x=>x.size))),min(workdays.map(r=>unique(r,"user"))),min(workdays.map(r=>unique(r,"device"))),round(min(workdays.map(r=>r.length/12))),
  neverLaunched,inactive,cad,cadHours,
  max([...slots.values()].map(r=>unique(r,"product"))),max([...slots.values()].map(r=>unique(r,"user"))),spi,spiHours,
  max([...byUserSlot.values()].map(s=>s.size)),everyday,rnd,rndHours];
@@ -154,6 +151,10 @@ function computeExecutiveSummary(report,source,f){
  const observedUsers=new Set(rows.map(r=>r.user)),directory=source.directory.filter(r=>observedUsers.has(r.user)),observedProducts=new Set(rows.map(r=>r.product));
  const entitlementRows=catalog.filter(p=>observedProducts.has(p.product));
  const purchased=entitlementRows.length&&entitlementRows.every(p=>p.status==="fixture-synthetic-entitlement"&&Number.isInteger(p.purchased)&&p.purchased>0&&p.effective<=f.from)?entitlementRows.reduce((sum,p)=>sum+p.purchased,0):null;
+ const dailyProgramPeak=new Map();for(const [key,devices] of productDaySlot){const [product,date]=JSON.parse(key),k=JSON.stringify([product,date]);dailyProgramPeak.set(k,Math.max(dailyProgramPeak.get(k)??0,devices.size))}
+ const peakDurations=[],productDayGroups=new Map();for(const [key,devices] of productDaySlot){const [product,date,time]=JSON.parse(key),k=JSON.stringify([product,date]);if(!productDayGroups.has(k))productDayGroups.set(k,[]);productDayGroups.get(k).push({time:Date.parse(time),count:devices.size})}
+ for(const slots of productDayGroups.values()){slots.sort((a,b)=>a.time-b.time);const peak=Math.max(0,...slots.map(x=>x.count));let run=0,longest=0,previous=null;for(const slot of slots){if(slot.count===peak&&slot.count>0&&previous!==null&&slot.time-previous===300000)run+=5;else run=slot.count===peak&&slot.count>0?5:0;longest=Math.max(longest,run);previous=slot.time}if(peak>0)peakDurations.push(longest)}
+ const stats={softwarePerComputer:[...byDevice.values()].map(x=>x.size),softwarePerUser:[...byUser.values()].map(x=>x.size),simultaneousSoftwarePerUser:[...byUserSlot.values()].map(x=>x.size),simultaneousSoftwarePerComputer:[...byDeviceSlot.values()].map(x=>x.size),dailyPeakComputersPerSoftware:[...dailyProgramPeak.values()],peakDurationMinutes:peakDurations,sessionMinutes:usage.sessions.map(x=>x.minutes),dailyActiveComputers:days.map(x=>unique(x,"device"))};
  const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),purchased,unique(directory,"department")];
- return {cards,licenseRanking,licenseUnderused,licenseNearCapacity,licenseAverage:utilization.length?round(utilization.reduce((a,b)=>a+b,0)/utilization.length):null,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length};
+ return {cards,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length,stats};
 }
