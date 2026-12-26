@@ -1,3 +1,4 @@
+import {defaultTableColumns,validateTableColumns} from "./report-columns.mjs";
 import {defaultReportElements,validateReportElements} from "./report-elements.mjs";
 import {defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 // Versioned, local-only presentation settings. No observations or authorization.
@@ -26,7 +27,7 @@ export function defaultReportPage(view){
   if(view==="users"){widgets.ranking.type="dot";widgets.trend.type="area"}
   if(view==="computers")widgets.trend.type="column";
   if(view==="analytics")widgets.quality.type="pie";
-  const elements=defaultReportElements();return view==="analytics"?{order,widgets,elements,executive:defaultExecutiveConfig()}:{order,widgets,elements};
+  const elements=defaultReportElements(),tables={groups:defaultTableColumns("groups"),sessions:defaultTableColumns("sessions")};return view==="analytics"?{order,widgets,elements,tables,executive:defaultExecutiveConfig()}:{order,widgets,elements,tables};
 }
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const label=(x,max)=>typeof x==="string"&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
@@ -36,6 +37,7 @@ export function validateReportPage(page,view){
     page={...page};
     if(view==="analytics"&&!Object.hasOwn(page,"executive"))page.executive=defaultExecutiveConfig();
     if(!Object.hasOwn(page,"elements"))page.elements=defaultReportElements();
+    if(!Object.hasOwn(page,"tables"))page.tables={groups:defaultTableColumns("groups"),sessions:defaultTableColumns("sessions")};
     if(Array.isArray(page.order)&&page.widgets&&typeof page.widgets==="object"&&!Object.hasOwn(page.widgets,"gantt")&&!page.order.includes("gantt")&&page.order.length===ids.length-1){page.order=[...page.order,"gantt"];page.widgets={...page.widgets,gantt:d.widgets.gantt}}
   }
   if(!exact(page,Object.keys(d))||!Array.isArray(page.order)||page.order.length!==ids.length||
@@ -54,7 +56,10 @@ export function validateReportPage(page,view){
       ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(id==="heat"&&!["sessions","hours","positive"].includes(w.metric))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
     widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
-  const elements=validateReportElements(page.elements);return view==="analytics"?{order:[...page.order],widgets,elements,executive:validateExecutiveConfig(page.executive)}:{order:[...page.order],widgets,elements};
+  const elements=validateReportElements(page.elements),tables=page.tables;
+  if(!exact(tables,["groups","sessions"]))throw Error("Invalid table profiles");
+  const validatedTables={groups:validateTableColumns("groups",tables.groups),sessions:validateTableColumns("sessions",tables.sessions)};
+  return view==="analytics"?{order:[...page.order],widgets,elements,tables:validatedTables,executive:validateExecutiveConfig(page.executive)}:{order:[...page.order],widgets,elements,tables:validatedTables};
 }
 export function defaultReportConfig(){return {schema:1,pages:Object.fromEntries(reportViews.map(v=>[v,defaultReportPage(v)]))}}
 export function validateReportConfig(config){
