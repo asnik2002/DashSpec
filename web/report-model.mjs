@@ -1,6 +1,7 @@
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
 import {channels,parseFixtures,filterRows} from "./model.mjs";
-import {estimatePollUsage,POLL_STEP} from "./poll-usage.mjs";
+import {POLL_STEP} from "./poll-usage.mjs";
+import {aggregatePollStream} from "./poll-stream-aggregate.mjs";
 const DAY=86400000,iso=t=>new Date(t).toISOString(),day=t=>iso(t).slice(0,10);
 export const demoProducts=Object.freeze(["AutoCAD","Revit","Civil 3D","Inventor","SolidWorks","NX","CATIA","КОМПАС-3D","AVEVA E3D","Navisworks","Tekla Structures","ANSYS"]);
 const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
@@ -89,7 +90,7 @@ export function buildReport(data,filters,view){
   }
   const days=[];for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){if(days.length>=366)throw Error("Report range exceeds 366 days");days.push(day(t))}
   const trend=days.map(date=>({date,...result(daily.get(date)??acc(),poll)}));
-  const usage=poll?estimatePollUsage(rows):null;
+  const usage=poll?aggregatePollStream(rows,{collectSessions:true}):null;
   const byGroup=new Map(),sessionByDay=new Map(),sessionByCross=new Map();if(usage)for(const s of usage.sessions){const [product,user,device]=JSON.parse(s.identity),dims={product_id:product,user_id:user,device_id:device},name=dims[dimension],date=s.start.slice(0,10),key=JSON.stringify([name,date]);if(!byGroup.has(name))byGroup.set(name,[]);byGroup.get(name).push(s);sessionByDay.set(key,(sessionByDay.get(key)??0)+1);if(crossDimension){const crossKey=JSON.stringify([name,dims[crossDimension]]);sessionByCross.set(crossKey,(sessionByCross.get(crossKey)??0)+1)}}
   const groups=[...group].map(([name,a])=>{const sessions=byGroup.get(name)??[],observed=result(a,poll);return {name,...observed,usage:poll?{deviceMinutes:a.known?a.positive*5:null,userMinutes:observed.userMinutes,sessionCount:a.known?sessions.length:null,sessions}:null,...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))}}).sort((a,b)=>(poll?((view==="users"?b.usage.userMinutes:b.usage.deviceMinutes)??-1)-((view==="users"?a.usage.userMinutes:a.usage.deviceMinutes)??-1):(b.mean??-1)-(a.mean??-1))||a.name.localeCompare(b.name));
   const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>{const key=JSON.stringify([g.name,date]),c=result(heat.get(key)??acc(),poll);return {...c,sessionStarts:poll&&c.known?(sessionByDay.get(key)??0):null}})}));

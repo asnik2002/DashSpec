@@ -1,0 +1,20 @@
+// Derived fixture session timeline: no inferred vendor sessions or entitlement.
+import {POLL_STEP} from "./poll-usage.mjs";
+const DAY=24*60*60*1000;
+export function ganttDay(sessions,date,{page=0,size=25}={}){
+ const start=Date.parse(date+"T00:00:00Z"),end=start+DAY;
+ if(!Array.isArray(sessions)||typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==date||!Number.isSafeInteger(page)||page<0||!Number.isInteger(size)||size<1||size>100)throw Error("Invalid Gantt window");
+ const lanes=new Map();let intervals=0;
+ for(const s of sessions){
+  const a=Date.parse(s.start),b=Date.parse(s.end),identity=JSON.parse(s.identity);
+  if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");
+  if(a>=end||b<=start)continue;
+  const [product,user,device]=identity,key=s.identity,lo=Math.max(a,start),hi=Math.min(b,end);
+  if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});
+  lanes.get(key).intervals.push({start:new Date(lo).toISOString(),end:new Date(hi).toISOString(),left:(lo-start)/DAY*100,width:(hi-lo)/DAY*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++;
+ }
+ const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));
+ for(const lane of sorted){lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity")}
+ const pages=Math.max(1,Math.ceil(sorted.length/size)),index=Math.min(page,pages-1);
+ return {date,lanes:sorted.slice(index*size,(index+1)*size),totalLanes:sorted.length,intervals,pages,index};
+}

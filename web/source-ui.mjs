@@ -1,4 +1,4 @@
-import {applyFormLayout,defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
+import {bindSectionDrag,applyFormLayout,defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 import {defaultSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv} from "./source-profile.mjs";
 import {defaultExecutiveConfig,executivePresentation,validateExecutiveConfig} from "./executive-settings.mjs";
@@ -78,6 +78,10 @@ function applyUtilityLayout(host,mode){
  const view=mode==="raw"?"utilitySources":mode==="analytics"?"utilityAnalytics":"utilities",p=readSectionLayout(view),grid=el("div",undefined,"utility-custom-grid"),positions=sectionPosition(view,p);
  for(const id of p.order){const node=host.querySelector('[data-utility-widget="'+id+'"]');if(!node)continue;const s=p.items[id];node.hidden=!s.visible;node.style.gridColumn=s.wide?"1 / -1":"";if(s.height){node.style.minHeight=s.height+"px";node.style.maxHeight=s.height+"px";node.style.overflow="auto"}if(positions[id]){node.dataset.gridRow=positions[id].row;node.dataset.gridColumn=positions[id].column}grid.append(node)}
  host.append(grid);
+ bindSectionDrag(grid,view,"data-utility-widget",next=>{
+  const pos=sectionPosition(view,next);
+  for(const id of next.order){const widget=grid.querySelector('[data-utility-widget="'+id+'"]');if(!widget)continue;grid.append(widget);if(pos[id]){widget.dataset.gridRow=pos[id].row;widget.dataset.gridColumn=pos[id].column}}
+ });
 }
 export function renderSourceData(host,source,report,f,lang){
  const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();

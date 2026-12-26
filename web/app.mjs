@@ -1,3 +1,4 @@
+import {catalogStyle,readCatalogStyle,saveCatalogStyle,resetCatalogStyle} from "./catalog-style.mjs";
 import {applyFormLayout} from "./section-layout.mjs";
 import {prepareSpecial,drawSpecial,technicalFixture} from "./special-charts.mjs";
 import {chooseCatalogScope} from "./catalog-preview.mjs";
@@ -298,36 +299,52 @@ const technicalNotice=()=>lang==="en"?"Technical test vectors only — no CAD, l
 function catalogStatus(x){return x.status==="technical-renderer"?(lang==="en"?"Technical renderer":"Технический рендерер"):tr(x.status==="fixture-renderer"?"available":"unsupported")}
 function drawCatalogPreview(){
  if(!catalogPreview)return;
- const {entry,candidate,scope}=catalogPreview;
+ const {entry,candidate,scope,profile}=catalogPreview;
  const targets={chart:$("catalogPreviewCanvas"),matrix:$("catalogPreviewMatrix"),chartMeta:$("catalogPreviewMeta"),chartText:$("catalogPreviewText")};
  try{
   if(entry.status==="technical-renderer"){
    const canvas=targets.chart,w=Math.max(280,canvas.clientWidth),h=candidate.chartHeight,ratio=window.devicePixelRatio||1;canvas.hidden=false;targets.matrix.hidden=true;targets.matrix.replaceChildren();canvas.style.height=h+"px";canvas.width=w*ratio;canvas.height=h*ratio;
-   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);drawSpecial(ctx,prepareSpecial(entry.renderer,scope.rows,{threshold:2}),w,h,candidate);
-   targets.chartMeta.textContent=technicalNotice();targets.chartText.textContent=entry.label+" · "+scope.rows.length+" · "+(lang==="en"?"Explicit typed test input; approximate geometry / projection where applicable":"Явные тестовые поля; геометрические схемы / проекции приближённые");
+   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);drawSpecial(ctx,prepareSpecial(entry.renderer,scope.rows,{threshold:profile.threshold}),w,h,candidate);
+   targets.chartMeta.textContent=technicalNotice();targets.chartText.textContent=(profile.annotation?profile.annotation+" · ":"")+entry.label+" · "+scope.rows.length+" · "+(lang==="en"?"Explicit typed test input; approximate geometry / projection where applicable":"Явные тестовые поля; геометрические схемы / проекции приближённые");
   }else renderChart(scope.rows,candidate,scope.f,targets);
   const details=$("catalogPreviewValues");details.hidden=!$("catalogPreviewShowValues").checked;details.replaceChildren();
   if(!details.hidden){const rows=entry.status==="technical-renderer"?scope.rows:scope.rows.map(r=>({date:r.period.from.slice(0,10),product:r.dimensions.product_id,value:r.value,unit:r.unit,status:r.day_status}));const t=el("table"),head=el("tr"),keys=Object.keys(rows[0]||{});keys.forEach(k=>head.append(el("th",k)));const th=el("thead");th.append(head);t.append(th);const body=el("tbody");for(const row of rows){const tr=el("tr");keys.forEach(k=>cell(tr,row[k]===null?"—":typeof row[k]==="object"?JSON.stringify(row[k]):String(row[k])));body.append(tr)}t.append(body);details.append(t)}
- }catch(e){targets.chartText.textContent=e.message}
+ return true;
+ }catch(e){targets.chartText.textContent=e.message;return false;}
 }
 function previewCatalog(entry){
  try{
   const technical=entry.status==="technical-renderer";if(!technical&&entry.status!=="fixture-renderer")throw Error("Renderer not implemented");
-  const candidate=technical?{...defaultSettings,theme:settings.theme,rotation:35,showAxes:true,showGrid:true,showValues:false}:validateSettings({...defaultSettings,theme:settings.theme,chart:entry.id,cusumTarget:entry.id==="c119"?5:null},catalog);
-  const scope=technical?{rows:technicalFixture(entry.renderer)}:chooseCatalogScope(editorData,entry,candidate);catalogPreview={entry,candidate,scope};
+  const {candidate,profile}=readCatalogStyle(entry,catalog,settings.theme);
+  const scope=technical?{rows:technicalFixture(entry.renderer)}:chooseCatalogScope(editorData,entry,candidate);catalogPreview={entry,candidate,scope,profile};
   $("catalogPreview").hidden=false;$("catalogPreviewTitle").textContent=entry.id+" · "+entry.label;
   $("catalogPreviewDesigner").hidden=technical;$("catalogPreviewTechnical").hidden=!technical;$("catalogPreviewLegendLabel").hidden=technical;$("catalogPreviewRotationLabel").hidden=!["bar3d","scatter3d","surface3d"].includes(entry.renderer);
-  $("catalogPreviewColor").value=candidate.color;$("catalogPreviewHeight").value=candidate.chartHeight;$("catalogPreviewLegend").checked=candidate.legend;$("catalogPreviewTarget").value=candidate.bulletTarget;$("catalogPreviewTargetLabel").hidden=entry.renderer!=="bullet-share";
-  $("catalogPreviewFont").value=candidate.fontSize;$("catalogPreviewX").value=candidate.xLabel;$("catalogPreviewY").value=candidate.yLabel;$("catalogPreviewShowValues").checked=false;$("catalogPreviewAxes").checked=true;$("catalogPreviewGrid").checked=true;$("catalogPreviewRotation").value=35;
+  syncCatalogStyleControls();
   drawCatalogPreview();if($("catalogPreview").classList.contains("form-layout-hidden"))throw Error(lang==="en"?"Preview hidden in form layout settings":"Предпросмотр скрыт в настройках расположения формы");$("catalogPreview").scrollIntoView({block:"start"});
  }catch(e){error(e)}
 }
+function syncCatalogStyleControls(){
+ const {entry,profile:p}=catalogPreview;
+ for(const [id,k] of [["Color","color"],["Height","chartHeight"],["Font","fontSize"],["X","xLabel"],["Y","yLabel"],["Target","bulletTarget"],["Rotation","rotation"],["Elevation","elevation"],["Threshold","threshold"],["Bins","bins"],["Bandwidth","densityBandwidth"],["CUSUM","cusumTarget"],["Annotation","annotation"]])$("catalogPreview"+id).value=p[k]??"";
+ for(const [id,k] of [["Legend","legend"],["ShowValues","showValues"],["Axes","showAxes"],["Grid","showGrid"]])$("catalogPreview"+id).checked=p[k];
+ $("catalogPreviewTargetLabel").hidden=entry.renderer!=="bullet-share";
+ $("catalogPreviewElevationLabel").hidden=!["bar3d","scatter3d","surface3d"].includes(entry.renderer);
+ $("catalogPreviewThresholdLabel").hidden=!["kagi","pointfigure"].includes(entry.renderer);
+ $("catalogPreviewBinsLabel").hidden=!["histogram","density","histogram-density"].includes(entry.renderer);
+ $("catalogPreviewBandwidthLabel").hidden=entry.renderer!=="density";
+ $("catalogPreviewCUSUMLabel").hidden=entry.id!=="c119";
+ $("catalogPreviewStyleStatus").textContent="";
+}
 function updateCatalogPreview(){
+ if(!catalogPreview)return false;
+ try{
+  const p={...catalogPreview.profile,color:$("catalogPreviewColor").value,chartHeight:Number($("catalogPreviewHeight").value),fontSize:Number($("catalogPreviewFont").value),xLabel:$("catalogPreviewX").value,yLabel:$("catalogPreviewY").value,legend:$("catalogPreviewLegend").checked,bulletTarget:optionalNumber("catalogPreviewTarget"),rotation:Number($("catalogPreviewRotation").value),elevation:Number($("catalogPreviewElevation").value),threshold:Number($("catalogPreviewThreshold").value),bins:Number($("catalogPreviewBins").value),densityBandwidth:optionalNumber("catalogPreviewBandwidth"),cusumTarget:optionalNumber("catalogPreviewCUSUM"),annotation:$("catalogPreviewAnnotation").value,showAxes:$("catalogPreviewAxes").checked,showGrid:$("catalogPreviewGrid").checked,showValues:$("catalogPreviewShowValues").checked};
+  const valid=catalogStyle(catalogPreview.entry,p,catalog,settings.theme);Object.assign(catalogPreview,valid);return drawCatalogPreview();
+ }catch(e){error(e);return false}
+}
+function persistCatalogStyle(reset=false){
  if(!catalogPreview)return;
- try{const c={...catalogPreview.candidate,color:$("catalogPreviewColor").value,chartHeight:Number($("catalogPreviewHeight").value),fontSize:Number($("catalogPreviewFont").value),xLabel:$("catalogPreviewX").value,yLabel:$("catalogPreviewY").value,legend:$("catalogPreviewLegend").checked,bulletTarget:optionalNumber("catalogPreviewTarget")};
-  if(catalogPreview.entry.status==="technical-renderer"){const {rotation,showAxes,showGrid,showValues,...base}=c;const valid=validateSettings(base,catalog);catalogPreview.candidate={...valid,rotation:Math.max(-180,Math.min(180,Number($("catalogPreviewRotation").value)||0)),showAxes:$("catalogPreviewAxes").checked,showGrid:$("catalogPreviewGrid").checked,showValues:$("catalogPreviewShowValues").checked}}
-  else catalogPreview.candidate=validateSettings(c,catalog);
-  drawCatalogPreview()}catch(e){error(e)}
+ try{if(!reset&&!updateCatalogPreview())return;const {entry,profile}=catalogPreview;Object.assign(catalogPreview,reset?resetCatalogStyle(entry,catalog,settings.theme):saveCatalogStyle(entry,profile,catalog,settings.theme));syncCatalogStyleControls();drawCatalogPreview();$("catalogPreviewStyleStatus").textContent=lang==="en"?"Local type profile saved":"Локальный профиль типа сохранён"}catch(e){error(e)}
 }
 function openPreviewInDesigner(){if(!catalogPreview||catalogPreview.entry.status!=="fixture-renderer")return;const {scope,candidate}=catalogPreview;showView("editor");applyFilters(scope.f);settings=candidate;previewing=true;syncControls();render()}
 function renderCatalog(){
@@ -454,7 +471,7 @@ async function boot(){
     const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){error(e)}};
-  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
+  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation","catalogPreviewElevation","catalogPreviewThreshold","catalogPreviewBins","catalogPreviewBandwidth","catalogPreviewCUSUM","catalogPreviewAnnotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewSaveStyle").onclick=()=>persistCatalogStyle();$("catalogPreviewResetStyle").onclick=()=>persistCatalogStyle(true);$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
   $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
   $("preview").onclick=()=>{try{settings=validateView(draft(),filters());previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,validateView(draft(),filters()),history.at(-1).version,catalog))}catch(e){error(e)}};

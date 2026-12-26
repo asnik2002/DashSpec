@@ -1,3 +1,4 @@
+import {renderPollGantt} from "./poll-gantt-ui.mjs";
 import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
 import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 import {ctrlDropTarget,installTableFilters,installButtonTips} from "./ui-controls.mjs";
@@ -284,6 +285,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   const detail=panel("table",content.table),wrap=el("div",undefined,"table-wrap"),tt=el("table"),header=el("tr");tt.setAttribute("data-filter-scope","groups");for(const label of [content.group,...content.columns.map(c=>c[0]),...(m.poll?["count","known","unknown","provisionalCount"]:["count","known","unknown","provisionalCount","mean","peak"]).map(t)])header.append(el("th",label));const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
   for(const g of m.groups){const row=el("tr"),td=el("td"),button=el("button",g.name);button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button);row.append(td);for(const v of [...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])])row.append(el("td",fmt(v)));bd.append(row)}tt.append(bd);wrap.append(tt);detail.append(wrap);
+  if(m.poll)renderPollGantt(detail,m.usage.sessions,m.days,lang,onFilter,config.widgets.table);
   if(m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
     st.setAttribute("data-filter-scope","sessions");for(const label of en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"])sr.append(el("th",label));

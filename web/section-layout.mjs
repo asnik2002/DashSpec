@@ -20,4 +20,35 @@ export function writeSectionLayout(view,p){const valid=validateSectionLayout(vie
 export function applyFormLayout(host,view){
  const p=readSectionLayout(view),pos=sectionPosition(view,p);host.classList.add("form-layout");
  for(const id of p.order){const node=host.querySelector(':scope > [data-form-widget="'+id+'"]');if(!node)continue;const item=p.items[id];node.classList.toggle("form-layout-hidden",!item.visible);node.style.order=String(p.order.indexOf(id)+1);node.style.gridColumn=item.wide?"1 / -1":"";node.style.maxHeight=item.height?item.height+"px":"";node.style.overflow=item.height?"auto":"";node.dataset.gridRow=pos[id]?.row??"";node.dataset.gridColumn=pos[id]?.column??""}
+ bindSectionDrag(host,view,"data-form-widget",()=>applyFormLayout(host,view));
+}
+
+export function dropSection(view,layout,id,target){
+ const p=validateSectionLayout(view,layout),a=p.order.indexOf(id),b=p.order.indexOf(target);
+ if(a<0||b<0||!p.items[id].visible||!p.items[target].visible)throw Error("Invalid visible layout drop");
+ if(a!==b){p.order.splice(a,1);p.order.splice(b,0,id)}return p;
+}
+export function sectionDragTarget(gesture,event,target){
+ if(!gesture||gesture.pointerId!==event.pointerId||typeof target!=="string"||target===gesture.id||Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<6)return null;
+ return target;
+}
+// One delegated handler per root; controls and nested clickable operations are excluded.
+const bound=new WeakMap();
+export function bindSectionDrag(root,view,attribute,apply){
+ if(!root||!["data-form-widget","data-utility-widget"].includes(attribute))throw Error("Invalid layout root");
+ const previous=bound.get(root);if(previous){previous.apply=apply;return}
+ const binding={apply,gesture:null,target:null,suppress:false};bound.set(root,binding);
+ const query="["+attribute+"]";
+ const nodeAt=event=>{const n=document.elementFromPoint(event.clientX,event.clientY)?.closest(query);return n&&root.contains(n)&&!n.hidden&&!n.classList.contains("form-layout-hidden")?n:null};
+ const clear=()=>{binding.gesture?.node.classList.remove("ctrl-dragging");binding.target?.classList.remove("ctrl-drop-target");binding.gesture=null;binding.target=null};
+ root.addEventListener("pointerdown",e=>{
+  binding.suppress=false;if(!e.ctrlKey||e.button!==0||binding.gesture||e.target.closest("button,input,select,textarea,a,label,summary,[contenteditable],.chart-fullscreen"))return;
+  const n=e.target.closest(query);if(!n||!root.contains(n)||n.hidden||n.classList.contains("form-layout-hidden"))return;
+  binding.gesture={id:n.getAttribute(attribute),node:n,pointerId:e.pointerId,x:e.clientX,y:e.clientY};
+  n.classList.add("ctrl-dragging");root.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();
+ });
+ root.addEventListener("pointermove",e=>{const g=binding.gesture;if(!g||g.pointerId!==e.pointerId)return;const n=nodeAt(e);binding.target?.classList.remove("ctrl-drop-target");binding.target=sectionDragTarget(g,e,n?.getAttribute(attribute))?n:null;binding.target?.classList.add("ctrl-drop-target")});
+ root.addEventListener("pointerup",e=>{const g=binding.gesture;if(!g||g.pointerId!==e.pointerId)return;const id=sectionDragTarget(g,e,nodeAt(e)?.getAttribute(attribute));clear();binding.suppress=true;e.preventDefault();e.stopPropagation();if(id){try{const p=dropSection(view,readSectionLayout(view),g.id,id);writeSectionLayout(view,p);binding.apply(p);root.dataset.layoutStatus="saved"}catch{root.dataset.layoutStatus="error"}}});
+ root.addEventListener("pointercancel",clear);root.addEventListener("lostpointercapture",clear);
+ root.addEventListener("click",e=>{if(binding.suppress){binding.suppress=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }

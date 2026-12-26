@@ -28,6 +28,8 @@ def main():
             assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==6
+            assert page.locator(".poll-gantt .gantt-interval").count()>0
+            assert page.locator(".poll-gantt .gantt-name").count()>0
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
             assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="overview"
@@ -194,6 +196,10 @@ def main():
             assert page.locator("#catalog").is_visible()
             page.fill("#catalogPreviewHeight","440");page.locator("#catalogPreviewHeight").press("Tab")
             assert page.locator("#catalogPreviewCanvas").evaluate("(e)=>e.style.height")=="440px"
+            page.click("#catalogPreviewSaveStyle")
+            page.click("#catalogPreviewClose");page.locator("#catalogRows button").click()
+            assert page.input_value("#catalogPreviewHeight")=="440"
+            page.click("#catalogPreviewResetStyle");assert page.input_value("#catalogPreviewHeight")=="300"
             page.click("#catalogPreviewClose");assert not page.locator("#catalogPreview").is_visible()
             page.fill("#search","c26");assert page.locator("#catalogRows tr").count()==1
             assert "Технический рендерер" in page.locator("#catalogRows").inner_text()

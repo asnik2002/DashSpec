@@ -157,3 +157,5 @@ ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,97 fixture renderer positions with compa
 ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Utility logical grid and local central table configuration validation; all-form browser acceptance NOT RUN
 ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,97 CAD fixture plus 22 independent typed technical renderers; Canvas-call tests; actual acceptance NOT RUN
 ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Registered block layouts and preview style controls; complete nested layout and browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture POLL Gantt model and registered section Ctrl drop logic; actual browser acceptance NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,119 individual validated local style profiles and rotation elevation Canvas tests; technical data binding NOT RUN
