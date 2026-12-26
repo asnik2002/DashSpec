@@ -71,6 +71,7 @@ export function parseFixtures(data){
 const fixtureIndexes=new WeakMap();
 const compareObservation=(a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id);
 // Explicit opt-in: validated, recursively frozen fixture snapshot; no stale cache for mutable callers.
+export function isIndexedFixtureData(data){return fixtureIndexes.has(data)}
 export function indexFixtureData(data){
  if(fixtureIndexes.has(data))return data;
  parseFixtures(data);

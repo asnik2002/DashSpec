@@ -24,7 +24,22 @@ def main():
                     external.append(r.request.url);r.abort()
                 else:r.continue_()
             page.route("**/*",route)
-            page.goto(url);page.wait_for_selector(".report-trend canvas");page.click("[data-view=overview]")
+            page.goto(url);page.wait_for_selector(".overview-evidence",timeout=90000)
+            assert page.locator(".startup-tile").count()==20
+            assert page.locator("#channel").is_disabled()
+            assert "AutoCAD" in page.locator("#product").inner_text()
+            page.fill("#to","2026-12-26")
+            page.fill("#from","2026-12-25")
+            page.select_option("#product","Civil 3D")
+            page.wait_for_function("document.querySelector('.overview-evidence')!==null")
+            page.click("[data-view=programs]")
+            assert page.input_value("#product")=="Civil 3D"
+            assert page.input_value("#from")=="2026-12-25"
+            page.click("[data-view=overview]")
+            assert page.input_value("#product")=="Civil 3D"
+            page.select_option("#product","")
+            page.fill("#from","2026-10-28");page.fill("#to","2026-12-26")
+            page.click("[data-view=programs]");page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==7
@@ -34,9 +49,9 @@ def main():
             assert page.locator(".poll-gantt .gantt-name").count()>0
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
-            assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="overview"
+            assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="programs"
             page.click("#settingsNav [data-section=users]")
-            assert page.locator("#settingsBody .report-config-card").count()==7
+            assert page.locator("#settingsBody .report-config-card").count()==10
             page.get_by_label("Имя нового шаблона").fill("Fixture QA")
             page.get_by_role("button",name="Сохранить шаблон",exact=True).click()
             assert "Fixture QA" in page.get_by_label("Сохранённые шаблоны").inner_text()
@@ -65,7 +80,7 @@ def main():
             assert page.locator("#settingsBody #config").is_visible()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             assert page.locator("#editor #config").is_visible()
-            page.click("[data-view=overview]")
+            page.click("[data-view=programs]")
             page.fill("#from","2026-12-26");page.fill("#to","2026-12-24")
             assert page.input_value("#from")=="2026-12-24"
             page.fill("#from","2026-12-26");assert page.input_value("#to")=="2026-12-26"
@@ -85,7 +100,7 @@ def main():
             assert page.locator(".report-panel").evaluate_all("(els)=>els.map(e=>e.dataset.widget)")!=before_order
             page.get_by_role("button",name="Отменить предпросмотр отчётов").click()
             before=page.locator(".report-range").inner_text()
-            page.locator(".report-trend canvas").hover();page.mouse.wheel(0,-100)
+            page.locator(".report-trend canvas").hover();page.keyboard.down("Control");page.mouse.wheel(0,-100);page.keyboard.up("Control")
             assert page.locator(".report-range").inner_text()!=before
             page.get_by_role("button",name="Сброс масштаба").click()
             assert page.locator(".report-range").inner_text()==before
@@ -103,11 +118,11 @@ def main():
             page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             assert not page.locator(".report-draft").count()
-            page.reload();page.wait_for_selector(".report-trend canvas");page.click("[data-view=overview]")
+            page.reload();page.wait_for_selector(".overview-evidence",timeout=90000);page.click("[data-view=programs]");page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             page.click("[data-view=users]")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
-            page.click("[data-view=overview]")
+            page.click("[data-view=programs]")
             page.locator(".report-layout-toggle").click()
             height=page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")
             resize=page.locator(".report-trend .report-resize-handle")

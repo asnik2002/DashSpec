@@ -21,4 +21,4 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: node --version
       - run: node --check web/app.mjs
-      - run: node --test tests/test_web_model.mjs tests/test_special_charts.mjs tests/test_report_columns.mjs
+      - run: node --test tests/*.mjs

@@ -1,3 +1,4 @@
+import {threeMonthRange} from "./overview-model.mjs";
 import {catalogThumbnail} from "./catalog-thumbnail.mjs";
 import {readTemplates,saveTemplate,loadTemplate,removeTemplate} from "./report-templates.mjs";
 import {catalogStyle,readCatalogStyle,saveCatalogStyle,resetCatalogStyle} from "./catalog-style.mjs";
@@ -30,7 +31,7 @@ let sourceData;
 ru.bulletTarget="Цель доли положительных, % (демо)";en.bulletTarget="Positive share target, % (fixture)";
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
-let reportFilters=null,editorFilters=null;
+let reportFilters=null,editorFilters=null,overviewFilters=null,overviewOptions=[[],[],[]];
 let reportConfig=defaultReportConfig(),reportConfigWarning=false,reportHistory=initialReportHistory(),reportStoredRaw=null,reportDraft=false;
 const reportConfigKey="dashspec.fixture.report-layout.v1";
 let draftUndo=null;
@@ -96,13 +97,13 @@ function fillFilters(){
 }
 const helpPages={
  ru:[
- ["Фильтры","Выберите период, продукт и канал. POLL — наблюдения процессов; GUARD и SESS-COUNT — наблюдения сеансов в синтетическом примере; SESS-FLEX — единицы лицензий. Не суммируйте эти показатели."],
+ ["Фильтры","Обзор показывает историю каталога и наблюдения выбранного периода раздельно; канал POLL и вызовы утилит не суммируются. Часы компьютеров в обзоре объединяют параллельное ПО, а часы ПО×ПК в отчёте суммируют его. Выберите период, продукт и канал. POLL — наблюдения процессов; GUARD и SESS-COUNT — наблюдения сеансов в синтетическом примере; SESS-FLEX — единицы лицензий. Не суммируйте эти показатели."],
  ["Сравнение","Откройте сравнение источников и выберите второй канал. Δ вычисляется только для совпадающих метрики, единицы, области, версии и периода. Нулевая величина не равна неизвестной."],
  ["Конструктор","Выберите поддерживаемый тип, цвет, шрифт, оси. Предпросмотр не сохраняет версию. Сохранение создаёт версию; откат добавляет новую версию предыдущего вида. Каталог показывает 119 позиций, неподдерживаемые не имитируются."],
  ["Экспорт","После сохранения настроек CSV содержит синтетические строки фильтра, provenance, статус дня и версии. Сегодня в примере предварительно. Экспорт в production и серверная авторизация не реализованы."],
  ["Ограничения","Демо не подключается к корпоративной БД и не работает с реальными лицензиями. Вся информация — синтетическая. Роли и права в production, браузерный приёмочный тест и интеграция NOT RUN."] ],
  en:[
- ["Filters","Select period, product and channel. POLL is observed processes; GUARD and SESS-COUNT are synthetic session observations; SESS-FLEX is license units. Do not sum these metrics."],
+ ["Filters","Overview separates historical totals from selected observations; POLL and utility calls are not added. Computer hours on Overview remove overlapping software, while software-device hours in reports add it. Select period, product and channel. POLL is observed processes; GUARD and SESS-COUNT are synthetic session observations; SESS-FLEX is license units. Do not sum these metrics."],
  ["Compare","Open source comparison and select another channel. Delta requires matching metric, unit, scope, version and period. Zero is not unknown."],
  ["Designer","Choose a supported type, color, font and axes. Preview does not save a version. Save creates a version; rollback appends a previous configuration. All 119 positions appear; unsupported types are not emulated."],
  ["Export","After saving settings, CSV contains filtered synthetic rows, provenance, day status and versions. Today's fixture is provisional. Production export and server authorization are not implemented."],
@@ -136,8 +137,9 @@ function setLanguage(){
 
   document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));
   $("title").textContent=tr(view==="overview"?"title":view);$("subtitle").textContent=tr(view==="editor"?"editorSubtitle":"reportSubtitle");
-  $("maturity").textContent=tr("snapshot")+": "+data.business_day+" · "+tr("provisional");
+  $("maturity").textContent=tr("snapshot")+": "+(view==="overview"?"2026-12-26":data.business_day)+" · "+tr("provisional");
   for(const id of ["product","user","device"])$(id).options[0].textContent=tr("all");
+ $("channel").title=view==="overview"?(lang==="ru"?"Обзор показывает POLL и вызовы утилит раздельно":"Overview shows POLL and utility calls separately"):"";
 }
 function syncControls(){
   $("chartHeight").value=settings.chartHeight;$("annotation").value=settings.annotation;
@@ -437,11 +439,12 @@ function setupDialogs(){
 let overviewSummary=null,overviewWorker=null,overviewFailure=false,overviewKey="",overviewRequest=0;
 function renderStartupOverview(){
  const host=$("reports"),en=lang==="en",L=(ru,eng)=>en?eng:ru;const scope=filters(),key=JSON.stringify(scope),changed=key!==overviewKey;if(changed){overviewKey=key;overviewSummary=null;overviewFailure=false}host.replaceChildren();
- const note=document.createElement("p");note.textContent=L("Итоги и записи — вся история · активность, рейтинги и пики — выбранный период","Totals and records — all history · activity, rankings and peaks — selected period");host.append(note);
+ const note=document.createElement("p");note.textContent=L("Итоги и записи — вся история · активность, рейтинги и пики — выбранные фильтры · POLL и вызовы утилит раздельно","Totals and records — all history · activity, ranks and peaks — selected filters · POLL and utility calls separately");host.append(note);
+ if(overviewSummary){const status=document.createElement("p");status.className="overview-evidence";status.textContent=L("Записей в выбранном периоде: ПО / утилиты — ","Records in selected scope: software / utilities — ")+overviewSummary.selected.join(" / ")+L(" · Предварительных: "," · Provisional: ")+overviewSummary.provisional.join(" / ");host.append(status)}
  const grid=document.createElement("div");grid.className="startup-overview";host.append(grid);
- const labels=[L("Программ в каталоге","Software in catalog"),L("Пользователей за всю историю","Historical users"),L("Компьютеров за всю историю","Historical computers"),L("Утилит за всю историю","Historical utilities"),L("Активных программ","Active software"),L("Активных пользователей","Active users"),L("Активных компьютеров","Active computers"),L("Активных утилит","Active utilities"),L("Топ-5 программ, ч","Top 5 software, h"),L("Топ-5 пользователей, ч","Top 5 users, h"),L("Топ-5 компьютеров, ч","Top 5 computers, h"),L("Топ-5 утилит, вызовы","Top 5 utilities, calls"),L("Пик присутствий ПО","Peak software presences"),L("Пик пользователей","Peak users"),L("Пик компьютеров","Peak computers"),L("Максимум вызовов утилит за день","Peak daily utility calls"),L("Записей по программам","Software records"),L("Записей по утилитам","Utility records"),L("Типов диаграмм в каталоге","Chart types in catalog"),L("Таблиц SQL Server","SQL Server tables")];
- labels.forEach((label,i)=>{const tile=document.createElement("button");tile.className="panel startup-tile";const h=document.createElement("h3");h.textContent=label;tile.append(h);const v=overviewSummary;if(i>=8&&i<12&&v){const list=document.createElement("ol");for(const [name,n] of v.top[i-8]){const li=document.createElement("li");li.textContent=name+" — "+n.toLocaleString(lang,{maximumFractionDigits:1});list.append(li)}tile.append(list)}else{const strong=document.createElement("strong");strong.textContent=v?String(i<4?v.totals[i]:i<8?v.active[i-4]:i<16?v.peaks[i-12]:i<18?v.records[i-16]:i===18?119:L("Не подключено","Not connected")):overviewFailure?L("Недоступно","Unavailable"):"…";tile.append(strong)}tile.onclick=()=>{if(i<16)showView(["programs","users","computers","utilities"][i%4]);else if(i===16)showView("sources");else if(i===17)showView("utilitySources");else if(i===18)showView("catalog")};grid.append(tile)});
- if(!overviewWorker&&!overviewFailure){try{overviewWorker=new Worker(new URL("./overview-worker.mjs",import.meta.url),{type:"module"});overviewWorker.onmessage=e=>{if(e.data.requestId!==overviewRequest)return;overviewSummary=e.data;if(view==="overview"){const elapsed=e.data.elapsedMs;if(elapsed>0)$("updateRate").textContent=(lang==="ru"?"Обработка: ":"Processing: ")+Math.round(e.data.records.reduce((a,b)=>a+b,0)*1000/elapsed).toLocaleString(lang)+(lang==="ru"?" зап./с":" rows/s");renderStartupOverview()}};overviewWorker.onerror=()=>{overviewWorker.terminate();overviewWorker=null;overviewFailure=true;if(view==="overview")renderStartupOverview()}}catch{overviewFailure=true}}
+ const labels=[L("Программ в каталоге","Software in catalog"),L("Пользователей за всю историю","Historical users"),L("Компьютеров за всю историю","Historical computers"),L("Утилит за всю историю","Historical utilities"),L("Активных программ","Active software"),L("Активных пользователей","Active users"),L("Активных компьютеров","Active computers"),L("Активных утилит","Active utilities"),L("Топ-5 программ, ч","Top 5 software, h"),L("Топ-5 пользователей, ч","Top 5 users, h"),L("Топ-5 компьютеров, часы активности без наложений","Top 5 computers, non-overlapping active hours"),L("Топ-5 утилит, вызовы","Top 5 utilities, calls"),L("Пик присутствий ПО","Peak software presences"),L("Пик пользователей","Peak users"),L("Пик компьютеров","Peak computers"),L("Максимум вызовов утилит за день","Peak daily utility calls"),L("Записей по программам","Software records"),L("Записей по утилитам","Utility records"),L("Типов диаграмм в каталоге","Chart types in catalog"),L("Таблиц SQL Server","SQL Server tables")];
+ labels.forEach((label,i)=>{const tile=document.createElement("button");tile.className="panel startup-tile";const h=document.createElement("h3");h.textContent=label;tile.append(h);const v=overviewSummary;if(i>=8&&i<12&&v){const list=document.createElement("ol");for(const [name,n] of v.top[i-8]){const li=document.createElement("li");li.textContent=name+" — "+n.toLocaleString(lang,{maximumFractionDigits:1});list.append(li)}tile.append(list)}else{const strong=document.createElement("strong");strong.textContent=v?fmt(i<4?v.totals[i]:i<8?v.active[i-4]:i<16?v.peaks[i-12]:i<18?v.records[i-16]:i===18?119:L("Не подключено","Not connected")):overviewFailure?L("Недоступно","Unavailable"):"…";tile.append(strong)}tile.onclick=()=>{if(i<16)showView(["programs","users","computers","utilities"][i%4]);else if(i===16)showView("sources");else if(i===17)showView("utilitySources");else if(i===18)showView("catalog")};grid.append(tile)});
+ if(!overviewWorker&&!overviewFailure){try{overviewWorker=new Worker(new URL("./overview-worker.mjs",import.meta.url),{type:"module"});overviewWorker.onmessage=e=>{if(e.data.requestId!==overviewRequest)return;if(e.data.error){overviewFailure=true;overviewSummary=null;if(view==="overview")renderStartupOverview();return}overviewSummary=e.data;overviewOptions=e.data.options;if(view==="overview"){for(const [i,id] of ["product","user","device"].entries())selectOptions(id,overviewOptions[i]);}if(view==="overview"){const elapsed=e.data.elapsedMs;if(elapsed>0)$("updateRate").textContent=(lang==="ru"?"Обработка: ":"Processing: ")+Math.round(e.data.records.reduce((a,b)=>a+b,0)*1000/elapsed).toLocaleString(lang)+(lang==="ru"?" зап./с":" rows/s");renderStartupOverview()}};overviewWorker.onerror=()=>{overviewWorker.terminate();overviewWorker=null;overviewFailure=true;if(view==="overview")renderStartupOverview()}}catch{overviewFailure=true;renderStartupOverview();return}}
  if(changed&&overviewWorker){overviewWorker.postMessage({...scope,requestId:++overviewRequest})}
 }
 function render(refreshSettings=true){
@@ -460,19 +463,31 @@ function render(refreshSettings=true){
   installTableFilters(document,lang,view,["editor","compare","catalog"].includes(view)?()=>{page=0;render()}:null);installButtonTips(document,lang);
  if(view!=="overview")$("updateRate").textContent=(lang==="ru"?"Обновление раздела: ":"Section refresh: ")+Math.round(performance.now()-renderStarted)+" ms";
 }
+function resetOverviewFilters(){
+ const range=threeMonthRange();for(const [i,id] of ["product","user","device"].entries()){selectOptions(id,overviewOptions[i]);$(id).value=""}
+ Object.entries(range).forEach(([k,val])=>$(k).value=val);$("channel").value="POLL";
+}
 function showView(v){
-  if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();
-  if(v!=="overview"&&!reportData){reportData=indexFixtureData(createReportFixture());data=reportData;fillFilters()}
-  const nextData=v==="editor"?editorData:reportData??editorData;
-  if(data!==nextData){
-    if(data===editorData)editorFilters=filters();else reportFilters=filters();
-    data=nextData;fillFilters();const saved=data===editorData?editorFilters:reportFilters;
-    if(saved)applyFilters(saved);
-    drillStack=[];page=0;resetReportZoom();
+ const previous=view,prior=filters();
+ if(previous==="overview"&&v!=="overview")overviewFilters=prior;
+ else if(previous==="editor"&&v!=="editor")editorFilters=prior;
+ else if(previous!=="overview"&&previous!=="editor"&&(v==="overview"||v==="editor"))reportFilters=prior;
+ if(v==="overview"){
+  if(previous!=="overview"||!overviewFilters){resetOverviewFilters();if(overviewFilters)applyFilters(overviewFilters);overviewFilters=filters()}
+ }else{
+  if(v!=="editor"&&!reportData)reportData=indexFixtureData(createReportFixture());
+  const nextData=v==="editor"?editorData:reportData;
+  if(data!==nextData||previous==="overview"){
+   data=nextData;fillFilters();
+   const saved=v==="editor"?editorFilters:previous==="overview"?overviewFilters:reportFilters;
+   if(saved){const next={...saved};for(const id of ["product","user","device"])if(![...$(id).options].some(o=>o.value===next[id]))next[id]="";applyFilters(next)}
+   drillStack=[];page=0;resetReportZoom();
   }
-  view=v;if(v==="overview"){const end=new Date(),start=new Date(end);start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-3);const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(end.getUTCDate(),last));$("from").value=start.toISOString().slice(0,10);$("to").value=end.toISOString().slice(0,10)}$("reports").hidden=!reportViews.has(v);
-  for(const k of ["editor","compare","catalog","sources","utilities","utilityAnalytics","utilitySources","agent"])$(k).hidden=k!==v;
-  $("channel").disabled=["sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v);
+  if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();
+ }
+ view=v;$("reports").hidden=!reportViews.has(v);
+ for(const k of ["editor","compare","catalog","sources","utilities","utilityAnalytics","utilitySources","agent"])$(k).hidden=k!==v;
+ $("channel").disabled=["overview","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v);
   document.querySelectorAll("[data-view]").forEach(x=>{x.classList.toggle("active",x.dataset.view===v);x.setAttribute("aria-current",x.dataset.view===v?"page":"false")});setLanguage();render();
 }
 async function boot(){
@@ -508,7 +523,7 @@ async function boot(){
     const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){error(e)}};
-  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation","catalogPreviewElevation","catalogPreviewThreshold","catalogPreviewReversalBoxes","catalogPreviewVerticalScale","catalogPreviewMarkerSize","catalogPreviewBins","catalogPreviewBandwidth","catalogPreviewCUSUM","catalogPreviewAnnotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewSaveStyle").onclick=()=>persistCatalogStyle();$("catalogPreviewResetStyle").onclick=()=>persistCatalogStyle(true);$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
+  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation","catalogPreviewElevation","catalogPreviewThreshold","catalogPreviewReversalBoxes","catalogPreviewVerticalScale","catalogPreviewMarkerSize","catalogPreviewBins","catalogPreviewBandwidth","catalogPreviewCUSUM","catalogPreviewAnnotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewSaveStyle").onclick=()=>persistCatalogStyle();$("catalogPreviewResetStyle").onclick=()=>persistCatalogStyle(true);$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();if(view==="overview"){resetOverviewFilters();overviewFilters=filters()}else fillFilters();drillStack=[];page=0;resetReportZoom();render()};
   $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
   $("preview").onclick=()=>{try{settings=validateView(draft(),filters());previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,validateView(draft(),filters()),history.at(-1).version,catalog))}catch(e){error(e)}};

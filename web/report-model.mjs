@@ -1,5 +1,5 @@
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
-import {channels,parseFixtures,filterRows} from "./model.mjs";
+import {channels,parseFixtures,filterRows,isIndexedFixtureData} from "./model.mjs";
 import {POLL_STEP} from "./poll-usage.mjs";
 import {aggregatePollStream} from "./poll-stream-aggregate.mjs";
 const DAY=86400000,iso=t=>new Date(t).toISOString(),day=t=>iso(t).slice(0,10);
@@ -53,10 +53,11 @@ const dimensions={overview:"product_id",programs:"product_id",users:"user_id",co
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
 const reportCache=new WeakMap(),sharedPollSessions=new WeakMap();
 function cacheBucket(data){
-  if(!data||!Array.isArray(data.metrics)||!Object.isFrozen(data.metrics)||!data.metrics.length||!Object.isFrozen(data.metrics[0])||!Object.isFrozen(data.metrics[0].period))return null;
+  if(!isIndexedFixtureData(data))return null;
   let bucket=reportCache.get(data);if(!bucket){bucket=new Map();reportCache.set(data,bucket)}return bucket;
 }
 
+function freezeEvidence(value){if(value&&typeof value==="object"&&!Object.isFrozen(value)){for(const child of Object.values(value))freezeEvidence(child);Object.freeze(value)}return value}
 function acc(){return {count:0,known:0,mean:0,positive:0,unknown:0,provisional:0,peak:null}}
 function add(a,r,poll=false,slotKey=null){
   a.count++;if(r.day_status==="provisional")a.provisional++;
@@ -111,7 +112,7 @@ export function buildReport(data,filters,view){
       if(bucket){
         if(!sessionBucket){sessionBucket=new Map();sharedPollSessions.set(data,sessionBucket)}
         if(sessionBucket.size>=6)sessionBucket.delete(sessionBucket.keys().next().value);
-        sessionBucket.set(sessionKey,usage);
+        sessionBucket.set(sessionKey,freezeEvidence(usage));
       }
     }
   }
@@ -128,7 +129,7 @@ export function buildReport(data,filters,view){
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
   const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>{const key=JSON.stringify([g.name,c]),v=result(cross.get(key)??acc(),poll);return {...v,sessionStarts:poll&&v.known?(sessionByCross.get(key)??0):null}})}))}:null;
   const report={view,dimension,crossMatrix,poll,usage,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
-  if(bucket){if(bucket.size>=12)bucket.delete(bucket.keys().next().value);bucket.set(cacheKey,report)}
+  if(bucket){if(bucket.size>=12)bucket.delete(bucket.keys().next().value);bucket.set(cacheKey,freezeEvidence(report))}
   return report;
 }
 export function zoomRange(length,current,anchor,direction){
@@ -213,7 +214,9 @@ export function reportPresentation(m,lang="ru"){
   return {...p,ranking:m.view==="users"?L("Расчётное время пользователей без наложений, ч","Estimated user hours without overlap"):L("Расчётное время ПО на ПК, ч","Estimated software-device hours"),columns:[...p.columns,[L("ПО×ПК, ч (оценка)","Software-device h (est.)"),g=>hrs(g.usage.deviceMinutes)],[L("Пользователи, ч (без наложений)","User h (overlap removed)"),g=>hrs(g.usage.userMinutes)],[L("Расчётные сеансы","Estimated sessions"),g=>g.usage.sessionCount]],kpis:[...p.kpis.slice(0,2),count(L("ПО×ПК, ч (оценка)","Software-device hours (est.)"),hrs(m.usage.deviceMinutes)),count(L("Пользователи, ч (без наложений)","User hours (overlap removed)"),hrs(m.usage.userMinutes)),count(L("Расчётные сеансы","Estimated sessions"),m.usage.sessionCount),...common]};
 }
 
-export function heatMeasure(cell,poll,mode,user=false){if(!["sessions","hours","positive"].includes(mode))throw Error("Invalid heat metric");if(!cell.known)return null;if(poll&&mode==="sessions"){if(!Number.isSafeInteger(cell.sessionStarts)||cell.sessionStarts<0)throw Error("Invalid session count");return cell.sessionStarts}if(poll&&mode==="hours")return reportMeasure(cell,user?"estimated-user-hours":"estimated-hours");if(!Number.isSafeInteger(cell.positive)||cell.positive<0)throw Error("Invalid observation count");return cell.positive}
+export function heatMeasure(cell,poll,mode,user=false){if(!["concurrent","sessions","hours","positive"].includes(mode))throw Error("Invalid heat metric");if(!cell.known)return null;if(poll&&mode==="concurrent"){if(!Number.isSafeInteger(cell.concurrentPeak)||cell.concurrentPeak<0)throw Error("Invalid concurrent presence");return cell.concurrentPeak}if(poll&&mode==="sessions"){if(!Number.isSafeInteger(cell.sessionStarts)||cell.sessionStarts<0)throw Error("Invalid session count");return cell.sessionStarts}if(poll&&mode==="hours")return reportMeasure(cell,user?"estimated-user-hours":"estimated-hours");if(!Number.isSafeInteger(cell.positive)||cell.positive<0)throw Error("Invalid observation count");return cell.positive}
+
+export function periodConcurrentPeak(cells){let max=null;for(const cell of cells){const value=heatMeasure(cell,true,"concurrent");if(value!==null)max=max===null?value:Math.max(max,value)}return max}
 
 // POLL v2 observes presence per product/user/device, not process IDs or license checkout.
 export function dailyConcurrentPresence(data,filters,product,date){

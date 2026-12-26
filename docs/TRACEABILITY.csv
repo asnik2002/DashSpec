@@ -161,3 +161,8 @@ ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture POLL Gantt model and registered 
 ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,119 individual validated local style profiles and rotation elevation Canvas tests; technical data binding NOT RUN
 ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture individual KPI and zoom controls; local named templates; full-set group and session pagination; actual UI NOT RUN
 ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,Fixture independent Gantt and specialized model tests; real chart acceptance NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture overview preceding five-minute interval and PC/user unions; period filter and duplicate rejection; actual source NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture overview scope filtering and Ctrl+wheel model tests; browser navigation smoke NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Validated indexed cache immutable results and annual fixture regression; SQL/browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture heat metric selection and intentional layout persistence; browser NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture integer daily/period presence maximum and unique users; not confirmed license demand; real source NOT RUN

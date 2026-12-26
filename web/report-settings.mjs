@@ -9,6 +9,7 @@ export const reportTypes=Object.freeze({
   heat:Object.freeze(["heatmap"]),quality:Object.freeze(["donut","pie"]),
   distribution:Object.freeze(["column","dot"]),sourceQuality:Object.freeze(["table"]),table:Object.freeze(["table"]),gantt:Object.freeze(["gantt"])
 });
+export const heatMetrics=view=>view==="programs"?["concurrent","sessions","hours","positive"]:["sessions","hours","positive"];
 export const trendMetrics=Object.freeze(["mean","known-share","positive-share"]);
 export function defaultReportPage(view){
   if(!reportViews.includes(view))throw Error("Unknown report page");
@@ -20,7 +21,7 @@ export function defaultReportPage(view){
   })[view];
   order.push("gantt");
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["userPeak","heat","table","sourceQuality","gantt"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
-  widgets.heat.metric="sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
+  widgets.heat.metric=view==="programs"?"concurrent":"sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
   for(const id of order){widgets[id].showValues=id!=="trend";widgets[id].showAxes=true;widgets[id].showGrid=true;widgets[id].showLegend=true}
   widgets.trend.metric=view==="analytics"?"known-share":"mean";
   if(view==="programs")widgets.trend.type="multi-line";
@@ -39,7 +40,6 @@ export function validateReportPage(page,view){
     if(!Object.hasOwn(page,"elements"))page.elements=defaultReportElements();
     if(!Object.hasOwn(page,"tables"))page.tables={groups:defaultTableColumns("groups"),sessions:defaultTableColumns("sessions")};
     if(Array.isArray(page.order)&&page.widgets&&typeof page.widgets==="object"&&!Object.hasOwn(page.widgets,"gantt")&&!page.order.includes("gantt")&&page.order.length<=ids.length-1){page.order=[...page.order,"gantt"];page.widgets={...page.widgets,gantt:d.widgets.gantt}}
-    if(view==="programs"&&JSON.stringify(page.order)===JSON.stringify(["ranking","trend","heat","table","quality","distribution","gantt"]))page.order=["heat","ranking","trend","table","quality","distribution","gantt"];
     if(view==="users"&&Array.isArray(page.order)&&page.widgets&&!Object.hasOwn(page.widgets,"userPeak")&&!page.order.includes("userPeak")){page.order=["userPeak",...page.order];page.widgets={...page.widgets,userPeak:d.widgets.userPeak}}
   }
   if(!exact(page,Object.keys(d))||!Array.isArray(page.order)||page.order.length!==ids.length||
@@ -49,13 +49,13 @@ export function validateReportPage(page,view){
     let w=page.widgets[id];
     // Additive migration for legacy trend settings; all other unknown fields remain prohibited.
     if(id==="trend"&&exact(w,Object.keys(d.widgets[id]).filter(k=>k!=="metric")))w={...w,metric:"mean"};
-    if(w&&typeof w==="object"){w={...w};for(const k of ["showValues","showAxes","showGrid","showLegend"])if(!Object.hasOwn(w,k))w[k]=k!=="showValues"||id!=="trend";if(id==="heat"&&!Object.hasOwn(w,"metric"))w.metric="sessions";if(id==="trend"&&!Object.hasOwn(w,"metric"))w.metric="mean";if(id==="table"){if(!Object.hasOwn(w,"pageSize"))w.pageSize=50;if(!Object.hasOwn(w,"sessionPageSize"))w.sessionPageSize=50}}
+    if(w&&typeof w==="object"){w={...w};for(const k of ["showValues","showAxes","showGrid","showLegend"])if(!Object.hasOwn(w,k))w[k]=k!=="showValues"||id!=="trend";if(id==="heat"&&!Object.hasOwn(w,"metric"))w.metric=d.widgets.heat.metric;if(id==="trend"&&!Object.hasOwn(w,"metric"))w.metric="mean";if(id==="table"){if(!Object.hasOwn(w,"pageSize"))w.pageSize=50;if(!Object.hasOwn(w,"sessionPageSize"))w.sessionPageSize=50}}
     if(!exact(w,Object.keys(d.widgets[id]))||!reportTypes[id].includes(w.type)||typeof w.visible!=="boolean"||
       (["quality","trend","sourceQuality"].includes(id)&&!w.visible)||typeof w.wide!=="boolean"||
       (id==="gantt"&&![10,25,50,100].includes(w.pageSize))||(id==="table"&&(![25,50,100,200].includes(w.pageSize)||![25,50,100,200].includes(w.sessionPageSize)))||typeof w.color!=="string"||!/^#[0-9a-f]{6}$/i.test(w.color)||
       !Number.isInteger(w.fontSize)||w.fontSize<10||w.fontSize>24||
       !Number.isInteger(w.height)||w.height<160||w.height>720||w.height%20!==0||
-      ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(id==="heat"&&!["sessions","hours","positive"].includes(w.metric))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
+      ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(id==="heat"&&!heatMetrics(view).includes(w.metric))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
     widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
   const elements=validateReportElements(page.elements),tables=page.tables;

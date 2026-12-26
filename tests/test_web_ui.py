@@ -30,8 +30,9 @@ class WebFixtureTests(unittest.TestCase):
                     navigation='a.href="https://github.com/asnik2002/AnalyticsDashboard_BI/blob/candidate/original-source-intake/AnalyticsDashboard_BI.html";a.target="_blank";a.rel="noopener noreferrer";'
                     self.assertIn(navigation,content)
                     content=content.replace(navigation,"",1)
+                content=content.replace('http://www.w3.org/2000/svg','SVG_NAMESPACE') # namespace identifier, not a fetched asset
                 self.assertNotRegex(content,r"https?://|//cdn\.")
 
     def test_help_local_language_and_explicit_limits(self):
         html=(ROOT/"web/index.html").read_text(); app=(ROOT/"web/app.mjs").read_text()
-        self.assertIn('id="helpContent"',html); self.assertIn("T14/T28 · Designer",app); self.assertIn("T14/T28 · Конструктор",app); self.assertIn("All data are synthetic",app); self.assertIn("renderHelp();",app)
+        self.assertIn('id="helpContent"',html); self.assertIn('["Designer",',app); self.assertIn('["Конструктор",',app); self.assertNotIn("T14/T28 ·",app); self.assertIn("All data are synthetic",app); self.assertIn("renderHelp();",app)

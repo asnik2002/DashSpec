@@ -1,6 +1,6 @@
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
 import {createAgentFixture,demoProducts} from "./report-model.mjs";
-import {filterRows} from "./model.mjs";
+import {filterRows,isIndexedFixtureData} from "./model.mjs";
 import {estimatePollUsage} from "./poll-usage.mjs";
 const iso=t=>new Date(t).toISOString(),day=t=>t.slice(0,10),pad=n=>String(n).padStart(2,"0");
 const validDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&day(iso(Date.parse(v)))===v;
@@ -99,7 +99,7 @@ function immutableExecutiveSource(source){
 }
 export function executiveSummary(report,source,f){
  if(report?.data_mode!=="fixture"||source?.data_mode!=="fixture")throw Error("Fixture only");
- if(!Object.isFrozen(report.metrics)||!immutableExecutiveSource(source))return computeExecutiveSummary(report,source,f);
+ if(!isIndexedFixtureData(report)||!immutableExecutiveSource(source))return computeExecutiveSummary(report,source,f);
  let sources=executiveCache.get(report);if(!sources){sources=new WeakMap();executiveCache.set(report,sources)}
  let entries=sources.get(source);if(!entries){entries=new Map();sources.set(source,entries)}
  const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??""]);
