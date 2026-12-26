@@ -166,3 +166,13 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .concurrent-users-detail>div:first-child{overflow-x:auto}
 .concurrent-user-list{max-height:290px;overflow:auto}
 @media(max-width:750px){.concurrent-users-detail{grid-template-columns:minmax(0,1fr)}}
+
+/* Timeline chart-type control sits immediately left of the fullscreen action. */
+.concurrent-chart-type{float:right;min-width:34px;padding:4px 7px;margin:0 0 6px 6px;line-height:1;font-size:17px}
+.concurrent-user-plot{position:relative}
+.concurrent-chart-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.timeline-line-stroke{fill:none;stroke:#39b7bd;stroke-width:2.4;vector-effect:non-scaling-stroke}
+.timeline-area-fill{fill:rgba(57,183,189,.24);stroke:none}
+.timeline-line .concurrent-user-bar:after,.timeline-area .concurrent-user-bar:after{display:none}
+.concurrent-user-bar.timeline-point-hit{z-index:1}
+.concurrent-user-bar.timeline-point-hit[aria-pressed=true]:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #eab35b}
