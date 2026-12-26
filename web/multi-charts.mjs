@@ -1,6 +1,7 @@
 // Fixture-only product-aligned observations. No additive assumptions or source merging.
 import {assertCompatibleChartRows,channels} from "./model.mjs";
-export const multiTypes=Object.freeze(["grouped-bar","product-combo","product-range","product-correlation"]);
+export const multiTypes=Object.freeze(["grouped-bar","product-combo","product-range","product-correlation","stacked-area","stacked-bar","stacked-percent-bar","stacked-percent-line"]);
+const stackTypes=new Set(["stacked-area","stacked-bar","stacked-percent-bar","stacked-percent-line"]);
 // Pairwise Pearson correlation of simultaneous known fixture measurements.
 export function pairedCorrelation(a,b){
   if(a.length!==b.length)throw Error("Unaligned correlation evidence");
@@ -42,8 +43,11 @@ export function prepareMulti(type,rows){
     const values=series.map(s=>s.points[i].value);
     return values.length&&values.every(v=>v!==null)?{from,min:Math.min(...values),max:Math.max(...values)}:{from,min:null,max:null};
   });
+  if(stackTypes.has(type)&&rows.some(r=>r.source.channel_id!=="POLL"||r.unit!=="process"))throw Error("Stacked examples require POLL process counts, not license capacity");
+  const percent=type==="stacked-percent-bar"||type==="stacked-percent-line";
+  const stacks=stackTypes.has(type)?times.map((from,i)=>{const v=series.map(s=>s.points[i].value);if(!v.length||v.some(x=>x===null))return null;const sum=v.reduce((a,b)=>a+b,0);if(percent&&sum===0)return null;let cumulative=0;return {sum,segments:v.map(value=>{const low=cumulative,high=cumulative+=percent?100*value/sum:value;return {low,high,value}})}}):null;
   const correlation=type==="product-correlation"?series.map(a=>series.map(b=>pairedCorrelation(a.points.map(p=>p.value),b.points.map(p=>p.value)))):null;
-  return {type,times,series,ranges,correlation,known:rows.filter(r=>r.value!==null).length,unknown:rows.filter(r=>r.value===null).length,
+  return {type,times,series,ranges,correlation,stacks,known:rows.filter(r=>r.value!==null).length,unknown:rows.filter(r=>r.value===null).length,
     absent:products.length*times.length-rows.length,provisional:rows.filter(r=>r.day_status==="provisional").length};
 }
 export function drawMulti(ctx,width,height,m,settings,{fg,line,unit,tr}){
@@ -63,6 +67,15 @@ export function drawMulti(ctx,width,height,m,settings,{fg,line,unit,tr}){
       if(size>=30)ctx.fillText("n="+cell.n,x+3,y+Math.min(size-3,29));
     }));
     return {legend:[],text:label("Парная корреляция Пирсона; не причинность. Только совпадающие известные периоды; n≥3, постоянные ряды и менее трёх пар — без коэффициента.","Pairwise Pearson correlation; not causation. Matched known periods only; n≥3, constant series and insufficient samples have no coefficient.")+" · "+m.series.map((s,i)=>(i+1)+": "+s.name).join(" · ")+" · "+label("Коэффициенты и количество пар по ячейкам","Coefficients and pair counts by cell")+": "+m.correlation.map(row=>row.map(c=>(c.value===null?"—":c.value.toFixed(3))+" (n="+c.n+")").join(",")).join("; ")};
+  }
+  if(stackTypes.has(m.type)){
+    const percent=m.type.startsWith("stacked-percent"),max=percent?100:Math.max(1,...m.stacks.map(s=>s?.sum??0)),slot=w/Math.max(1,m.times.length),x=i=>left+(i+.5)*slot,y=v=>bottom-h*v/max;
+    ctx.fillStyle=fg;ctx.strokeStyle=line;for(let i=0;i<=4;i++){const yy=y(max*i/4);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillText(Number((max*i/4).toPrecision(4))+(percent?"%":""),2,yy+4)}
+    if(m.type.endsWith("bar")){const bw=Math.min(38,slot*.72);m.stacks.forEach((s,i)=>{if(!s)return;s.segments.forEach((v,j)=>{ctx.fillStyle=palette[j];ctx.fillRect(x(i)-bw/2,y(v.high),bw,Math.max(0,y(v.low)-y(v.high)))})})}
+    else {m.series.forEach((_,j)=>{let seg=[];const flush=()=>{if(!seg.length)return;ctx.strokeStyle=palette[j];ctx.fillStyle=palette[j]+"88";ctx.beginPath();seg.forEach(([i,v],k)=>k?ctx.lineTo(x(i),y(v.high)):ctx.moveTo(x(i),y(v.high)));if(m.type==="stacked-area"){for(const [i,v] of [...seg].reverse())ctx.lineTo(x(i),y(v.low));ctx.closePath();ctx.fill()}ctx.stroke();if(seg.length===1){const [i,v]=seg[0];ctx.fillStyle=palette[j];ctx.fillRect(x(i)-2,y(v.high)-2,4,4)}seg=[]};m.stacks.forEach((s,i)=>{if(!s)flush();else seg.push([i,s.segments[j]])});flush()})}
+    ctx.fillStyle=fg;ctx.fillText(settings.yLabel||(percent?"%":unit),left,13);ctx.fillText(settings.xLabel||tr("date"),left,height-5);
+    m.times.forEach((time,i)=>{if(m.series.some(s=>s.points[i].provisional))ctx.fillText("◇",x(i)-4,bottom+30);if(i%Math.max(1,Math.ceil(m.times.length/7))===0||i===m.times.length-1)ctx.fillText(time.slice(5,10),x(i)-14,bottom+16)});
+    return {legend:settings.legend?m.series.map((s,i)=>({name:s.name,color:palette[i]})):[],text:label("Сумма наблюдаемых процессов по ПО (не уникальные пользователи и не лицензии). Неполные периоды и нулевой знаменатель для процентов пропущены.","Sum of observed processes by software (not unique users or licenses). Incomplete periods and zero denominators for percentages omitted.")+" · "+m.stacks.filter(Boolean).length+"/"+m.times.length+" · "+m.series.map(s=>s.name).join(" · ")};
   }
   const max=Math.max(1,...m.series.flatMap(s=>s.points.map(p=>p.value??0))),slot=w/Math.max(1,m.times.length),x=i=>left+(i+.5)*slot,y=v=>bottom-h*v/max;
   const fmt=v=>Number(v.toPrecision(4)).toString();

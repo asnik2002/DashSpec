@@ -42,10 +42,17 @@
     "id": "c4",
     "label": "Stacked Area",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "stacked-area",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -95,20 +102,34 @@
     "id": "c8",
     "label": "Stacked Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "stacked-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c9",
     "label": "100% Stacked Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "stacked-percent-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1076,10 +1097,17 @@
     "id": "c92",
     "label": "100% Stacked Line",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "stacked-percent-line",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

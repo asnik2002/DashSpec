@@ -1,8 +1,9 @@
+import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
 import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 import {ctrlDropTarget,installTableFilters,installButtonTips} from "./ui-controls.mjs";
 // Render reports with local DOM/Canvas only; no external libraries.
-import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,sampleQuantiles,reportPresentation} from "./report-model.mjs";
-import {defaultReportPage,validateReportPage,moveReportWidget,dropReportWidget,reportTypes,trendMetrics,resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth} from "./report-settings.mjs";
+import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,sampleQuantiles,reportPresentation,heatMeasure} from "./report-model.mjs";
+import {defaultReportPage,validateReportPage,moveReportWidget,dropReportWidget,reportTypes,trendMetrics,resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth,reportGridPositions,setReportPosition} from "./report-settings.mjs";
 const dict={
 ru:{provisionalCount:"Предварительные наблюдения",observations:"Наблюдения",known:"Известные",products:"Программы",users:"Пользователи",computers:"Компьютеры",mean:"Среднее известных",peak:"Пик наблюдения",trend:"Динамика среднего",ranking:"Рейтинг по среднему",heat:"Тепловая карта активности",quality:"Полнота данных",distribution:"Распределение значений",sourceQuality:"Состояние источников — раздельно",channel:"Канал",unit:"Единица",table:"Детализация по группам",group:"Группа",count:"Наблюдения",missing:"Нет данных",prelim:"Известные, предварительные",closed:"Известные, закрытые",unknown:"Неизвестные",zoom:"Колесо — масштаб; протяните мышью — выделить период",reset:"Сброс масштаба",in:"Приблизить",out:"Отдалить",sample:"Для этого демонстрационного канала — одна запись за пятиминутный интервал в день; это не продолжительность работы и не ёмкость лицензий.",top:"Первые 12 групп по среднему",value:"Значение",date:"Дата UTC",empty:"Нет наблюдений",click:"Нажмите на группу или ячейку для фильтрации"},
 en:{provisionalCount:"Provisional observations",observations:"Observations",known:"Known",products:"Software",users:"Users",computers:"Computers",mean:"Mean of known",peak:"Peak observation",trend:"Mean trend",ranking:"Ranking by mean",heat:"Activity heatmap",quality:"Data completeness",distribution:"Value distribution",sourceQuality:"Source status — separately",channel:"Channel",unit:"Unit",table:"Grouped details",group:"Group",count:"Observations",missing:"No data",prelim:"Known, provisional",closed:"Known, closed",unknown:"Unknown",zoom:"Wheel to zoom; drag to select a period",reset:"Reset zoom",in:"Zoom in",out:"Zoom out",sample:"For this fixture channel: one observation per day over a five-minute interval; not duration or license capacity.",top:"Top 12 groups by mean",value:"Value",date:"UTC date",empty:"No observations",click:"Click a group or cell to filter"}
@@ -59,6 +60,11 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
         i.onchange=()=>patch(key,type==="checkbox"?i.checked:type==="number"?Number(i.value):i.value);l.append(i);card.append(l)
       };
       input("visible","show","checkbox");input("wide","wide","checkbox");
+      const pos=reportGridPositions(config,view)[id];if(pos){const l=el("label",en?"Position":"Позиция"),i=el("input");i.type="number";i.min=1;i.max=Object.keys(reportGridPositions(config,view)).length;i.value=pos.position;i.onchange=()=>{try{update(setReportPosition(config,view,id,Number(i.value)))}catch(e){i.value=pos.position}};l.append(i);card.append(l,el("small",(en?"Row / column / span: ":"Строка / столбец / ширина: ")+pos.row+" / "+pos.column+" / "+pos.span))}
+      if(["trend","ranking","heat","quality","distribution"].includes(id))input("showValues",en?"Show values":"Показывать значения","checkbox");
+      if(["trend","distribution"].includes(id)){input("showAxes",en?"Show axes":"Отображать оси","checkbox");input("showGrid",en?"Show grid":"Сетка","checkbox")}
+      if(["trend","quality"].includes(id))input("showLegend",en?"Show legend":"Легенда","checkbox");
+      if(id==="heat"){const l=el("label",en?"Heat measure":"Показатель тепловой карты"),select=el("select");for(const [v,name] of [["sessions",en?"Estimated session starts":"Начала расчётных сеансов"],["hours",en?"Estimated hours":"Расчётные часы"],["positive",en?"Positive observations":"Положительные наблюдения"]]){const o=el("option",name);o.value=v;select.append(o)}select.value=w.metric;select.onchange=()=>patch("metric",select.value);l.append(select);card.append(l)}
       if(reportTypes[id].length>1){const l=el("label",labels("type")),select=el("select");for(const type of reportTypes[id]){const o=el("option",labels(type));o.value=type;select.append(o)}select.value=w.type;select.onchange=()=>patch("type",select.value);l.append(select);card.append(l)}
       if(["trend","ranking","heat","distribution"].includes(id))input("color","color","color");
       input("fontSize","font","number",10,24,1);input("height","height","number",160,720,20);
@@ -98,7 +104,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const hours=m.poll&&config.widgets.trend.metric==="mean",pollMetric=view==="users"?"estimated-user-hours":"estimated-hours",effectiveMetric=hours?pollMetric:config.widgets.trend.metric;
   const measure=point=>reportMeasure(point,effectiveMetric),trendUnit=hours?(en?"h":"ч"):effectiveMetric==="mean"?null:"%";
   const rankValue=g=>m.poll?reportMeasure(g,pollMetric):g.mean;
-  const heatValue=g=>m.poll?reportMeasure(g,pollMetric):g.mean;
+  const heatValue=g=>heatMeasure(g,m.poll,config.widgets.heat.metric,view==="users");
+  const heatLabel=m.poll&&config.widgets.heat.metric==="sessions"?(en?"Estimated session starts (count)":"Начала расчётных сеансов, шт."):m.poll&&config.widgets.heat.metric==="hours"?(en?"Estimated hours":"Расчётные часы"):(en?"Positive observations (count)":"Положительные наблюдения, шт.");
   const displayUnit=m.poll?(en?"estimated h":"расч. ч"):m.unit;
 
   const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary)};
@@ -124,7 +131,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const panels=new Map(),resizeControls=new Map();let dashboardDrag=null,ctrlGesture=null,ctrlTarget=null;
   for(const id of config.order){
     const w=config.widgets[id],p=el("article",undefined,"panel report-panel report-"+id+(w.wide?" report-wide":""));
-    p.setAttribute("data-widget",id);
+    p.setAttribute("data-widget",id);const pos=reportGridPositions(config,view)[id];if(pos){p.setAttribute("data-grid-row",String(pos.row));p.setAttribute("data-grid-column",String(pos.column));p.setAttribute("data-grid-span",String(pos.span))}
     if(config.widgets[id].visible)grid.append(p);
     panels.set(id,p);
   }
@@ -132,11 +139,12 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const w=config.widgets[id],p=panels.get(id);
     p.style.fontSize=w.fontSize+"px";p.style.setProperty?.("--widget-font",w.fontSize+"px");p.style.setProperty?.("--widget-height",w.height+"px");
     const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;p.append(heading);
+    if(["trend","ranking","heat","quality","distribution"].includes(id))addFullscreenButton(p,lang,heading);
     if(onConfig&&w.visible){
       let suppressCtrlClick=false;const clear=()=>{if(ctrlGesture?.widget!==id)return;ctrlGesture=null;p.classList.remove?.("ctrl-dragging");ctrlTarget?.classList.remove?.("ctrl-drop-target");ctrlTarget=null};
       const targetAt=e=>{const hit=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-widget]");return hit&&grid.contains?.(hit)?hit:null};
       p.addEventListener("pointerdown",e=>{
-        if(!e.ctrlKey){suppressCtrlClick=false;return}if(e.button!==0||ctrlGesture||e.target?.closest?.("input,select,textarea"))return;suppressCtrlClick=true;
+        if(!e.ctrlKey){suppressCtrlClick=false;return}if(e.button!==0||ctrlGesture||e.target?.closest?.("input,select,textarea,.report-layout-tools,.report-resize-control,.chart-fullscreen"))return;suppressCtrlClick=true;
         e.preventDefault();e.stopPropagation();ctrlGesture={widget:id,pointerId:e.pointerId,x:e.clientX,y:e.clientY};p.setPointerCapture(e.pointerId);p.classList.add("ctrl-dragging")
       },true);
       p.addEventListener("pointermove",e=>{
@@ -148,7 +156,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
         if(target)onConfig(dropReportWidget(config,view,id,target))
       },true);
       p.addEventListener("pointercancel",clear);p.addEventListener("lostpointercapture",clear);
-      p.addEventListener("click",e=>{if(e.ctrlKey||suppressCtrlClick){suppressCtrlClick=false;e.preventDefault();e.stopPropagation()}},true);
+      p.addEventListener("click",e=>{if(e.target?.closest?.(".report-layout-tools,.report-resize-control,.chart-fullscreen"))return;if(e.ctrlKey||suppressCtrlClick){suppressCtrlClick=false;e.preventDefault();e.stopPropagation()}},true);
     }
 
     if(onConfig&&layoutEditing.has(view)&&w.visible){
@@ -192,13 +200,13 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const trendStyle=config.widgets.trend,multiple=trendStyle.type==="multi-line",series=multiple?reportTrendSeries(base,range):[];
   const colors=[accent,"#e6a04c","#8b83e4","#58a778"];
   const left=48,right=w-15,top=22,bottom=h-45,plotW=right-left,plotH=bottom-top,peak=trendUnit==="%"?100:Math.max(1,...(multiple?series.flatMap(s=>s.points):m.trend).map(x=>measure(x)??0)),x=i=>left+plotW*(m.trend.length===1?.5:i/(m.trend.length-1)),y=v=>bottom-plotH*v/peak;
-  ctx.fillStyle=fg;ctx.strokeStyle=line;for(let i=0;i<=4;i++){let yy=bottom-plotH*i/4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillText(fmt(peak*i/4),2,yy+4)}
+  ctx.fillStyle=fg;ctx.strokeStyle=line;for(let i=0;i<=4;i++){let yy=bottom-plotH*i/4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);if(trendStyle.showGrid)ctx.stroke();if(trendStyle.showAxes)ctx.fillText(fmt(peak*i/4),2,yy+4)}
   ctx.strokeStyle=accent;ctx.lineWidth=2;
   if(multiple){
     for(const [j,s] of series.entries()){
       ctx.strokeStyle=colors[j];ctx.fillStyle=colors[j];let started=false;ctx.beginPath();
       s.points.forEach((d,i)=>{if(measure(d)===null){started=false;return}if(started)ctx.lineTo(x(i),y(measure(d)));else ctx.moveTo(x(i),y(measure(d)));started=true});ctx.stroke();
-      s.points.forEach((d,i)=>{if(measure(d)!==null){ctx.beginPath();ctx.arc(x(i),y(measure(d)),d.provisional?4:2.5,0,Math.PI*2);if(d.provisional)ctx.stroke();else ctx.fill()}});
+      s.points.forEach((d,i)=>{if(measure(d)!==null){ctx.beginPath();ctx.arc(x(i),y(measure(d)),d.provisional?4:2.5,0,Math.PI*2);if(d.provisional)ctx.stroke();else ctx.fill();if(trendStyle.showValues){ctx.fillText(fmt(measure(d)),Math.max(left,x(i)-8),Math.max(12,y(measure(d))-6))}}});
     }
   }else if(trendStyle.type==="column"){
     const bw=Math.min(32,plotW/Math.max(1,m.trend.length)*.65);
@@ -209,8 +217,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       if(trendStyle.type==="area"){ctx.lineTo(segment.at(-1)[0],bottom);ctx.lineTo(segment[0][0],bottom);ctx.closePath();ctx.fillStyle=accent+"44";ctx.fill()}segment=[]};
     m.trend.forEach((d,i)=>{if(measure(d)===null)flush();else segment.push([x(i),y(measure(d))])});flush()
   }
-  ctx.fillStyle=fg;ctx.fillText(trendStyle.yLabel||(trendUnit??m.unit),left,12);ctx.fillText(trendStyle.xLabel||t("date"),left,h-4);
-  m.trend.forEach((d,i)=>{if(measure(d)!==null&&!multiple&&trendStyle.type!=="column"){ctx.beginPath();ctx.arc(x(i),y(measure(d)),2.6,0,Math.PI*2);ctx.fillStyle=d.provisional?"#eab35b":accent;ctx.fill()}if(i%Math.max(1,Math.ceil(m.trend.length/7))===0||i===m.trend.length-1){ctx.fillStyle=fg;ctx.fillText(d.date.slice(5),Math.min(right-28,x(i)-12),bottom+16)}});
+  ctx.fillStyle=fg;if(trendStyle.showAxes){ctx.fillText(trendStyle.yLabel||(trendUnit??m.unit),left,12);ctx.fillText(trendStyle.xLabel||t("date"),left,h-4)}
+  m.trend.forEach((d,i)=>{if(measure(d)!==null&&!multiple&&trendStyle.type!=="column"){ctx.beginPath();ctx.arc(x(i),y(measure(d)),2.6,0,Math.PI*2);ctx.fillStyle=d.provisional?"#eab35b":accent;ctx.fill()}if(trendStyle.showValues&&!multiple&&measure(d)!==null)ctx.fillText(fmt(measure(d)),Math.max(left,x(i)-8),Math.max(12,y(measure(d))-6));if(trendStyle.showAxes&&(i%Math.max(1,Math.ceil(m.trend.length/7))===0||i===m.trend.length-1)){ctx.fillStyle=fg;ctx.fillText(d.date.slice(5),Math.min(right-28,x(i)-12),bottom+16)}});
   const selection=el("div",undefined,"report-brush");selection.hidden=true;const holder=el("div",undefined,"report-plot");c.replaceWith(holder);holder.append(c,selection);
   let drag=null;const fraction=e=>Math.max(0,Math.min(1,(e.clientX-c.getBoundingClientRect().left-left)/plotW));
   c.tabIndex=0;c.style.touchAction="none";
@@ -219,49 +227,49 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   c.addEventListener("pointerup",e=>{if(!drag)return;const start=drag;drag=null;selection.hidden=true;if(Math.abs(e.clientX-start.x)>6)redraw(brushedRange(range,start.fraction,fraction(e)))});
   c.addEventListener("pointercancel",()=>{drag=null;selection.hidden=true});
   c.addEventListener("pointermove",e=>{if(drag){const a=drag.fraction,b=fraction(e);selection.style.left=(left+plotW*Math.min(a,b))+"px";selection.style.width=(plotW*Math.abs(a-b))+"px"}const d=m.trend[Math.round(fraction(e)*(m.trend.length-1))];c.title=multiple?d.date+" · "+series.map(s=>{const p=s.points[Math.round(fraction(e)*(m.trend.length-1))];return s.name+": "+fmt(measure(p))+" ("+p.known+"/"+p.count+")"+(p.provisional?" ◇":"")}).join(" · "):d.date+": "+fmt(measure(d))+" · "+t("known")+" "+d.known+"/"+d.count});
-  c.addEventListener("keydown",e=>{if(e.key==="+"||e.key==="="||e.key==="-"){e.preventDefault();redraw(zoomRange(base.days.length,range,.5,e.key==="-"?-1:1))}else if(e.key==="Escape")redraw([0,base.days.length-1])});
+  c.addEventListener("keydown",e=>{if(e.key==="+"||e.key==="="||e.key==="-"){e.preventDefault();redraw(zoomRange(base.days.length,range,.5,e.key==="-"?-1:1))}else if(e.key==="Escape"&&!chartFullscreenActive())redraw([0,base.days.length-1])});
   trend.append(el("small",t("zoom")));
   if(trendUnit==="%")trend.append(el("small",en?"Percent of received rows or known samples, not time utilization or coverage of absent observations.":"Процент полученных строк или известных записей опроса; не доля времени работы и не охват отсутствующих наблюдений."));
   const filterKey={product_id:"product",user_id:"user",device_id:"device"}[m.dimension];
-  if(multiple){
+  if(multiple&&trendStyle.showLegend){
     const legend=el("div",undefined,"report-toolbar");series.forEach((s,i)=>{
       const b=el("button",s.name,"report-series");b.style.borderColor=colors[i];b.setAttribute("aria-label",s.name+" · "+t("click"));b.onclick=()=>onFilter({[filterKey]:s.name,from:f.from,to:f.to});legend.append(b)
     });trend.append(legend,el("small",lang==="en"?"Top 4 groups in the original filtered range, chosen measure, no summed sources; open marker = provisional.":"4 ведущие группы в исходном фильтре; выбранный показатель, без суммирования источников; полый маркер — предварительность."));
   }
   const rank=panel("ranking",content.ranking+" · "+displayUnit),rankList=el("div",undefined,"rank-list"),max=Math.max(1,...m.groups.map(g=>rankValue(g)??0));
   for(const g of m.groups.slice(0,10)){
-    const b=el("button",undefined,"rank-row");b.append(el("span",g.name,"rank-label"));const track=el("span",undefined,"rank-track"),bar=el("span",undefined,"rank-bar");bar.style.width=((rankValue(g)??0)/max*100)+"%";bar.style.background=config.widgets.ranking.color;if(config.widgets.ranking.type==="dot"){bar.classList.add("rank-dot");bar.style.left="calc("+((rankValue(g)??0)/max*100)+"% + "+(4-8*(rankValue(g)??0)/max)+"px)";bar.style.width="8px"}if(rankValue(g)!==null)track.append(bar);b.append(track,el("strong",fmt(rankValue(g))));b.title=g.name+" · "+t("provisionalCount")+": "+g.provisional;b.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});rankList.append(b);
+    const b=el("button",undefined,"rank-row");b.append(el("span",g.name,"rank-label"));const track=el("span",undefined,"rank-track"),bar=el("span",undefined,"rank-bar");bar.style.width=((rankValue(g)??0)/max*100)+"%";bar.style.background=config.widgets.ranking.color;if(config.widgets.ranking.type==="dot"){bar.classList.add("rank-dot");bar.style.left="calc("+((rankValue(g)??0)/max*100)+"% + "+(4-8*(rankValue(g)??0)/max)+"px)";bar.style.width="8px"}if(rankValue(g)!==null)track.append(bar);b.append(track);if(config.widgets.ranking.showValues)b.append(el("strong",fmt(rankValue(g))));b.title=g.name+" · "+fmt(rankValue(g))+" · "+t("provisionalCount")+": "+g.provisional;b.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});rankList.append(b);
   }
   if(!m.groups.length)rankList.append(el("p",t("empty")));rank.append(rankList,el("small",t("click")+" · "+t("provisionalCount")+": "+m.total.provisional));
-  const heat=panel("heat",content.heat+(m.poll?(en?" · estimated hours":" · расчётные часы"):"")),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);hr.append(el("th",content.group));
+  const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);hr.append(el("th",content.group));
   for(const d of m.days){const th=el("th",d.slice(5));th.title=d;hr.append(th)}thead.append(hr);table.append(thead);
   const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>heatValue(c)??0)));
-  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",heatValue(v)===null?"·":fmt(heatValue(v)),"heat-cell");if(heatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*heatValue(v)/heatMax).toString(16).padStart(2,"0");if(heatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
+  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",heatValue(v)===null?"·":config.widgets.heat.showValues?fmt(heatValue(v)):"","heat-cell");if(heatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*heatValue(v)/heatMax).toString(16).padStart(2,"0");if(heatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
     b.title=g.name+" · "+m.days[i]+" · "+fmt(heatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!v.count;b.onclick=()=>onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
-  table.append(body);scroll.append(table);heat.append(scroll,el("small",t("top")+" · "+t("click")+" · "+t("missing")+": ·"+" · "+t("provisionalCount")+": ◇"));
+  table.append(body);scroll.append(table);heat.append(scroll,el("small",t("top")+" · "+t("click")+" · "+t("missing")+": ·"+" · "+t("provisionalCount")+": ◇ · "+(en?"Sessions clipped to selected period":"Сеансы ограничены выбранным периодом")));
   if(m.crossMatrix){
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
     const cs=el("div",undefined,"heat-scroll"),ct=el("table",undefined,"report-matrix cross-matrix"),ch=el("thead"),cr=el("tr");ct.setAttribute("data-filter-scope","identity-matrix:"+JSON.stringify(cross.columns));cr.append(el("th",content.group));for(const name of cross.columns)cr.append(el("th",name));ch.append(cr);ct.append(ch);
-    const crossValue=c=>m.poll?reportMeasure(c,pollMetric):c.known?c.positive:null;
+    const crossValue=heatValue;
     const cb=el("tbody"),scale=Math.max(1,...cross.rows.flatMap(r=>r.cells.map(c=>crossValue(c)??0)));
     for(const row of cross.rows){const tr=el("tr");tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
-      const td=el("td"),b=el("button",crossValue(cell)===null?"·":fmt(crossValue(cell)),"cross-cell heat-cell");
+      const td=el("td"),b=el("button",crossValue(cell)===null?"·":config.widgets.heat.showValues?fmt(crossValue(cell)):"","cross-cell heat-cell");
       if(cell.known){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*crossValue(cell)/scale).toString(16).padStart(2,"0");if(crossValue(cell)/scale>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");
       if(cell.provisional)b.classList.add("heat-preliminary");
-      b.title=row.name+" · "+cross.columns[i]+" · "+(m.poll?(en?"Estimated hours: ":"Расчётные часы: ")+fmt(crossValue(cell))+" · ":"")+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
+      b.title=row.name+" · "+cross.columns[i]+" · "+heatLabel+": "+fmt(crossValue(cell))+" · "+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
       b.onclick=()=>onFilter({[filterKey]:row.name,[crossKey]:cross.columns[i],from:f.from,to:f.to});td.append(b);tr.append(td)
-    });cb.append(tr)}ct.append(cb);cs.append(ct);heat.append(caption,cs,el("small",m.poll?(view==="users"?(en?"Top 12 × 12; each cell is estimated user hours for one product, with device overlap removed. Do not sum across products.":"До 12×12; часы пользователя по одному ПО без наложений ПК. Не суммировать между программами."):(en?"Top 12 × 12; cells = estimated software-device hours. Click to filter both dimensions.":"До 12×12; ячейка = расчётные часы ПО на ПК. Клик фильтрует оба измерения.")):(en?"Top 12 × 12; cell = positive known observations, not hours.":"До 12×12; ячейка = положительные известные записи, не часы.")));
+    });cb.append(tr)}ct.append(cb);cs.append(ct);heat.append(caption,cs,el("small",heatLabel+" · "+(en?"Click to filter both dimensions. Do not interpret estimated starts as actual launches.":"Клик фильтрует оба измерения. Расчётные начала не являются фактическими запусками.")));
   }
   const quality=panel("quality",(m.poll?(en?"Received record quality":"Качество полученных записей"):t("quality"))),q=canvas(quality,t("quality"),"quality"),parts=[[m.quality.knownClosed,"#38b9ba",t("closed")],[m.quality.knownPrelim,"#eab35b",t("prelim")],[m.quality.unknown,"#657487",t("unknown")]];
   let start=-Math.PI/2;const radius=Math.min(q.width/3,q.height/2-10,74),cx=q.width/2,cy=q.height/2;
   for(const [v,color] of parts){const end=start+2*Math.PI*v/Math.max(1,m.rows);q.ctx.beginPath();q.ctx.arc(cx,cy,radius,start,end);if(config.widgets.quality.type==="donut")q.ctx.arc(cx,cy,radius*.64,end,start,true);else q.ctx.lineTo(cx,cy);q.ctx.closePath();q.ctx.fillStyle=color;q.ctx.fill();start=end}
-  q.ctx.fillStyle=q.fg;q.ctx.textAlign="center";q.ctx.font="bold 18px system-ui";if(config.widgets.quality.type==="donut")q.ctx.fillText(fmt(m.rows),cx,cy+5);q.ctx.textAlign="start";
-  for(const [v,color,label] of parts){const legend=el("div",undefined,"quality-legend"),swatch=el("span",undefined,"quality-dot");swatch.style.background=color;legend.append(swatch,el("span",label),el("strong",fmt(v)));quality.append(legend)}
+  q.ctx.fillStyle=q.fg;q.ctx.textAlign="center";q.ctx.font="bold 18px system-ui";if(config.widgets.quality.type==="donut"&&config.widgets.quality.showValues)q.ctx.fillText(fmt(m.rows),cx,cy+5);q.ctx.textAlign="start";
+  if(config.widgets.quality.showLegend)for(const [v,color,label] of parts){const legend=el("div",undefined,"quality-legend"),swatch=el("span",undefined,"quality-dot");swatch.style.background=color;legend.append(swatch,el("span",label));if(config.widgets.quality.showValues)legend.append(el("strong",fmt(v)));quality.append(legend)}
   const distributionValues=m.poll?m.usage.sessions.map(s=>s.minutes):m.values,distUnit=m.poll?(en?"min":"мин"):m.unit;
   const dist=panel("distribution",(m.poll?(en?"Estimated session duration":"Длительность расчётных сеансов"):t("distribution"))+" · "+distUnit),counts=new Map();for(const v of distributionValues)counts.set(v,(counts.get(v)??0)+1);const bins=[...counts].sort((a,b)=>a[0]-b[0]),d=canvas(dist,t("distribution"),"distribution"),dmax=Math.max(1,...bins.map(b=>b[1])),bw=(d.width-50)/Math.max(1,bins.length);
-  d.ctx.fillStyle=d.fg;d.ctx.fillText(config.widgets.distribution.yLabel||t("count"),1,13);bins.forEach(([v,n],i)=>{const xx=34+i*bw,hh=(d.height-65)*n/dmax;d.ctx.fillStyle=config.widgets.distribution.color;if(config.widgets.distribution.type==="dot"){d.ctx.beginPath();d.ctx.arc(xx+bw/2,d.height-42-hh,4,0,Math.PI*2);d.ctx.fill()}else d.ctx.fillRect(xx,d.height-42-hh,Math.max(2,bw-4),hh);d.ctx.fillStyle=d.fg;d.ctx.fillText(String(v),xx,d.height-24)});
-  d.ctx.fillText(config.widgets.distribution.xLabel||distUnit,34,d.height-4);
+  d.ctx.fillStyle=d.fg;d.ctx.strokeStyle=d.line;if(config.widgets.distribution.showGrid)for(let i=1;i<=4;i++){const yy=d.height-42-(d.height-65)*i/4;d.ctx.beginPath();d.ctx.moveTo(34,yy);d.ctx.lineTo(d.width-16,yy);d.ctx.stroke()}if(config.widgets.distribution.showAxes)d.ctx.fillText(config.widgets.distribution.yLabel||t("count"),1,13);bins.forEach(([v,n],i)=>{const xx=34+i*bw,hh=(d.height-65)*n/dmax;d.ctx.fillStyle=config.widgets.distribution.color;if(config.widgets.distribution.type==="dot"){d.ctx.beginPath();d.ctx.arc(xx+bw/2,d.height-42-hh,4,0,Math.PI*2);d.ctx.fill()}else d.ctx.fillRect(xx,d.height-42-hh,Math.max(2,bw-4),hh);d.ctx.fillStyle=d.fg;if(config.widgets.distribution.showAxes)d.ctx.fillText(String(v),xx,d.height-24);if(config.widgets.distribution.showValues)d.ctx.fillText(String(n),xx,Math.max(12,d.height-47-hh))});
+  if(config.widgets.distribution.showAxes)d.ctx.fillText(config.widgets.distribution.xLabel||distUnit,34,d.height-4);
   const quantiles=sampleQuantiles(distributionValues);dist.append(el("small","P50: "+fmt(quantiles.p50)+" · P95: "+fmt(quantiles.p95)+" "+distUnit+" · "+(en?"nearest rank, known samples":"ближайший ранг, известные записи опроса")));
   dist.append(el("small",t("known")+" "+m.total.known+" · "+t("unknown")+" "+m.total.unknown+" · "+t("provisionalCount")+": "+m.total.provisional));
   if(view==="analytics"){

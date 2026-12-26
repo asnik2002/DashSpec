@@ -151,3 +151,5 @@ M13-FR-001,docs/modules/M13.md,PASS,Fixture source tables and utility events wit
 M14-FR-005,docs/modules/M14.md,PASS,Fixture four-by-six analytic summary and independent utility group counts; actual browser NOT RUN
 ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture versioned executive KPI presentation and saved source table visibility sort and search; remaining table configuration and browser/ACL NOT RUN
 M19-FR-001,docs/modules/M19.md,PASS,Fixture full filtered visible-column source CSV metadata and formula defense; real download/ACL/SQL NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture visual toggles and logical grid coordinate model; real fullscreen drag browser NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Four additional aligned POLL stacked chart model and Canvas tests; real browser NOT RUN

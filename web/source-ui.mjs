@@ -1,3 +1,4 @@
+import {addFullscreenButton} from "./chart-fullscreen.mjs";
 import {defaultSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv} from "./source-profile.mjs";
 import {defaultExecutiveConfig,executivePresentation,validateExecutiveConfig} from "./executive-settings.mjs";
 // Original, local read-only tables and reports; fixture only. No requests or external assets.
@@ -12,7 +13,7 @@ const asState=p=>({...p,page:0,visible:new Set(p.visible)});
 function getState(id,key){if(!tableStates.has(id)){let p=defaultSourceProfile(key);try{const raw=localStorage.getItem(profileKey(id));if(raw)p=decodeSourceProfile(key,raw)}catch{}tableStates.set(id,asState(p))}return tableStates.get(id)}
 const toProfile=state=>({visible:[...state.visible],size:state.size,query:state.query,sort:state.sort});
 let selectedTable="processes",utilityFilters={};
-export function resetSourceControls(){tableStates.clear();for(const key of Object.keys(dataTables))tableStates.set("sources:"+key,asState(defaultSourceProfile(key)));tableStates.set("utilities:utilities",asState(defaultSourceProfile("utilities")));utilityFilters={};selectedTable="processes"}
+export function resetSourceControls(){tableStates.clear();for(const key of Object.keys(dataTables))tableStates.set("sources:"+key,asState(defaultSourceProfile(key)));tableStates.set("utilities:utilities",asState(defaultSourceProfile("utilities")));tableStates.set("utility-raw:utilities",asState(defaultSourceProfile("utilities")));utilityFilters={};selectedTable="processes"}
 function renderTable(host,rows,key,lang,namespace,exportCsv){
  const def=dataTables[key],state=getState(namespace+":"+key,key),L=(ru,en)=>text(lang,ru,en),title=c=>c[lang==="en"?"en":"ru"];
  const bar=el("div",undefined,"source-toolbar"),count=el("strong"),size=el("select"),clear=button(L("Сброс колонок и поиска","Reset columns and search"),()=>{tableStates.set(namespace+":"+key,asState(defaultSourceProfile(key)));host.replaceChildren();renderTable(host,rows,key,lang,namespace,exportCsv)});
@@ -48,7 +49,7 @@ function renderTable(host,rows,key,lang,namespace,exportCsv){
 }
 export function renderSourceData(host,source,report,f,lang){
  const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
- const nav=el("div",undefined,"source-tabs");for(const [key,def] of Object.entries(dataTables)){
+ const nav=el("div",undefined,"source-tabs");for(const [key,def] of Object.entries(dataTables).filter(([k])=>k!=="utilities")){
   const b=button(def[lang==="en"?"en":"ru"],()=>{selectedTable=key;renderSourceData(host,source,report,f,lang)});b.classList.toggle("active",selectedTable===key);b.setAttribute("aria-pressed",String(selectedTable===key));nav.append(b)
  }
  host.append(nav);const def=dataTables[selectedTable],section=el("article",undefined,"panel source-panel");
@@ -58,13 +59,13 @@ export function renderSourceData(host,source,report,f,lang){
  const key=selectedTable;renderTable(table,selectSourceRows(source,report,key,f),key,lang,"sources",profile=>exportSourceCsv(source,report,key,f,{},profile));
 }
 function rankPanel(label,entries,lang,onPick,limit=10){
- const a=el("article",undefined,"panel source-chart");a.append(el("h3",label));const scale=Math.max(1,...entries.map(x=>x[1]));
+ const a=el("article",undefined,"panel source-chart");a.append(el("h3",label));addFullscreenButton(a,lang);const scale=Math.max(1,...entries.map(x=>x[1]));
  for(const [name,n] of entries.slice(0,limit)){const row=button("",()=>onPick?.(name));row.className="rank-row";row.disabled=!onPick;const label=el("span",name,"rank-label"),track=el("span",undefined,"rank-track"),bar=el("span",undefined,"rank-bar");bar.style.width=n/scale*100+"%";track.append(bar);row.append(label,track,el("strong",format(n,lang)));row.title=name+" · "+format(n,lang);a.append(row)}
  if(!entries.length)a.append(el("p",text(lang,"Нет записей","No records")));return a
 }
 function utilityChart(label,entries,lang,onPick,mode){
  const a=el("article",undefined,"panel source-chart");
- a.append(el("h3",label));
+ a.append(el("h3",label));addFullscreenButton(a,lang);
  if(!entries.length){a.append(el("p",text(lang,"Нет записей","No records")));return a}
  const colors=["#42a6ac","#6489cf","#dfb16c","#a687d2","#68b986","#c97791","#91a5bb","#be8c60"];
  if(mode==="donut"){
@@ -77,20 +78,21 @@ function utilityChart(label,entries,lang,onPick,mode){
   entries.forEach(([name,n],i)=>{const b=button("",()=>onPick(name));b.title=name+" · "+format(n,lang);const column=el("span",undefined,"utility-column-track"),fill=el("span");fill.style.height=n/peak*100+"%";fill.style.backgroundColor=colors[i%colors.length];column.append(fill);b.append(el("strong",format(n,lang)),column,el("span",name));bars.append(b)});a.append(bars);
  }return a
 }
-export function renderUtilities(host,source,report,f,lang){
+export function renderUtilities(host,source,report,f,lang,mode="report"){
  const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
  const controls=el("div",undefined,"source-toolbar"),dims=[["location","Локация","Location"],["project","Проект","Project"],["utility","Утилита","Utility"],["product","Программа","Software"],["user","Пользователь","User"],["hour","Час UTC","Hour UTC"]];
  const base=selectSourceRows(source,report,"utilities",f);
  for(const [key,ru,en] of dims){const lab=el("label",L(ru,en)),select=el("select"),all=el("option",L("Все","All"));all.value="";select.append(all);
   const values=[...new Set(base.map(r=>key==="hour"?r.time.slice(11,13):r[key]))].sort();if(utilityFilters[key]&&!values.includes(utilityFilters[key]))delete utilityFilters[key];
-  for(const x of values){const o=el("option",x);o.value=x;select.append(o)}select.value=utilityFilters[key]??"";select.onchange=()=>{utilityFilters[key]=select.value;renderUtilities(host,source,report,f,lang)};lab.append(select);controls.append(lab)
+  for(const x of values){const o=el("option",x);o.value=x;select.append(o)}select.value=utilityFilters[key]??"";select.onchange=()=>{utilityFilters[key]=select.value;renderUtilities(host,source,report,f,lang,mode)};lab.append(select);controls.append(lab)
  }
- controls.append(button(L("Сброс фильтров утилит","Reset utility filters"),()=>{utilityFilters={};renderUtilities(host,source,report,f,lang)}));host.append(controls);
+ controls.append(button(L("Сброс фильтров утилит","Reset utility filters"),()=>{utilityFilters={};renderUtilities(host,source,report,f,lang,mode)}));host.append(controls);
  const rows=selectSourceRows(source,report,"utilities",f,utilityFilters),s=utilitySummary(rows);
  host.append(el("p",L("Отдельный журнал запусков утилит. Не выводится из опроса процессов и не доказывает время работы. Данные синтетические; источник не подключён.","Independent utility launch log. Not inferred from process polling and not evidence of duration. Synthetic data; source not connected."),"report-note"));
- const kpis=el("div",undefined,"report-kpis");for(const [label,value] of [[L("Запусков","Launches"),s.total],[L("Утилит","Utilities"),s.unique],[L("Пользователей","Users"),s.users],[L("Компьютеров","Computers"),s.devices]]){const a=el("article",undefined,"panel report-kpi");a.append(el("span",label),el("strong",format(value,lang)));kpis.append(a)}host.append(kpis);
- const grid=el("div",undefined,"utility-grid");for(const [key,ru,en] of dims){const entries=key==="hour"?[...s.groups.hour].sort((a,b)=>a[0].localeCompare(b[0])):s.groups[key];const pick=k=>{utilityFilters[key]=k;renderUtilities(host,source,report,f,lang)};grid.append(["location","product"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"donut"):["project","hour"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"column"):rankPanel(L(ru,en),entries,lang,pick,12))}host.append(grid);
- const section=el("article",undefined,"panel source-panel");section.append(el("h2",L("Все запуски утилит","All utility events")));const table=el("div");section.append(table);host.append(section);renderTable(table,rows,"utilities",lang,"utilities",profile=>exportSourceCsv(source,report,"utilities",f,utilityFilters,profile));
+ const kpis=el("div",undefined,"report-kpis");for(const [label,value] of [[L("Запусков","Launches"),s.total],[L("Утилит","Utilities"),s.unique],[L("Пользователей","Users"),s.users],[L("Компьютеров","Computers"),s.devices]]){const a=el("article",undefined,"panel report-kpi");a.append(el("span",label),el("strong",format(value,lang)));kpis.append(a)}if(mode!=="raw")host.append(kpis);
+ const grid=el("div",undefined,"utility-grid");for(const [key,ru,en] of dims.filter(([k])=>mode==="analytics"||mode==="report"&&k==="utility")){const entries=key==="hour"?[...s.groups.hour].sort((a,b)=>a[0].localeCompare(b[0])):s.groups[key];const pick=k=>{utilityFilters[key]=k;renderUtilities(host,source,report,f,lang,mode)};grid.append(["location","product"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"donut"):["project","hour"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"column"):rankPanel(L(ru,en),entries,lang,pick,12))}if(mode!=="raw")host.append(grid);
+ if(mode==="analytics"){const m=el("article",undefined,"panel source-chart"),t=el("table",undefined,"report-matrix"),head=el("tr");m.append(el("h3",L("Запуски утилит по часам, шт.","Utility launches by hour, count")));addFullscreenButton(m,lang);head.append(el("th",L("Утилита","Utility")));for(let h=0;h<24;h++)head.append(el("th",String(h).padStart(2,"0")));t.append(head);for(const [name] of s.groups.utility){const tr=el("tr");tr.append(el("th",name));const counts=new Map();for(const r of rows)if(r.utility===name){const h=r.time.slice(11,13);counts.set(h,(counts.get(h)??0)+1)}for(let h=0;h<24;h++){const key=String(h).padStart(2,"0"),v=counts.get(key)??0,td=el("td",v?String(v):"·");td.title=name+" · "+key+":00 · "+(v||L("нет наблюдений","not observed"));if(v)td.style.backgroundColor="#39b7bd"+Math.min(255,50+v*6).toString(16).padStart(2,"0");tr.append(td)}t.append(tr)}const scroll=el("div",undefined,"heat-scroll");scroll.append(t);m.append(scroll);host.append(m);return}
+ const section=el("article",undefined,"panel source-panel");section.append(el("h2",L("Все запуски утилит","All utility events")));const table=el("div");section.append(table);host.append(section);renderTable(table,rows,"utilities",lang,mode==="raw"?"utility-raw":"utilities",profile=>exportSourceCsv(source,report,"utilities",f,utilityFilters,profile));
 }
 export function renderExecutive(host,report,source,f,lang,config=defaultExecutiveConfig()){
  const L=(ru,en)=>text(lang,ru,en),s=executiveSummary(report,source,f);const section=el("section",undefined,"executive"),grid=el("div",undefined,"executive-grid");

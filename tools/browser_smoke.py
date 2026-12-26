@@ -24,7 +24,7 @@ def main():
                     external.append(r.request.url);r.abort()
                 else:r.continue_()
             page.route("**/*",route)
-            page.goto(url);page.wait_for_selector(".report-trend canvas")
+            page.goto(url);page.wait_for_selector(".report-trend canvas");page.click("[data-view=overview]")
             assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==6
@@ -34,8 +34,8 @@ def main():
             page.click("#settingsNav [data-section=users]")
             assert page.locator("#settingsBody .report-config-card").count()==6
             card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
-            card.locator("input[type=number]").nth(1).fill("420")
-            card.locator("input[type=number]").nth(1).press("Tab")
+            card.get_by_label("Высота, px").fill("420")
+            card.get_by_label("Высота, px").press("Tab")
             page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             page.click("[data-view=users]")
@@ -88,14 +88,14 @@ def main():
             page.click("#openSettings")
             card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
             card.locator("select").select_option("area")
-            card.locator("input[type=number]").nth(1).fill("400")
-            card.locator("input[type=number]").nth(1).press("Tab")
+            card.get_by_label("Высота, px").fill("400")
+            card.get_by_label("Высота, px").press("Tab")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             assert page.locator(".report-draft").is_visible()
             page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             assert not page.locator(".report-draft").count()
-            page.reload();page.wait_for_selector(".report-trend canvas")
+            page.reload();page.wait_for_selector(".report-trend canvas");page.click("[data-view=overview]")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             page.click("[data-view=users]")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
@@ -168,7 +168,7 @@ def main():
             page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             page.click("[data-view=sources]")
-            assert page.locator(".source-tabs button").count()==11
+            assert page.locator(".source-tabs button").count()==10
             assert page.locator(".source-table thead tr").first.locator("th").count()==20
             page.locator(".source-table input[aria-label='Фильтр: Продукт']").fill("AutoCAD")
             assert page.locator(".source-table tbody tr").count()>0
@@ -180,8 +180,9 @@ def main():
             with page.expect_download() as download:
                 page.get_by_role("button",name="CSV: все найденные строки").click()
             assert download.value.suggested_filename=="DashSpec_fixture_processes.csv"
-            page.click("[data-view=utilities]")
-            assert page.locator(".source-chart").count()==6
+            page.click("[data-view=utilityAnalytics]")
+            assert page.locator(".source-chart").count()==7
+            page.click("[data-view=utilitySources]")
             assert page.locator(".source-table thead tr").first.locator("th").count()==8
             page.click("#resetFilters")
             page.click("[data-view=catalog]");assert page.locator("#catalogRows tr").count()==119

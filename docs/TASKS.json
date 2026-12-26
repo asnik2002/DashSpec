@@ -488,8 +488,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "User-approved 5m preceding-slot estimated presence, consecutive merge, gaps split, PC+VDI user union, CPU=0 presence. Python normalized fixture and C05 fixture JS; actual agent, timezone, late revision and production C03 validation NOT RUN. Explicit zero separate from unknown, late slot gap bridge and arrival-order fixture regression.",
-      "local_evidence": "160 Python + 123 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
+      "progress_note": "User-approved 5m preceding-slot estimated presence, consecutive merge, gaps split, PC+VDI user union, CPU=0 presence. Python normalized fixture and C05 fixture JS; actual agent, timezone, late revision and production C03 validation NOT RUN. Explicit zero separate from unknown, late slot gap bridge and arrival-order fixture regression. Heatmap estimated POLL session starts integer; explicit hours distinct; unknown null.",
+      "local_evidence": "160 Python + 139 Node PASS (299); actual browser/SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T11",
@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Contextual chart title search, column filters, corrected date range in both directions, Ctrl+pointer grid reorder, icon tooltips, report view estimates and session table; actual browser/SQL/API/ACL NOT RUN. User report union time in daily trend, ranking and matrix; no additive double count. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked.",
-      "local_evidence": "160 Python + 135 Node PASS (6 new Node); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
+      "progress_note": "Contextual chart title search, column filters, corrected date range in both directions, Ctrl+pointer grid reorder, icon tooltips, report view estimates and session table; actual browser/SQL/API/ACL NOT RUN. User report union time in daily trend, ranking and matrix; no additive double count. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. Requested sidebar order; separate utility analytics/raw, local agent proposal, chart fullscreen and corrected layout action handling; browser NOT RUN.",
+      "local_evidence": "160 Python + 139 Node PASS (299); actual browser/SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Report title filters and Ctrl drag order using existing profile draft. POLL main trend/rank/heat estimated hours, session duration distribution, separate user overlap hours. 47/119 fixture-renderer; actual visual acceptance NOT RUN. User report union measure with explicit cross-cell labels; 47/119 fixture renderers (c57 added). Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked.",
-      "local_evidence": "160 Python + 135 Node PASS (6 new Node); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
+      "progress_note": "Report title filters and Ctrl drag order using existing profile draft. POLL main trend/rank/heat estimated hours, session duration distribution, separate user overlap hours. 47/119 fixture-renderer; actual visual acceptance NOT RUN. User report union measure with explicit cross-cell labels; 47/119 fixture renderers (c57 added). Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. Report settings add visual toggles, logical grid coordinates and explicit position; no free pixel placement of all forms.",
+      "local_evidence": "160 Python + 139 Node PASS (299); actual browser/SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "47/119 fixture-renderer, 72 not implemented; central layout editing and contextual chart/column filtering, estimated POLL hours and session table. Actual browser acceptance NOT RUN. c57 matched-pair Pearson correlation renderer; current 47/119 fixture-renderer, 72 not implemented, 0 accepted. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked.",
-      "local_evidence": "160 Python + 135 Node PASS (6 new Node); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
+      "progress_note": "47/119 fixture-renderer, 72 not implemented; central layout editing and contextual chart/column filtering, estimated POLL hours and session table. Actual browser acceptance NOT RUN. c57 matched-pair Pearson correlation renderer; current 47/119 fixture-renderer, 72 not implemented, 0 accepted. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. 51/119 fixture-renderer (+4), 68 not implemented, 0 accepted. Compatible preview in designer, unsupported reference link, stacked charts c4/c8/c9/c92.",
+      "local_evidence": "160 Python + 139 Node PASS (299); actual browser/SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T29",

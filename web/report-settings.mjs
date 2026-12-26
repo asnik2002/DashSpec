@@ -17,6 +17,8 @@ export function defaultReportPage(view){
     analytics:["quality","distribution","sourceQuality","trend","ranking","heat","table"]
   })[view];
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["heat","table","sourceQuality"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
+  widgets.heat.metric="sessions";
+  for(const id of order){widgets[id].showValues=id!=="trend";widgets[id].showAxes=true;widgets[id].showGrid=true;widgets[id].showLegend=true}
   widgets.trend.metric=view==="analytics"?"known-share":"mean";
   if(view==="programs")widgets.trend.type="multi-line";
   if(view==="users"){widgets.ranking.type="dot";widgets.trend.type="area"}
@@ -36,12 +38,13 @@ export function validateReportPage(page,view){
     let w=page.widgets[id];
     // Additive migration for legacy trend settings; all other unknown fields remain prohibited.
     if(id==="trend"&&exact(w,Object.keys(d.widgets[id]).filter(k=>k!=="metric")))w={...w,metric:"mean"};
+    if(w&&typeof w==="object"){w={...w};for(const k of ["showValues","showAxes","showGrid","showLegend"])if(!Object.hasOwn(w,k))w[k]=k!=="showValues"||id!=="trend";if(id==="heat"&&!Object.hasOwn(w,"metric"))w.metric="sessions";if(id==="trend"&&!Object.hasOwn(w,"metric"))w.metric="mean"}
     if(!exact(w,Object.keys(d.widgets[id]))||!reportTypes[id].includes(w.type)||typeof w.visible!=="boolean"||
       (["quality","trend","sourceQuality"].includes(id)&&!w.visible)||typeof w.wide!=="boolean"||
       typeof w.color!=="string"||!/^#[0-9a-f]{6}$/i.test(w.color)||
       !Number.isInteger(w.fontSize)||w.fontSize<10||w.fontSize>24||
       !Number.isInteger(w.height)||w.height<160||w.height>720||w.height%20!==0||
-      !label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
+      ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(id==="heat"&&!["sessions","hours","positive"].includes(w.metric))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
     widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
   return view==="analytics"?{order:[...page.order],widgets,executive:validateExecutiveConfig(page.executive)}:{order:[...page.order],widgets};
@@ -144,3 +147,7 @@ export function toggleReportWidgetWidth(page,view,id){
   if(!Object.hasOwn(p.widgets,id)||!p.widgets[id].visible)throw Error("Invalid widget width");
   p.widgets[id].wide=!p.widgets[id].wide;return p;
 }
+
+// Coordinates are derived from canonical order/width (two-column desktop grid), no conflicting duplicate position state.
+export function reportGridPositions(page,view){const p=validateReportPage(page,view),out={};let row=1,col=1,position=0;for(const id of p.order){const w=p.widgets[id];if(!w.visible)continue;const span=w.wide?2:1;if(span===2&&col===2){row++;col=1}out[id]={position:++position,row,column:col,span};col+=span;if(col>2){row++;col=1}}return out}
+export function setReportPosition(page,view,id,position){const p=validateReportPage(page,view),visible=p.order.filter(k=>p.widgets[k].visible);if(!visible.includes(id)||!Number.isInteger(position)||position<1||position>visible.length)throw Error("Invalid grid position");return dropReportWidget(p,view,id,visible[position-1])}

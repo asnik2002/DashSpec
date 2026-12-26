@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,47);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,51);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -817,4 +817,36 @@ test("source CSV scope isolation, null values and formula defense; no real expor
  assert.throws(()=>exportSourceCsv({...sourceFixture,data_mode:"observed"},reportData,"utilities",rf,{},p));
  assert.throws(()=>exportSourceCsv(sourceFixture,reportData,"logs",rf,{},defaultSourceProfile("logs")));
  const guard=exportSourceCsv(sourceFixture,reportData,"guard",rf,{},defaultSourceProfile("guard"));assert.match(guard,/"fixture","guard","GUARD"/);assert.doesNotMatch(guard,/"SESS-FLEX"/);
+});
+
+import {defaultAgentProposal,validateAgentProposal,decodeAgentProposal} from "../web/agent-policy.mjs";
+import {reportGridPositions,setReportPosition} from "../web/report-settings.mjs";
+import {heatMeasure} from "../web/report-model.mjs";
+test("agent whitelist proposal local contract validates program IDs and fixed 5m UTC",()=>{
+ const p=defaultAgentProposal(sourceFixture);assert.equal(p.schedule.pollSeconds,300);assert.ok(p.programs.every(x=>!x.enabled));p.programs[0].enabled=true;
+ assert.deepEqual(decodeAgentProposal(JSON.stringify(p),sourceFixture),p);
+ for(const mutate of [q=>q.schedule.pollSeconds=301,q=>q.schedule.timeZone="invalid",q=>q.programs[0].executable="../a.exe",q=>q.programs[0].id="unknown",q=>{q.programs[1].enabled=true;q.programs[1].executable=q.programs[0].executable},q=>q.sync.maxEventsPerBatch=0,q=>q.endpoint="https://example.invalid"]){const q=structuredClone(p);mutate(q);assert.throws(()=>validateAgentProposal(q,sourceFixture))}
+ assert.throws(()=>defaultAgentProposal({...sourceFixture,data_mode:"observed"}));
+});
+test("report grid coordinates derive from validated order and span, manual and drag order agree",()=>{
+ const page=defaultReportPage("programs"),before=reportGridPositions(page,"programs");
+ assert.equal(before.ranking.position,1);const next=setReportPosition(page,"programs","ranking",3);
+ assert.equal(reportGridPositions(next,"programs").ranking.position,3);assert.equal(reportGridPositions(page,"programs").ranking.position,1);
+ const wide=toggleReportWidgetWidth(next,"programs","ranking"),p=reportGridPositions(wide,"programs").ranking;assert.equal(p.span,2);assert.equal(p.column,1);
+ assert.throws(()=>setReportPosition(page,"programs","ranking",0));
+});
+test("heatmap counts estimated session starts integer, hours remain explicitly distinct; unknown stays null",()=>{
+ const m=buildReport(reportData,rf,"programs");
+ for(const g of m.matrix)for(const c of g.cells){const value=heatMeasure(c,true,"sessions");assert.ok(value===null||Number.isSafeInteger(value));assert.equal(heatMeasure(c,true,"hours"),c.known?c.positive*5/60:null)}
+ for(const g of m.groups.slice(0,12)){const row=m.matrix.find(x=>x.name===g.name);assert.equal(row.cells.reduce((a,c)=>a+(c.sessionStarts??0),0),g.usage.sessionCount)}
+ assert.equal(heatMeasure({known:0},true,"sessions"),null);assert.equal(heatMeasure({known:1,positive:0},false,"sessions"),0);
+});
+test("four stacked charts use aligned POLL data, unknown omitted and 100% denominator checked",()=>{
+ const rows=filterRows(data,{...f,product:""});for(const [id,type] of [["c4","stacked-area"],["c8","stacked-bar"],["c9","stacked-percent-bar"],["c92","stacked-percent-line"]]){
+  const e=catalog.find(x=>x.id===id);assert.equal(e.renderer,type);assert.equal(e.status,"fixture-renderer");const m=prepareMulti(type,rows);assert.ok(m.stacks.some(x=>x===null));assert.ok(m.stacks.some(Boolean));
+  for(const s of m.stacks.filter(Boolean))assert.ok(Math.abs(s.segments.at(-1).high-(type.includes("percent")?100:s.sum))<1e-9);
+  const {ctx,calls}=fakeCanvas();assert.ok(drawMulti(ctx,640,300,m,defaultSettings,{fg:"#fff",line:"#aaa",unit:"process",tr:k=>k}).text);assert.ok(calls.length>10)
+ }
+ const zero=rows.map(r=>({...r,value:r.value===null?null:0}));assert.ok(prepareMulti("stacked-percent-bar",zero).stacks.every(x=>x===null));
+ assert.throws(()=>prepareMulti("stacked-bar",filterRows(data,{...f,channel:"GUARD",product:""})));
 });

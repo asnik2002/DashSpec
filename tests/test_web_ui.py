@@ -23,7 +23,14 @@ class WebFixtureTests(unittest.TestCase):
         self.assertTrue(all(x["acceptance"]=="NOT RUN" for x in catalog))
     def test_no_remote_asset(self):
         for p in (ROOT/"web").glob("*"):
-            if p.suffix in (".html",".css",".mjs"):self.assertNotRegex(p.read_text(),r"https?://|//cdn\.")
+            if p.suffix in (".html",".css",".mjs"):
+                content=p.read_text()
+                if p.name=="app.mjs":
+                    # Explicit user-clicked outbound navigation only, never a loaded asset.
+                    navigation='a.href="https://github.com/asnik2002/AnalyticsDashboard_BI/blob/candidate/original-source-intake/AnalyticsDashboard_BI.html";a.target="_blank";a.rel="noopener noreferrer";'
+                    self.assertIn(navigation,content)
+                    content=content.replace(navigation,"",1)
+                self.assertNotRegex(content,r"https?://|//cdn\.")
 
     def test_help_local_language_and_explicit_limits(self):
         html=(ROOT/"web/index.html").read_text(); app=(ROOT/"web/app.mjs").read_text()
