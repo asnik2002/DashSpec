@@ -347,7 +347,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     ...([[ "count","count"],["known","known"],["unknown","unknown"],["provisional","provisionalCount"],...(m.poll?[]:[["mean","mean"],["peak","peak"]])].map(([id,label])=>[id,t(label),g=>g[id]]))
   ];
   const groupShown=groupProfile.order.flatMap(id=>{const descriptor=groupDescriptors.find(d=>d[0]===id);return descriptor&&groupProfile.items[id].visible?[descriptor]:[]});
-  const setCell=(cell,id,value)=>{const cfg=groupProfile.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";cell.style.overflowWrap="anywhere";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;return cell};
+  const groupPinLeft=new Map();let groupPinOffset=0;for(const [id] of groupShown)if(groupProfile.items[id].pinned){groupPinLeft.set(id,groupPinOffset);groupPinOffset+=groupProfile.items[id].width}
+  const setCell=(cell,id,value)=>{const cfg=groupProfile.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";cell.style.overflowWrap="anywhere";if(cfg.pinned){cell.classList.add("report-column-pinned");cell.style.left=groupPinLeft.get(id)+"px"}const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;return cell};
   for(const [id,label] of groupShown)header.append(setCell(el("th",label),id,label));
   const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
   const tableFilters={};
@@ -364,7 +365,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
     st.setAttribute("data-filter-scope","sessions");const sessionCols=config.tables.sessions,sessionIds=["product","user","device","start","end","minutes","status"],sessionLabels=en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"];
-    const sessionShown=sessionCols.order.filter(id=>sessionCols.items[id].visible),sessionCell=(tag,id,value)=>{const cell=el(tag),cfg=sessionCols.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;cell.textContent=tag==="th"?sessionLabels[sessionIds.indexOf(id)]:tableColumnValue(value,cfg,lang);return cell};
+    const sessionShown=sessionCols.order.filter(id=>sessionCols.items[id].visible),sessionPinLeft=new Map();let sessionPinOffset=0;for(const id of sessionShown)if(sessionCols.items[id].pinned){sessionPinLeft.set(id,sessionPinOffset);sessionPinOffset+=sessionCols.items[id].width}
+    const sessionCell=(tag,id,value)=>{const cell=el(tag),cfg=sessionCols.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;cell.textContent=tag==="th"?sessionLabels[sessionIds.indexOf(id)]:tableColumnValue(value,cfg,lang);return cell};
     for(const id of sessionShown)sr.append(sessionCell("th",id));
     sh.append(sr);st.append(sh);
     const time=t=>t.slice(0,19).replace("T"," ");
