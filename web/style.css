@@ -29,3 +29,4 @@
 .heat-preliminary{outline:1px dashed #eab35b;outline-offset:-2px}.heat-preliminary::after{content:"◇";font-size:.8em;margin-left:2px}
 .report-drag-handle{cursor:grab;margin-left:8px;color:var(--muted);padding:0 5px}.report-drag-handle:active{cursor:grabbing}
 .report-draft{padding:8px 12px;border:1px solid #eab35b;border-radius:6px;font-weight:600}
+.report-layout-tools{border-bottom:1px dashed var(--line);padding-bottom:6px}.report-direct-drag{cursor:grab}.report-resize-control{margin-bottom:8px}.report-resize-handle{cursor:ns-resize;touch-action:none;min-width:100px}

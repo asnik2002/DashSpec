@@ -61,3 +61,6 @@ ADS-01: внешний агент уже работает, DashSpec читает
 
 ## Кандидат T02/T13/T14/T28 — версия профиля, многосерийные диаграммы
 От 46bb326ab33ba52afa96bfb1d50a1e9c315b8da0, draft PR #2. Legacy report layout v1 мигрирует в локальную историю, предпросмотр/явная публикация/отмена/восстановление версий/JSON settings-only import/export; проверка stale-tab без гарантии атомарности. c7/c54/c90 aligned product charts и multi-line top-4 report trend. 43/119 fixture-renderer (+3), 76 NOT IMPLEMENTED, 0 accepted. 157 Python + 99 Node PASS (256; +10). Browser runtime/SQL/API/source/ACL/restore/CI/UAT NOT RUN; 36/38 начаты, 35 BLOCKED, T02 REVIEW, 0 VERIFIED, T36/T37 NOT STARTED. G0–G5 BLOCKED; no DDL/contract changes.
+
+## Кандидат T02/T13/T14/T28 — управление карточками и метрики
+От 7d2e1e857e88d1a920609301c06ed79424e530cb, draft PR #2. Direct report layout edit/drag/keyboard/resize/width через черновик; mean/known-share/positive-share trend, P50/P95, миграция старых настроек, duplicate observation rejection. C64/C93/C100 +3: 46/119 fixture-renderer, 73 NOT IMPLEMENTED, 0 accepted. 157 Python + 109 Node PASS (266; +10). Browser runtime/SQL/API/source/ACL/restore/CI/UAT NOT RUN; 36/38 начаты, 35 BLOCKED, T02 REVIEW, 0 VERIFIED, T36/T37 NOT STARTED. G0–G5 BLOCKED. No DDL/contract changes.

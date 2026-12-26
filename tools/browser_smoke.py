@@ -51,6 +51,15 @@ def main():
             page.click("[data-view=users]")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="280px"
             page.click("[data-view=overview]")
+            page.locator(".report-layout-toggle").click()
+            height=page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")
+            resize=page.locator(".report-trend .report-resize-handle")
+            resize.focus();resize.press("ArrowDown")
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
+            assert page.locator(".report-draft").is_visible()
+            page.get_by_role("button",name="Отменить предпросмотр отчётов").click()
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")==height
+            page.locator(".report-layout-toggle").click()
             for view in ("programs","users","computers","analytics"):
                 page.click(f"[data-view={view}]");assert page.locator(".report-matrix").is_visible()
             page.click("[data-view=editor]");page.wait_for_function("document.querySelector('#count').textContent==='6'")
@@ -64,6 +73,9 @@ def main():
                 page.select_option("#chartType",cid);page.click("#preview")
                 assert page.locator("#chartText").inner_text().find("fixture-CAD-A")>=0
             page.select_option("#product","fixture-CAD-A")
+            for cid in ("c64","c93","c100"):
+                page.select_option("#chartType",cid);page.click("#preview")
+                assert page.locator("#chartText").inner_text()
             page.select_option("#chartType","c1");page.click("#preview")
             page.select_option("#chartType","c5");page.fill("#xlabel","Fixture X");page.fill("#chartHeight","480");page.fill("#annotation","Fixture note");page.click("#publish")
             assert page.locator("#chart").evaluate("(e)=>e.style.height")=="480px"

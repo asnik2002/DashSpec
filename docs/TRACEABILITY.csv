@@ -133,3 +133,7 @@ ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture aligned product chart bindings a
 ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture multiseries zoom and legend click narrowing callback; browser NOT RUN
 ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture profile migration and preview publish rollback and typed profile import export; real storage ACL and browser NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,c7 c54 c90 model and Canvas calls; actual visual acceptance NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture direct layout gesture and bounded pointer/keyboard resize model and callbacks; actual browser NOT RUN
+ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture allowed calculated ratios and nearest-rank percentiles and duplicate rejection; real metric contracts NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture legacy trend metric migration and canonical configuration; browser and real storage NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c64 c93 c100 fixture model and Canvas call tests; actual visual acceptance NOT RUN

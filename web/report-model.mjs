@@ -22,11 +22,11 @@ export function createReportFixture(){
   return parseFixtures({data_mode:"fixture",business_day:day(last),metrics});
 }
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
-function acc(){return {count:0,known:0,mean:0,unknown:0,provisional:0,peak:null}}
+function acc(){return {count:0,known:0,mean:0,positive:0,unknown:0,provisional:0,peak:null}}
 function add(a,r){
   a.count++;if(r.day_status==="provisional")a.provisional++;
   if(r.value===null){a.unknown++;return}
-  a.known++;a.mean+=(r.value-a.mean)/a.known;a.peak=a.peak===null?r.value:Math.max(a.peak,r.value);
+  a.known++;if(r.value>0)a.positive++;a.mean+=(r.value-a.mean)/a.known;a.peak=a.peak===null?r.value:Math.max(a.peak,r.value);
 }
 function result(a){return {...a,mean:a.known?a.mean:null}}
 function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
@@ -35,11 +35,17 @@ export function buildReport(data,filters,view){
   const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),total=acc();
   const unique={products:new Set(),users:new Set(),computers:new Set()};
   let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
+  const identities=new Set();
   for(const r of rows){
     const date=r.period.from.slice(0,10),name=r.dimensions[dimension];
     if(r.source.channel_id!==filters.channel||r.source.source_id!==channels[filters.channel].source||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
     const semantics=[r.definition_version,r.grain,r.source.mapping_version,r.source.rule_version,Date.parse(r.period.to)-Date.parse(r.period.from)];
     if(!semantics.slice(0,4).every(v=>typeof v==="string"&&v.trim())||!Number.isFinite(semantics[4])||semantics[4]<=0)throw Error("Invalid report semantics");
+    const scope=[r.dimensions.product_id,r.dimensions.user_id,r.dimensions.device_id,r.period.from];
+    if(!scope.every(v=>typeof v==="string"&&v.trim()))throw Error("Invalid observation identity");
+    const identity=JSON.stringify(scope);
+    if(identities.has(identity))throw Error("Duplicate report observation");
+    identities.add(identity);
     const next=JSON.stringify(semantics);
     if(signature!==null&&signature!==next)throw Error("Mixed report observation semantics");
     signature=next;
@@ -73,4 +79,22 @@ export function reportTrendSeries(base,range,limit=4){
     !range.every(Number.isInteger)||range[0]<0||range[0]>range[1]||range[1]>=base.days.length||!Number.isInteger(limit)||limit<1||limit>8)throw Error("Invalid trend series range");
   return base.matrix.filter(g=>g.cells.some(c=>c.known>0)).slice(0,limit)
     .map(g=>({name:g.name,points:g.cells.slice(range[0],range[1]+1).map((c,i)=>({date:base.days[range[0]+i],...c}))}));
+}
+
+// Named calculated measures only: no executable expressions, no inferred utilization.
+export function reportMeasure(point,metric){
+  if(!point||![point.count,point.known,point.positive].every(v=>Number.isSafeInteger(v)&&v>=0)||
+    point.known>point.count||point.positive>point.known||
+    (point.known?(!Number.isFinite(point.mean)||point.mean<0):point.mean!==null))throw Error("Invalid report measure evidence");
+  if(metric==="mean")return point.mean;
+  if(metric==="known-share")return point.count?100*point.known/point.count:null;
+  if(metric==="positive-share")return point.known?100*point.positive/point.known:null;
+  throw Error("Unknown report measure");
+}
+export function sampleQuantiles(values){
+  if(!Array.isArray(values)||values.length>100000||values.some(v=>!Number.isFinite(v)||v<0))throw Error("Invalid known samples");
+  const sorted=[...values].sort((a,b)=>a-b);
+  if(!sorted.length)return {p50:null,p95:null};
+  // Nearest rank: rank = ceil(p*n), not interpolation and not time weighted.
+  return {p50:sorted[Math.ceil(.5*sorted.length)-1],p95:sorted[Math.ceil(.95*sorted.length)-1]};
 }

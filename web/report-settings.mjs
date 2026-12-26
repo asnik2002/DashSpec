@@ -6,10 +6,12 @@ export const reportTypes=Object.freeze({
   heat:Object.freeze(["heatmap"]),quality:Object.freeze(["donut","pie"]),
   distribution:Object.freeze(["column","dot"]),sourceQuality:Object.freeze(["table"]),table:Object.freeze(["table"])
 });
+export const trendMetrics=Object.freeze(["mean","known-share","positive-share"]);
 export function defaultReportPage(view){
   if(!reportViews.includes(view))throw Error("Unknown report page");
   const order=view==="analytics"?[...baseOrder.slice(0,-1),"sourceQuality","table"]:[...baseOrder];
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["heat","table","sourceQuality"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
+  widgets.trend.metric="mean";
   return {order,widgets};
 }
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -18,16 +20,20 @@ export function validateReportPage(page,view){
   const d=defaultReportPage(view),ids=d.order;
   if(!exact(page,["order","widgets"])||!Array.isArray(page.order)||page.order.length!==ids.length||
     new Set(page.order).size!==ids.length||!page.order.every(i=>ids.includes(i))||!exact(page.widgets,ids))throw Error("Invalid report layout");
+  const widgets={};
   for(const id of ids){
-    const w=page.widgets[id];
+    let w=page.widgets[id];
+    // Additive migration for legacy trend settings; all other unknown fields remain prohibited.
+    if(id==="trend"&&exact(w,Object.keys(d.widgets[id]).filter(k=>k!=="metric")))w={...w,metric:"mean"};
     if(!exact(w,Object.keys(d.widgets[id]))||!reportTypes[id].includes(w.type)||typeof w.visible!=="boolean"||
       (["quality","trend","sourceQuality"].includes(id)&&!w.visible)||typeof w.wide!=="boolean"||
       typeof w.color!=="string"||!/^#[0-9a-f]{6}$/i.test(w.color)||
       !Number.isInteger(w.fontSize)||w.fontSize<10||w.fontSize>24||
       !Number.isInteger(w.height)||w.height<160||w.height>720||w.height%20!==0||
-      !label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240))throw Error("Invalid report widget: "+id);
+      !label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
+    widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
-  return {order:[...page.order],widgets:Object.fromEntries(ids.map(id=>[id,{...page.widgets[id]}]))};
+  return {order:[...page.order],widgets};
 }
 export function defaultReportConfig(){return {schema:1,pages:Object.fromEntries(reportViews.map(v=>[v,defaultReportPage(v)]))}}
 export function validateReportConfig(config){
@@ -107,4 +113,23 @@ export function importReportProfile(text){
   if(!exact(p,["kind","schema","sourceVersion","config"])||p.kind!=="dashspec-fixture-report-profile"||p.schema!==1||
     !Number.isSafeInteger(p.sourceVersion)||p.sourceVersion<1)throw Error("Invalid report profile");
   return validateReportConfig(p.config);
+}
+
+
+// Direct layout gestures use the same validated draft as the settings panel.
+export function resizeReportWidget(page,view,id,deltaPixels){
+  const p=validateReportPage(page,view);
+  if(!Object.hasOwn(p.widgets,id)||!p.widgets[id].visible||!Number.isFinite(deltaPixels))throw Error("Invalid widget resize");
+  const w=p.widgets[id];w.height=Math.min(720,Math.max(160,Math.round((w.height+deltaPixels)/20)*20));
+  return p;
+}
+export function moveVisibleReportWidget(page,view,id,step){
+  const p=validateReportPage(page,view),visible=p.order.filter(i=>p.widgets[i].visible),i=visible.indexOf(id);
+  if(i<0||![-1,1].includes(step))throw Error("Invalid visible widget move");
+  return visible[i+step]?dropReportWidget(p,view,id,visible[i+step]):p;
+}
+export function toggleReportWidgetWidth(page,view,id){
+  const p=validateReportPage(page,view);
+  if(!Object.hasOwn(p.widgets,id)||!p.widgets[id].visible)throw Error("Invalid widget width");
+  p.widgets[id].wide=!p.widgets[id].wide;return p;
 }

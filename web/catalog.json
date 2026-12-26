@@ -757,10 +757,14 @@
     "id": "c64",
     "label": "Diverging Bar Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "diverging-delta",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1075,10 +1079,14 @@
     "id": "c93",
     "label": "Цветовая карта рассеяния",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "colored-scatter",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1162,10 +1170,14 @@
     "id": "c100",
     "label": "Hexbin Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "hexbin-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

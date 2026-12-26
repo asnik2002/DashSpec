@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,43);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,46);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -381,6 +381,22 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     all(root).find(n=>n.textContent==="Publish changes").onclick();assert.equal(action,"publish");
     assert.equal(all(root).find(n=>n.textContent==="Export profile").disabled,true);
     all(root).find(n=>n.textContent==="Preview revision").onclick();assert.equal(action,"restore 2");
+    let layout=null;
+    mp.widgets.trend.metric="positive-share";renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,mp,next=>layout=next,session);
+    walk(root,"report-layout-toggle")[0].onclick();
+    let direct=walk(root,"report-direct-drag");assert.equal(direct.length,6);
+    direct[0].listeners.dragstart({dataTransfer:{setData(){}}});walk(root,"report-panel")[1].listeners.drop({preventDefault(){}});
+    assert.equal(layout.order[1],"trend");
+    const resize=walk(root,"report-resize-handle")[0];
+    resize.listeners.pointerdown({button:0,pointerId:7,clientY:100,preventDefault(){}});
+    resize.listeners.pointermove({pointerId:7,clientY:165});assert.match(resize.textContent,/340 px/);
+    resize.listeners.pointerup({pointerId:7,clientY:165});assert.equal(layout.widgets.trend.height,340);
+    resize.listeners.keydown({key:"ArrowDown",preventDefault(){}});assert.equal(layout.widgets.trend.height,300);
+    const beforeCancel=layout;resize.listeners.pointerdown({button:0,pointerId:8,clientY:100,preventDefault(){}});
+    resize.listeners.pointercancel({pointerId:8});resize.listeners.pointerup({pointerId:8,clientY:500});assert.equal(layout,beforeCancel);
+    assert.ok(walk(root,"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="fillText"&&c[1]==="%"));
+    walk(root,"report-layout-toggle")[0].onclick();assert.equal(walk(root,"report-direct-drag").length,0);
+
   }finally{Object.assign(globalThis,previous);resetReportZoom()}
 });
 
@@ -506,4 +522,62 @@ test("report top-four multi-series preserve original selection through zoom and 
   assert.ok(a.every(s=>s.points.length===60));
   assert.throws(()=>reportTrendSeries(full,[0,60]));assert.throws(()=>reportTrendSeries(full,[0,1],9));
   const empty=buildReport(reportData,{...rf,product:"nonexistent"},"overview");assert.deepEqual(reportTrendSeries(empty,[0,59]),[]);
+});
+
+import {resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth} from "../web/report-settings.mjs";
+import {reportMeasure,sampleQuantiles} from "../web/report-model.mjs";
+import {layoutHexbins} from "../web/statistical-charts.mjs";
+test("direct widget gestures are bounded, visible-only, immutable and preserve required quality",()=>{
+  const p=defaultReportPage("overview");p.widgets.ranking.visible=false;
+  const moved=moveVisibleReportWidget(p,"overview","trend",1);assert.ok(moved.order.indexOf("trend")>moved.order.indexOf("heat"));
+  assert.equal(p.order[0],"trend");assert.equal(resizeReportWidget(p,"overview","trend",9999).widgets.trend.height,720);
+  assert.equal(resizeReportWidget(p,"overview","trend",-9999).widgets.trend.height,160);
+  assert.equal(resizeReportWidget(p,"overview","trend",11).widgets.trend.height,300);
+  assert.equal(toggleReportWidgetWidth(p,"overview","trend").widgets.trend.wide,true);
+  assert.equal(moved.widgets.quality.visible,true);assert.throws(()=>resizeReportWidget(p,"overview","ranking",20));
+  assert.throws(()=>resizeReportWidget(p,"overview","trend",NaN));assert.throws(()=>toggleReportWidgetWidth(p,"overview","absent"));
+});
+test("legacy trend measure defaults to mean, unknown measures reject and key order is canonical",()=>{
+  const p=defaultReportPage("overview"),old=structuredClone(p);delete old.widgets.trend.metric;
+  assert.deepEqual(validateReportPage(old,"overview"),p);
+  const reordered=structuredClone(p);reordered.widgets.trend=Object.fromEntries(Object.entries(p.widgets.trend).reverse());
+  assert.equal(JSON.stringify(validateReportPage(reordered,"overview")),JSON.stringify(p));
+  p.widgets.trend.metric="eval()";assert.throws(()=>validateReportPage(p,"overview"));
+});
+test("calculated ratios distinguish zero unknown absent and no denominator",()=>{
+  const p={count:4,known:2,positive:1,mean:3};
+  assert.equal(reportMeasure(p,"mean"),3);assert.equal(reportMeasure(p,"known-share"),50);assert.equal(reportMeasure(p,"positive-share"),50);
+  const unknown={count:2,known:0,positive:0,mean:null};assert.equal(reportMeasure(unknown,"known-share"),0);assert.equal(reportMeasure(unknown,"positive-share"),null);
+  assert.equal(reportMeasure({...unknown,count:0},"known-share"),null);
+  assert.equal(reportMeasure({count:1,known:1,positive:0,mean:0},"positive-share"),0);
+  assert.throws(()=>reportMeasure({...p,positive:3},"positive-share"));assert.throws(()=>reportMeasure(p,"user expression"));
+  const r=buildReport(reportData,rf,"overview");assert.equal(r.total.positive,r.values.filter(v=>v>0).length);
+  assert.equal(r.total.known,r.values.length);assert.ok(reportMeasure(r.total,"known-share")<=100);
+});
+test("nearest-rank quantiles are known samples only and not mutated",()=>{
+  const a=[9,1,0,5];assert.deepEqual(sampleQuantiles(a),{p50:1,p95:9});assert.deepEqual(a,[9,1,0,5]);
+  assert.deepEqual(sampleQuantiles([]),{p50:null,p95:null});assert.deepEqual(sampleQuantiles([0]),{p50:0,p95:0});assert.throws(()=>sampleQuantiles([null]));
+});
+test("report model rejects duplicate scope timestamp instead of counting twice",()=>{
+  const r=reportData.metrics.find(r=>r.source.channel_id==="POLL");
+  assert.throws(()=>buildReport({...reportData,metrics:[r,r]},rf,"overview"));
+});
+for(const [id,type] of [["c64","diverging-delta"],["c93","colored-scatter"],["c100","hexbin-time"]])test(id+" fixture statistical model and Canvas calls",()=>{
+  const c=catalog.find(r=>r.id===id);assert.equal(c.status,"fixture-renderer");assert.equal(c.renderer,type);
+  const settings=validateSettings({chart:id},catalog),model=prepareAdvanced(type,sampleRows([0,3,null,1,5]),settings),{ctx,calls}=fakeCanvas();
+  assert.equal(model.known,4);assert.ok(drawAdvanced(ctx,640,300,type,model,settings,{fg:"#fff",line:"#aaa",unit:"process",tr:k=>k}).length>0);
+  assert.ok(calls.length>=8);assert.equal(prepareAdvanced(type,sampleRows([null]),settings).empty,true);
+});
+test("signed change breaks on unknown and rejects unequal timestamp steps",()=>{
+  const m=prepareAdvanced("diverging-delta",sampleRows([4,0,null,3,3,7]));
+  assert.deepEqual(m.points.map(p=>p.value),[-4,null,null,0,4]);assert.equal(m.points.at(-1).provisional,true);
+  const rows=sampleRows([0,2,5]);rows[2].period.from="2026-12-26T08:00:00Z";assert.throws(()=>prepareAdvanced("diverging-delta",rows));
+});
+test("hexbin layout conserves known sample counts and preliminary count, deterministic, bounded",()=>{
+  const points=prepareAdvanced("hexbin-time",sampleRows([0,3,3,null,9,0])).points;
+  const h=layoutHexbins(points,300,180,8);assert.deepEqual(layoutHexbins(points,300,180,8),h);
+  assert.equal(h.cells.reduce((n,c)=>n+c.count,0),5);assert.equal(h.cells.reduce((n,c)=>n+c.provisional,0),1);
+  assert.ok(h.cells.every(c=>c.x-h.radius>=-1e-8&&c.x+h.radius<=300+1e-8&&c.y-h.radius>=-1e-8&&c.y+h.radius<=180+1e-8));
+  const same=layoutHexbins([{t:1,value:0},{t:1,value:0}],300,180,8);assert.equal(same.cells.length,1);assert.equal(same.cells[0].count,2);
+  assert.throws(()=>layoutHexbins(points,300,180,0));assert.throws(()=>layoutHexbins(points,20,180,8));
 });
