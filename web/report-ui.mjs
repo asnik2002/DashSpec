@@ -343,11 +343,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const groupProfile=config.tables.groups;
   const groupDescriptors=[
     ["group",content.group,g=>g.name],
-    ...content.columns.map(([label,fn],i)=>[view==="analytics"?["knownShare","positiveShare"][i]:view==="overview"?["users","computers"][i]:view==="programs"?["users","computers","days","positiveDays"][i]:["products",view==="users"?"computers":"users","days","positiveDays"][i],label,fn]),
+    ...content.columns.map(([label,fn],i)=>[m.poll&&i>=content.columns.length-3?["deviceHours","userHours","sessions"][i-(content.columns.length-3)]:view==="analytics"?["knownShare","positiveShare"][i]:view==="overview"?["users","computers"][i]:view==="programs"?["users","computers","days","positiveDays"][i]:["products",view==="users"?"computers":"users","days","positiveDays"][i],label,fn]),
     ...([[ "count","count"],["known","known"],["unknown","unknown"],["provisional","provisionalCount"],...(m.poll?[]:[["mean","mean"],["peak","peak"]])].map(([id,label])=>[id,t(label),g=>g[id]]))
   ];
-  const groupDescriptorsPoll=m.poll?[...groupDescriptors.slice(0,-4),...groupDescriptors.slice(-4)]:groupDescriptors;
-  const groupShown=groupProfile.order.flatMap(id=>{const descriptor=groupDescriptorsPoll.find(d=>d[0]===id);return descriptor&&groupProfile.items[id].visible?[descriptor]:[]});
+  const groupShown=groupProfile.order.flatMap(id=>{const descriptor=groupDescriptors.find(d=>d[0]===id);return descriptor&&groupProfile.items[id].visible?[descriptor]:[]});
   const setCell=(cell,id,value)=>{const cfg=groupProfile.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";cell.style.overflowWrap="anywhere";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;return cell};
   for(const [id,label] of groupShown)header.append(setCell(el("th",label),id,label));
   const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
