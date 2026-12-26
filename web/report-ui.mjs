@@ -357,7 +357,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     function draw(reset=false){if(reset)page=0;const active=hasTableRecordFilter(view,scope),p=pageReportRows(source,{page,size,match:r=>!active||tableRecordMatches(view,scope,values(r))});page=p.index;body.replaceChildren(...p.rows.map(renderRow));prev.disabled=page===0;next.disabled=page>=p.pages-1;status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+p.pages+" · "+p.total+"/"+p.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");}
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
   }
-  const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(fmt)];
+  const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(v=>typeof v==="number"?fmt(v):v===null?"—":String(v))];
   tt.append(bd);wrap.append(tt);detail.append(wrap);
   if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
