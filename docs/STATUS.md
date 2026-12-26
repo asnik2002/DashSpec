@@ -28,3 +28,6 @@ ADS-01: внешний агент уже работает, DashSpec читает
 
 ## Кандидат T13–T15 (26.12.2026)
 Ветка продолжена от 3bc5b554c1143b4a84cc9242c159625022c215d4 в draft PR #2. M13/M14/M19: оригинальный многофайловый fixture web client, 72 C-05 observations, фильтры/сравнение/настройки, 119 ID каталога (6 fixture-renderer positions, 113 NOT IMPLEMENTED), CSV с provenance и защитой от формульных инъекций. 79 Python + 12 Node tests PASS (91 совокупно, 15 новых). Browser launch FAIL (исполняемый Chromium отсутствует), runtime UI NOT RUN; production API/SQL/ACL/CI/реальные источники NOT RUN. T13–T15 BLOCKED; 0/38 VERIFIED, 18 начаты (17 BLOCKED, T02 REVIEW), 20 NOT STARTED. G0–G5 BLOCKED.
+
+## Кандидат T17/T18/T22–T24 (26.12.2026)
+Продолжение PR #2 от b875cc8114e7b136b0dad906b8c90fc0b79a813d. M04/M08/M11/M12/M15: явная fixture история установки/удаления, достоверность неиспользования, версионированные пулы/резервы/сроки, атрибуция проектов, интеграл лицензий/насыщение/отказы, интервальные отчёты по инженерному ПО. 108 Python + 12 Node PASS (120 совокупно, 29 новых); T17/T18/T22–T24 BLOCKED. 0/38 VERIFIED, 23 начаты (22 BLOCKED, T02 REVIEW), 15 NOT STARTED. Действующие SQL/источники/ACL/API/CI/restore и browser UI NOT RUN. G0–G5 BLOCKED.

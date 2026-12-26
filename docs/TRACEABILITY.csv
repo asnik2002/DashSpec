@@ -86,3 +86,8 @@ M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 health and error allowlist; bac
 M13-FR-001,docs/modules/M13.md,PASS,Fixture filter/compare/paging/model tests; browser runtime NOT RUN
 M14-FR-001,docs/modules/M14.md,PASS,119 registry IDs and fixture configuration/version model; full render/editor acceptance NOT RUN
 M19-FR-001,docs/modules/M19.md,PASS,Fixture CSV data model and injection tests; browser download/ACL/SQL NOT RUN
+M04-FR-001,docs/modules/M04.md,PASS,Fixture explicit history and unknown/nonuse; actual inventory NOT RUN
+M08-FR-001,docs/modules/M08.md,PASS,Fixture versioned shared pools/capacity/renewal; real contracts/ACL NOT RUN
+M11-FR-001,docs/modules/M11.md,PASS,Fixture explicit temporal attribution; actual mapping/ACL NOT RUN
+M12-FR-002,docs/modules/M12.md,PASS,Fixture single pool license integral/saturation/denial; real source SQL NOT RUN
+M15-FR-001,docs/modules/M15.md,PASS,Fixture versioned grouping and clipped Gantt data; UI/real metrics NOT RUN

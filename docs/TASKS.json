@@ -776,9 +776,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "inventory",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t17",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -786,7 +786,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture explicit install/remove/seen history with as-of revisions and conflict, unused only on verified closed coverage; policy EOL/EOS. Hardware inventory, SQL and visual report NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
     },
     {
       "task_id": "T18",
@@ -814,9 +816,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "entitlement",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t18",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -824,7 +826,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture versioned contractual pool snapshots, renewals, reservations, shared pool deduplication and separate units; real contracts, feature/rights validation, SQL and ACL NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
     },
     {
       "task_id": "T19",
@@ -982,9 +986,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "project",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t22",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -992,7 +996,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture explicit project/discipline/stage temporal attribution with unknown/ambiguous segments, historical as-of; resource plans, access and actual mappings NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
     },
     {
       "task_id": "T23",
@@ -1025,9 +1031,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "metrics",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t23",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -1035,7 +1041,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture single-source/pool/unit capacity integral, saturation and deduplicated denials, null on incomplete window; real licenses, source compatibility and C-05 SQL/API NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
     },
     {
       "task_id": "T24",
@@ -1063,9 +1071,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "cad",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t24",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -1073,7 +1081,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture engineering grouped intervals by explicit product/version/module, clipped Gantt rows and existing M12 formulas, unknown module kept distinct; real mapping/CPU/GPU/energy, specialized UI and actual reports NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
     },
     {
       "task_id": "T25",

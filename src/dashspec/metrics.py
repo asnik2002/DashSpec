@@ -51,3 +51,61 @@ def utilization(intervals):
     return {"definition_version":FORMULA_VERSION,
             "value":100*numerator/denominator if denominator and not unknown else None,
             "unit":"percent","quality":"confirmed" if denominator and not unknown else "unknown"}
+
+def license_window(intervals,start,end,*,pool_key,source,channel,unit):
+    """Explicit single-pool, single-license-source intervals; unknown if gap or absent.
+    No projected session counts. Saturation means used >= positive capacity.
+    """
+    from .core import validate_source
+    validate_source(source,channel,fixture=True,profile="test")
+    if (source,channel) not in (("SRC-GUARD","GUARD"),("SRC-SESS","SESS-FLEX")) or unit!="concurrent_seat":
+        raise ContractError("license utilization requires compatible concurrent seat observations")
+    start,end=utc(start),utc(end)
+    if start>=end or not pool_key:raise ContractError("invalid license window")
+    selected=[];evidence=[]
+    for r in intervals:
+        if r.get("data_mode")!="fixture" or (r.get("source"),r.get("channel"),r.get("unit"),r.get("pool_key"))!=(source,channel,unit,pool_key):
+            raise ContractError("mixed source/pool/unit or nonfixture")
+        a,b=utc(r["start"]),utc(r["end"])
+        if a>=b:raise ContractError("invalid license interval")
+        for v in (r["used"],r["capacity"]):
+            validate_number(v)
+            if v is not None and v<0:raise ContractError("negative seat count")
+        if not r.get("evidence_ref"):raise ContractError("missing provenance")
+        a,b=max(a,start),min(b,end)
+        if a<b:
+            selected.append(dict(r,start=a,end=b));evidence.append(r["evidence_ref"])
+    selected.sort(key=lambda r:r["start"])
+    last=start;complete=True;saturated=0.0
+    for r in selected:
+        if r["start"]<last:raise ContractError("overlap requires reconciliation")
+        if r["start"]!=last or r["used"] is None or r["capacity"] is None or r["capacity"]<=0:complete=False
+        elif r["used"]>=r["capacity"]:saturated+=(r["end"]-r["start"]).total_seconds()
+        last=r["end"]
+    complete=complete and last==end
+    ratio=utilization(selected)["value"] if complete else None
+    return {"definition_version":FORMULA_VERSION,"pool_key":pool_key,"source":(source,channel),
+            "utilization_percent":ratio,"saturated_seconds":saturated if complete else None,
+            "quality":"confirmed" if complete else "unknown","evidence":tuple(sorted(set(evidence)))}
+
+def denial_counts(events, *,pool_key,source,channel,start,end,coverage_complete):
+    """Count explicitly observed license denials only; no inferred refusal from saturation."""
+    from .core import validate_source
+    validate_source(source,channel,fixture=True,profile="test")
+    if (source,channel) not in (("SRC-GUARD","GUARD"),("SRC-SESS","SESS-FLEX")) or type(coverage_complete) is not bool:
+        raise ContractError("license source and coverage required")
+    start,end=utc(start),utc(end)
+    if start>=end:raise ContractError("invalid report period")
+    seen={}
+    for e in events:
+        if e.get("data_mode")!="fixture" or (e.get("source"),e.get("channel"),e.get("pool_key"))!=(source,channel,pool_key) or e.get("event_type")!="denial":
+            raise ContractError("explicit single-scope denial fixture required")
+        when=utc(e["event_at"]); identity=e.get("event_id");reason=e.get("reason")
+        if not isinstance(identity,str) or not identity or (reason is not None and not isinstance(reason,str)):
+            raise ContractError("explicit denial identity required")
+        if not start<=when<end:continue
+        value=(when,reason)
+        if identity in seen and seen[identity]!=value:raise ContractError("conflicting denial event")
+        seen[identity]=value
+    return {"observed_count":len(seen),"confirmed_total":len(seen) if coverage_complete else None,
+            "quality":"confirmed" if coverage_complete else "lower_bound","unknown_reason_count":sum(r is None for _,r in seen.values())}
