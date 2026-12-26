@@ -35,3 +35,17 @@ test("license analytics reports utilization, underuse and near-capacity without 
  assert.ok(summary.licenseRanking.length>0);assert.ok(Array.isArray(summary.licenseUnderused));assert.ok(Array.isArray(summary.licenseNearCapacity));
  assert.ok(source.licenseSamples.some(r=>r.used===0));
 });
+
+import {indexFixtureData,filterRows} from "../web/model.mjs";
+test("indexed date boundaries preserve ordering and immutable executive cache",()=>{
+ const report=createReportFixture(),source=createSourceFixture(),base={channel:"POLL",product:"",user:"",device:""};
+ const filters=[{...base,from:"2026-11-27",to:"2026-12-26"},{...base,from:"2026-12-26",to:"2026-12-26"},{...base,from:"2025-01-01",to:"2025-01-02"}];
+ const expected=filters.map(f=>filterRows(report,f));
+ indexFixtureData(report);
+ filters.forEach((f,i)=>assert.deepEqual(filterRows(report,f),expected[i]));
+ const first=executiveSummary(report,source,filters[0]);
+ assert.equal(executiveSummary(report,source,filters[0]),first);
+ assert.ok(Object.isFrozen(first.cards));
+ assert.notEqual(executiveSummary(report,source,filters[1]),first);
+ assert.equal([...first.cards,...first.short,...first.totals].filter(x=>x===null).length,0);
+});
