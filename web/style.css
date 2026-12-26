@@ -148,8 +148,8 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 
 /* Gantt UTC scale: hourly labels, with stronger four-hour anchors. */
 .gantt-ticks{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));align-items:center;gap:0;font-size:8px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
-.gantt-tick{text-align:center;min-width:0;overflow:visible;transform:translateX(-50%);position:relative}
-.gantt-tick:first-child{transform:none;text-align:left}
-.gantt-tick:last-child{transform:translateX(-100%);text-align:right}
+.gantt-tick{text-align:center;min-width:0;overflow:visible;position:relative}
+.gantt-tick:first-child{text-align:left}
+.gantt-tick:last-child{text-align:right}
 .gantt-tick-major{font-weight:700;color:var(--text)}
 .gantt-track{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) 4.1667%)}
