@@ -314,9 +314,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     });trend.append(legend,el("small",lang==="en"?"Top 4 groups in the original filtered range, chosen measure, no summed sources; open marker = provisional.":"4 ведущие группы в исходном фильтре; выбранный показатель, без суммирования источников; полый маркер — предварительность."));
   }
   const rank=panel("ranking",content.ranking+" · "+displayUnit),rankList=el("div",undefined,"rank-list"),max=Math.max(1,...m.groups.map(g=>rankValue(g)??0));
-  for(const g of m.groups.slice(0,10)){
+  for(const g of (view==="programs"?m.groups:m.groups.slice(0,10))){
     const b=el("button",undefined,"rank-row");b.append(el("span",g.name,"rank-label"));const track=el("span",undefined,"rank-track"),bar=el("span",undefined,"rank-bar");bar.style.width=((rankValue(g)??0)/max*100)+"%";bar.style.background=config.widgets.ranking.color;if(config.widgets.ranking.type==="dot"){bar.classList.add("rank-dot");bar.style.left="calc("+((rankValue(g)??0)/max*100)+"% + "+(4-8*(rankValue(g)??0)/max)+"px)";bar.style.width="8px"}if(rankValue(g)!==null)track.append(bar);b.append(track);if(config.widgets.ranking.showValues)b.append(el("strong",fmt(rankValue(g))));b.title=g.name+" · "+fmt(rankValue(g))+" · "+t("provisionalCount")+": "+g.provisional;b.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});rankList.append(b);
   }
+  if(view==="programs")rank.classList.add("program-ranking-match");
   if(!m.groups.length)rankList.append(el("p",t("empty")));rank.append(rankList,el("small",t("click")+" · "+t("provisionalCount")+": "+m.total.provisional));
   const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);hr.append(el("th",content.group));
   for(const d of m.days){const th=el("th",d.slice(5));th.title=d;hr.append(th)}thead.append(hr);table.append(thead);
