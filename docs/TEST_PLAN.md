@@ -46,3 +46,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T02/T13/T14/T28 — локальный срез
 11 Node tests: date zoom narrowing, visible row drill incl. zero/null, rejected broadening/channel/stale revision, scope type, observed mean, pagination bounds, height/annotation version rollback, deterministic no-overlap beeswarm with capacity rejection, UTC linear-fit residuals, 2 per-ID model and Canvas call checks. 157 Python + 77 Node PASS (234); browser smoke extended for date zoom, table drill/back, display settings and new chart types, not run (unchanged missing Chromium executable). SQL/API/ACL/actual source/restore/CI/UAT/full visual acceptance NOT RUN; G0–G5 unchanged.
+
+### T02/T13/T14/T28 — multi-report GUI feedback
+6 Node tests: deterministic expanded data/independent channels, group and trend reconciliation across all views, source unit/filter/unknown checks, wheel/brush bounds, scope key collision, DOM/Canvas call-level multi-panel render and callbacks. 157 Python + 83 Node PASS (240). 576 representative first/last day C-05 JSON Schema validation PASS using node generated data piped to Python in-memory; no permanent generated file. Browser smoke updated, runtime/visual acceptance NOT RUN (unchanged Chromium blocker). SQL/source/API/ACL/restore/CI/UAT NOT RUN; no gate changes.

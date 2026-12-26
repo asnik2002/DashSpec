@@ -271,3 +271,77 @@ for(const id of ["c96","c109"])test("new "+id+" model and Canvas calls",()=>{
   const result=drawAdvanced(ctx,640,300,entry.renderer,m,settings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:k=>k});
   assert.ok(calls.length>=8);assert.match(result,/provisional: 1/);assert.equal(m.known,4);
 });
+
+import {createReportFixture,buildReport,zoomRange,brushedRange} from "../web/report-model.mjs";
+const reportData=createReportFixture(),rf={channel:"POLL",product:"",user:"",device:"",from:"2026-10-28",to:"2026-12-26"};
+test("expanded deterministic fixtures have 60 days and independent four channels",()=>{
+  assert.equal(reportData.metrics.length,17280);
+  assert.equal(new Set(reportData.metrics.map(r=>r.source.source_record_refs[0])).size,17280);
+  assert.equal(new Set(reportData.metrics.map(r=>r.period.from.slice(0,10))).size,60);
+  assert.equal(reportData.metrics.filter(r=>r.day_status==="provisional").length,288);
+  assert.equal(reportData.metrics.filter(r=>r.source.channel_id==="POLL").length,4320);
+  assert.deepEqual(createReportFixture().metrics.slice(0,4),reportData.metrics.slice(0,4));
+});
+test("report groupings reconcile independent snapshots and dimensions",()=>{
+  for(const [view,count] of [["overview",12],["programs",12],["users",36],["computers",48],["analytics",12]]){
+    const r=buildReport(reportData,rf,view);
+    assert.equal(r.rows,4320);assert.equal(r.groups.length,count);
+    assert.equal(r.groups.reduce((n,g)=>n+g.count,0),r.rows);
+    assert.equal(r.trend.reduce((n,g)=>n+g.count,0),r.rows);
+    assert.equal(r.quality.knownClosed+r.quality.knownPrelim+r.quality.unknown,r.rows);
+    assert.deepEqual(r.unique,{products:12,users:36,computers:48});
+    assert.equal(r.matrix.length,12);assert.equal(r.matrix[0].cells.length,60);
+  }
+});
+test("reports preserve source units, filtered scope and unknown vs zero",()=>{
+  for(const [channel,unit] of [["POLL","process"],["GUARD","session"],["SESS-COUNT","session"],["SESS-FLEX","license"]]){
+    const r=buildReport(reportData,{...rf,channel,product:"AutoCAD",from:"2026-12-26"},"programs");
+    assert.equal(r.unit,unit);assert.equal(r.rows,6);assert.equal(r.total.provisional,6);assert.equal(r.groups.length,1);
+    assert.equal(r.total.known+r.total.unknown,r.rows);
+  }
+  const empty=buildReport(reportData,{...rf,product:"nonexistent"},"overview");
+  assert.equal(empty.total.mean,null);assert.equal(empty.rows,0);assert.ok(empty.trend.every(x=>x.mean===null));
+});
+test("report wheel zoom and mouse brush stay within base range",()=>{
+  let range=[0,59];
+  for(let i=0;i<25;i++)range=zoomRange(60,range,.7,1);
+  assert.equal(range[0],range[1]);assert.ok(range[0]>=0&&range[1]<60);
+  for(let i=0;i<25;i++)range=zoomRange(60,range,.7,-1);
+  assert.deepEqual(range,[0,59]);assert.deepEqual(brushedRange([10,30],.25,.75),[15,25]);
+  assert.deepEqual(brushedRange([10,30],.75,.25),[15,25]);
+  assert.throws(()=>zoomRange(60,[0,59],2,1));assert.throws(()=>brushedRange([0,59],-.1,1));
+});
+test("expanded scope identity permits distinct users but rejects duplicate snapshot",()=>{
+  const first=reportData.metrics[0],other=structuredClone(first);other.dimensions.user_id="DEMO-OTHER";
+  assert.equal(parseFixtures({data_mode:"fixture",business_day:reportData.business_day,metrics:[first,other]}).metrics.length,2);
+  assert.throws(()=>parseFixtures({data_mode:"fixture",business_day:reportData.business_day,metrics:[first,first]}));
+});
+
+import {renderReport,resetReportZoom} from "../web/report-ui.mjs";
+test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter callbacks",()=>{
+  // Local call-level mock, not browser/visual acceptance.
+  class E{
+    constructor(tag){this.tag=tag;this.children=[];this.style={};this.listeners={};this.clientWidth=640;this.classList={add(){}}}
+    append(...nodes){for(const n of nodes){this.children.push(n);n.parent=this}}
+    replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+    replaceWith(n){const i=this.parent.children.indexOf(this);this.parent.children[i]=n;n.parent=this.parent}
+    setAttribute(){} addEventListener(k,cb){this.listeners[k]=cb} setPointerCapture(){}
+    getBoundingClientRect(){return {left:0}}
+    getContext(){return fakeCanvas().ctx}
+  }
+  const previous={document:globalThis.document,window:globalThis.window,getComputedStyle:globalThis.getComputedStyle};
+  globalThis.document={createElement:t=>new E(t),documentElement:new E("html")};globalThis.window={devicePixelRatio:1};
+  globalThis.getComputedStyle=()=>({getPropertyValue:()=>"#aaaaaa"});
+  const walk=(root,cls)=>[...(root.className?.split(" ").includes(cls)?[root]:[]),...root.children.flatMap(c=>walk(c,cls))];
+  try{
+    resetReportZoom();const root=new E("main");let selected=null;
+    renderReport(root,reportData,rf,"overview","ru",x=>selected=x,defaultSettings);
+    assert.equal(walk(root,"report-panel").length,6);assert.equal(walk(root,"heat-cell").length,720);
+    const first=walk(root,"report-range")[0].textContent;
+    walk(root,"report-canvas")[0].listeners.wheel({clientX:300,deltaY:-100,preventDefault(){}});
+    assert.notEqual(walk(root,"report-range")[0].textContent,first);
+    walk(root,"rank-row")[0].onclick();assert.ok(selected.product);
+    resetReportZoom();renderReport(root,reportData,rf,"analytics","en",()=>{},defaultSettings);
+    assert.equal(walk(root,"report-panel").length,7);
+  }finally{Object.assign(globalThis,previous);resetReportZoom()}
+});

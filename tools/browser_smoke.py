@@ -24,12 +24,24 @@ def main():
                     external.append(r.request.url);r.abort()
                 else:r.continue_()
             page.route("**/*",route)
-            page.goto(url);page.wait_for_function("document.querySelector('#count').textContent==='6'")
+            page.goto(url);page.wait_for_selector(".report-trend canvas")
+            assert page.locator(".report-kpi").first.inner_text().replace(",","").replace(" ","").endswith("4320")
+            assert page.locator(".report-matrix button").count()==720
+            assert page.locator(".report-panel").count()==6
+            before=page.locator(".report-range").inner_text()
+            page.locator(".report-trend canvas").hover();page.mouse.wheel(0,-100)
+            assert page.locator(".report-range").inner_text()!=before
+            page.get_by_role("button",name="Сброс масштаба").click()
+            assert page.locator(".report-range").inner_text()==before
+            box=page.locator(".report-trend canvas").bounding_box()
+            page.mouse.move(box["x"]+box["width"]*.25,box["y"]+80);page.mouse.down()
+            page.mouse.move(box["x"]+box["width"]*.75,box["y"]+80,steps=5);page.mouse.up()
+            assert page.locator(".report-range").inner_text()!=before
+            for view in ("programs","users","computers","analytics"):
+                page.click(f"[data-view={view}]");assert page.locator(".report-matrix").is_visible()
+            page.click("[data-view=editor]");page.wait_for_function("document.querySelector('#count').textContent==='6'")
             assert page.locator("#known").inner_text()=="5"
             assert "—" in page.locator("#rows").inner_text()
-            page.fill("#zoomFrom","2026-12-23");page.fill("#zoomTo","2026-12-24");page.click("#zoomApply")
-            assert page.locator("#count").inner_text()=="2"
-            page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
             page.locator("#rows tr").first.get_by_role("button",name="Детализация дня").click()
             assert page.locator("#count").inner_text()=="1"
             page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
@@ -37,7 +49,7 @@ def main():
             assert page.locator("#chart").evaluate("(e)=>e.style.height")=="480px"
             assert "Fixture note" in page.locator("#annotationText").inner_text()
             assert "2" in page.locator("#version").inner_text()
-            page.reload();page.wait_for_function("document.querySelector('#chartType').value==='c5'")
+            page.reload();page.wait_for_selector(".report-trend canvas");page.click("[data-view=editor]");page.wait_for_function("document.querySelector('#chartType').value==='c5'")
             assert page.input_value("#xlabel")=="Fixture X"
             page.click("#rollback");assert page.input_value("#chartType")=="c1"
             page.select_option("#chartType","c17");page.click("#preview")
@@ -52,7 +64,7 @@ def main():
                 assert page.locator("#chartText").inner_text(),id
             page.fill("#bookmarkName","fixture bookmark");page.click("#saveBookmark")
             page.select_option("#chartType","c5");page.click("#preview");page.click("#loadBookmark")
-            assert page.input_value("#chartType")=="c119"
+            assert page.input_value("#chartType")=="c109"
             assert page.input_value("#cusumTarget")=="10"
             page.click("#deleteBookmark")
             page.set_input_files("#configFile",files={"name":"config.json","mimeType":"application/json","buffer":b'{"format":"dashspec.fixture.config","schemaVersion":1,"sourceVersion":99,"settings":{"chart":"c15"}}'})

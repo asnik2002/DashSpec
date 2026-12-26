@@ -50,7 +50,7 @@ export function parseFixtures(data){
   for(const r of data.metrics){
     const c=Object.hasOwn(channels,r?.source?.channel_id)?channels[r.source.channel_id]:null;
     const date=r?.period?.from?.slice?.(0,10);
-    const k=JSON.stringify([r?.source?.channel_id,r?.dimensions?.product_id,r?.period?.from]);
+    const k=JSON.stringify([r?.source?.channel_id,r?.dimensions?.product_id,r?.dimensions?.user_id,r?.dimensions?.device_id,r?.period?.from]);
     if(!c||r.authorization_context!=="fixture-only"||r.source.source_id!==c.source||r.metric_id!==c.metric||r.unit!==c.unit||seen.has(k)||
       !nonblank(r.dimensions?.product_id)||!nonblank(r.dimensions?.user_id)||!nonblank(r.dimensions?.device_id)||
       !validUtc(r.period?.from)||!validUtc(r.period?.to)||Date.parse(r.period.to)<=Date.parse(r.period.from)||

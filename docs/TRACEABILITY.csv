@@ -122,3 +122,5 @@ ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture narrowing date zoom and observat
 ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture chart height and annotation version validation; browser acceptance NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,Beeswarm and observed residual models and Canvas calls; visual acceptance NOT RUN
 M25-FR-005,docs/modules/M25.md,PASS,Fixture non-string scope and invalid pagination negative tests; actual API ACL NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture report view grouping and multi-panel DOM/Canvas call tests; browser/API/ACL NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture mouse wheel and drag range models and callback smoke; real UI acceptance NOT RUN
