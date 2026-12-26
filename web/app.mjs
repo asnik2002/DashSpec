@@ -89,7 +89,7 @@ function filters(){return {channel:$("channel").value,product:$("product").value
 function selectOptions(id,values,all=true){const selected=$(id).value;replaceChildren(id,[...(all?[new Option(tr("all"),"")]:[]),...values.map(v=>new Option(v,v))]);if([...$(id).options].some(o=>o.value===selected))$(id).value=selected}
 function fillFilters(){
   const days=data.metrics.map(r=>r.period.from.slice(0,10)).sort();
-  $("from").value=days[0];$("to").value=days.at(-1);
+  const end=days.at(-1);const start=new Date(end+"T00:00:00Z");start.setUTCDate(start.getUTCDate()-29);$("from").value=data===editorData?days[0]:[days[0],start.toISOString().slice(0,10)].sort().at(-1);$("to").value=end;
   for(const [id,field] of [["product","product_id"],["user","user_id"],["device","device_id"]])selectOptions(id,[...new Set(data.metrics.map(r=>r.dimensions[field]))].sort());
   $("product").selectedIndex=data===editorData?1:0;$("channel").value="POLL";$("user").value="";$("device").value="";
 }
