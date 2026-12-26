@@ -190,10 +190,17 @@
     "id": "c14",
     "label": "Sunburst",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "sunburst",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -214,10 +221,17 @@
     "id": "c16",
     "label": "Bubble Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "bubble-frequency",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -252,10 +266,17 @@
     "id": "c19",
     "label": "Radar Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "radar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -286,20 +307,34 @@
     "id": "c22",
     "label": "Gauge",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "gauge-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c23",
     "label": "Bullet Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "bullet-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -361,33 +396,51 @@
     "id": "c28",
     "label": "Tree",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "tree-vertical",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c29",
     "label": "Parallel Coordinates",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "parallel-coordinates",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c30",
     "label": "Graph",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "force-graph",
+    "dataset_shape": "multi-series",
     "required_fields": [
-      "node",
-      "edge"
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
     ],
-    "status": "not-implemented",
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -404,30 +457,51 @@
     "id": "c32",
     "label": "Theme River",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c33",
     "label": "Word Cloud",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "word-cloud",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c34",
     "label": "Liquid Fill",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "liquid-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -444,30 +518,51 @@
     "id": "c36",
     "label": "Multi-pointer Gauge",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "multi-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c37",
     "label": "Venn Diagram",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "venn-two",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c38",
     "label": "Chord-style Graph",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "co-chord",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -511,10 +606,17 @@
     "id": "c42",
     "label": "Solid Gauge",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "solid-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -575,20 +677,34 @@
     "id": "c47",
     "label": "Circle Packing (приближение)",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "circle-packing",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c48",
     "label": "Dendrogram / Tree",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "dendrogram",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -735,50 +851,85 @@
     "id": "c59",
     "label": "Calendar Graph",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "calendar-graph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c60",
     "label": "Error Bar / Confidence Interval",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "error-range",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c61",
     "label": "Streamgraph",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c62",
     "label": "Parallel Sets",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "parallel-sets",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c63",
     "label": "UpSet Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "upset",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -812,20 +963,34 @@
     "id": "c66",
     "label": "Adjacency Matrix",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "co-observation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c67",
     "label": "Ridgeline Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "ridgeline",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -846,40 +1011,68 @@
     "id": "c69",
     "label": "Range Bar / интервальная",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "range-bars",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c70",
     "label": "Span Chart / Range Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "range-bars",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c71",
     "label": "Population Pyramid",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pyramid-distribution",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c72",
     "label": "Marimekko Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "marimekko",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -900,20 +1093,34 @@
     "id": "c74",
     "label": "Alluvial Diagram",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "alluvial",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c75",
     "label": "Arc Diagram",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "co-arc",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -953,70 +1160,119 @@
     "id": "c79",
     "label": "Pictogram / Onion Diagram",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "onion",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c80",
     "label": "Circular Graph",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "co-circular",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c81",
     "label": "Circos Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "circos",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c82",
     "label": "Parallel Sets",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "parallel-sets",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c83",
     "label": "Ternary Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "ternary",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c84",
     "label": "Tree (горизонтальное дерево)",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "tree-horizontal",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c85",
     "label": "Adjacency Matrix",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "co-observation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1036,30 +1292,51 @@
     "id": "c87",
     "label": "Streamgraph",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c88",
     "label": "UpSet-style Plot",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "upset",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c89",
     "label": "Hive Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "hive",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1182,10 +1459,17 @@
     "id": "c98",
     "label": "Pyramid Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pyramid-frequency",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1219,10 +1503,17 @@
     "id": "c101",
     "label": "Contour Plot — heatmap approximation",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "heat-contour",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1265,10 +1556,17 @@
     "id": "c105",
     "label": "Tornado Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "tornado",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1325,10 +1623,17 @@
     "id": "c110",
     "label": "Mosaic Plot approximation",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "mosaic",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1349,10 +1654,17 @@
     "id": "c112",
     "label": "Horizon Chart approximation",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "horizon",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1402,10 +1714,17 @@
     "id": "c117",
     "label": "Bullet Graph",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "bullet-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

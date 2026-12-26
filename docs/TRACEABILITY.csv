@@ -153,3 +153,5 @@ ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture versioned executive KPI presenta
 M19-FR-001,docs/modules/M19.md,PASS,Fixture full filtered visible-column source CSV metadata and formula defense; real download/ACL/SQL NOT RUN
 ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture visual toggles and logical grid coordinate model; real fullscreen drag browser NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,Four additional aligned POLL stacked chart model and Canvas tests; real browser NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,97 fixture renderer positions with compatible catalog preview scope; actual browser rendering NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Utility logical grid and local central table configuration validation; all-form browser acceptance NOT RUN

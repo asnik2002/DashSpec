@@ -186,6 +186,15 @@ def main():
             assert page.locator(".source-table thead tr").first.locator("th").count()==8
             page.click("#resetFilters")
             page.click("[data-view=catalog]");assert page.locator("#catalogRows tr").count()==119
+            page.fill("#search","c14");page.locator("#catalogRows").get_by_role("button",name="Просмотр").click()
+            assert page.locator("#catalogPreview").is_visible()
+            assert page.locator("#catalogPreviewCanvas").is_visible()
+            assert "Sunburst" in page.locator("#catalogPreviewTitle").inner_text()
+            assert page.locator("#catalogPreviewText").inner_text()
+            assert page.locator("#catalog").is_visible()
+            page.fill("#catalogPreviewHeight","440");page.locator("#catalogPreviewHeight").press("Tab")
+            assert page.locator("#catalogPreviewCanvas").evaluate("(e)=>e.style.height")=="440px"
+            page.click("#catalogPreviewClose");assert not page.locator("#catalogPreview").is_visible()
             page.fill("#search","c26");assert page.locator("#catalogRows tr").count()==1
             assert "Не реализовано" in page.locator("#catalogRows").inner_text()
             page.select_option("#lang","en");assert "Not implemented" in page.locator("#catalogRows").inner_text()

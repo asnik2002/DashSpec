@@ -1,7 +1,9 @@
+import {chooseCatalogScope} from "./catalog-preview.mjs";
+import {extraTypes,prepareExtra,drawExtra} from "./extra-charts.mjs";
 import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
 import {renderAgentProposal} from "./agent-ui.mjs";
 import {createSourceFixture} from "./source-data.mjs";
-import {renderSourceData,renderUtilities,renderExecutive,resetSourceControls} from "./source-ui.mjs";
+import {renderSourceData,renderUtilities,renderExecutive,resetSourceControls,renderSourcePreferences,renderUtilityLayoutSettings} from "./source-ui.mjs";
 import {normalizeDateRange,installButtonTips,installTableFilters,openDimensionFilter,tableRecordMatches,resetColumnFilters} from "./ui-controls.mjs";
 import {voicePanel} from "./voice-ui.mjs";
 import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
@@ -9,7 +11,7 @@ import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHi
 import {createReportFixture} from "./report-model.mjs";
 import {renderReport,resetReportZoom,reportConfigPanel} from "./report-ui.mjs";
 import {advancedTypes,prepareAdvanced,drawAdvanced,layoutBeeswarm} from "./advanced-charts.mjs";
-import {channels,defaultSettings,parseFixtures,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv,histogram,ecdf,boxSummary,exportConfig,importConfig,assertCompatibleChartRows,decodeBookmarks,encodeBookmarks,saveBookmark,restoreBookmark,narrowFilters,drillObservation} from "./model.mjs";
+import {channels,defaultSettings,parseFixtures,indexFixtureData,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv,histogram,ecdf,boxSummary,exportConfig,importConfig,assertCompatibleChartRows,decodeBookmarks,encodeBookmarks,saveBookmark,restoreBookmark,narrowFilters,drillObservation} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const ru={reportsLabel:"Отчёты",toolsLabel:"Инструменты",programs:"По программам",users:"По пользователям",computers:"По компьютерам",analytics:"Аналитика",editor:"Конструктор диаграмм",reportSubtitle:"Демонстрационная аналитика — 60 дней, синтетические пятиминутные записи агента",editorSubtitle:"Контрольный набор: 72 наблюдения для проверки отдельных типов",shown:"Показано",residual:"Остаток",retrospectiveFit:"Линейная аппроксимация наблюдений (не прогноз)",zoomFrom:"Масштаб: с",zoomTo:"по",zoomApply:"Приблизить период",drillBack:"Назад по фильтрам",drill:"Детализация дня",chartHeight:"Высота графика, px",annotation:"Комментарий (не данные)",mean:"Среднее известных",bookmarks:"Закладки (демо)",bookmarkName:"Имя закладки",saveBookmark:"Добавить",loadBookmark:"Открыть",deleteBookmark:"Удалить",densityBandwidth:"Ширина ядра (пусто: авто)",cusumTarget:"Цель CUSUM (обяз.)",normalQuantile:"Квантили N(0,1)",modeledDensity:"Модельная плотность",bandwidth:"Ширина ядра",retrospectiveIMR:"Ретроспективная I-карта (оценка MR; без тревог)",cumulativeDeviation:"Накопленное отклонение",frequencyArea:"Частота: площадь",frequencyRadius:"Частота: радиус",frequencyArc:"Частота: длина дуги",stemKey:"стебель × 10 + лист",absentDays:"Дни без наблюдения",exportConfig:"Экспорт настроек",importConfig:"Импорт настроек",sampleFrequency:"Частота наблюдаемых значений (не сумма метрик)",endpoints:"Первое и последнее наблюдения",fraction:"Доля наблюдений",quartiles:"Квартили",whiskers:"Усы",outliers:"Выбросы",bins:"Интервалы гистограммы",frequency:"Частота",helpTitle:"Справка и учебные сценарии",overview:"Обзор",compare:"Сравнение источников",catalog:"Каталог визуализаций",offline:"Автономный режим",fixture:"Только синтетические данные",notConnected:"SQL Server и источники не подключены",language:"Язык",theme:"Тема",from:"С даты",to:"По дату",product:"ПО",channel:"Канал",user:"Пользователь",device:"Устройство",reset:"Сброс",observations:"Наблюдения",known:"Известные значения",peak:"Максимум наблюдений",provisional:"Предварительные",chart:"Динамика наблюдений",settings:"Настройки",type:"Тип диаграммы",color:"Цвет",font:"Шрифт, px",legend:"Легенда",preview:"Предпросмотр",save:"Сохранить",rollback:"Откат",records:"Наблюдения",sort:"Сортировка",date:"Дата",value:"Значение",pageSize:"Строк",unit:"Единица",status:"Статус",details:"Детали",reference:"Другой канал",comparisonNote:"Источники не суммируются. Разность только для совместимых метрик, единиц, периода и области.",search:"Поиск",requires:"Поля",acceptance:"Приёмка",footer:"NON-RELEASE · Локальный кандидат · G0–G5 BLOCKED",all:"Все",unknown:"Неизвестно",closed:"Закрытые",incomplete:"Неполные",corrected:"Уточнённые",awaiting_close:"Ожидает закрытия",available:"Рендерер fixture",unsupported:"Не реализовано",empty:"Нет наблюдений",incompatible:"Несопоставимо",compatible:"Сопоставимо",chooseProduct:"Для ряда выберите один продукт; матрица поддерживает несколько продуктов.",title:"Обзор использования ПО",subtitle:"Запись опроса демонстрационных наблюдений",snapshot:"Предварительный день примера",saved:"Версия",draft:"Предпросмотр",error:"Настройки не применены",dayStatus:"Статус дня",observed:"наблюдений",legendLabel:"Наблюдаемые значения",export:"CSV (демо)",left:"Основной канал",right:"Другой канал"};
 const en={reportsLabel:"Reports",toolsLabel:"Tools",programs:"By software",users:"By user",computers:"By computer",analytics:"Analytics",editor:"Chart designer",reportSubtitle:"Demonstration analytics — 60 days, synthetic five-minute agent records",editorSubtitle:"Reference dataset: 72 observations for individual chart tests",shown:"Shown",residual:"Residual",retrospectiveFit:"Retrospective linear fit (not a forecast)",zoomFrom:"Zoom from",zoomTo:"to",zoomApply:"Apply date zoom",drillBack:"Back through filters",drill:"Drill to day",chartHeight:"Chart height, px",annotation:"Comment (not data)",mean:"Mean of known values",bookmarks:"Bookmarks (fixture)",bookmarkName:"Bookmark name",saveBookmark:"Add",loadBookmark:"Open",deleteBookmark:"Delete",densityBandwidth:"Kernel bandwidth (blank: auto)",cusumTarget:"CUSUM target (required)",normalQuantile:"N(0,1) quantiles",modeledDensity:"Modeled density",bandwidth:"Bandwidth",retrospectiveIMR:"Retrospective I chart (MR estimate; no alarms)",cumulativeDeviation:"Cumulative deviation",frequencyArea:"Frequency: area",frequencyRadius:"Frequency: radius",frequencyArc:"Frequency: arc length",stemKey:"stem × 10 + leaf",absentDays:"Days without observations",exportConfig:"Export settings",importConfig:"Import settings",sampleFrequency:"Sample value frequency (not metric sum)",endpoints:"First and last observations",fraction:"Sample fraction",quartiles:"Quartiles",whiskers:"Whiskers",outliers:"Outliers",bins:"Histogram bins",frequency:"Frequency",helpTitle:"Help and learning scenarios",overview:"Overview",compare:"Source comparison",catalog:"Visualization catalog",offline:"Offline mode",fixture:"Synthetic data only",notConnected:"SQL Server and sources not connected",language:"Language",theme:"Theme",from:"From",to:"To",product:"Software",channel:"Channel",user:"User",device:"Device",reset:"Reset",observations:"Observations",known:"Known values",peak:"Maximum observation",provisional:"Provisional",chart:"Observation trend",settings:"Settings",type:"Chart type",color:"Color",font:"Font, px",legend:"Legend",preview:"Preview",save:"Save",rollback:"Rollback",records:"Observations",sort:"Sort",date:"Date",value:"Value",pageSize:"Rows",unit:"Unit",status:"Status",details:"Details",reference:"Other channel",comparisonNote:"Sources are not added. Difference requires compatible metric, unit, period and scope.",search:"Search",requires:"Fields",acceptance:"Acceptance",footer:"NON-RELEASE · Local candidate · G0–G5 BLOCKED",all:"All",unknown:"Unknown",closed:"Closed",incomplete:"Incomplete",corrected:"Corrected",awaiting_close:"Awaiting closure",available:"Fixture renderer",unsupported:"Not implemented",empty:"No observations",incompatible:"Incompatible",compatible:"Comparable",chooseProduct:"Select one product for a series; matrix supports multiple products.",title:"Software usage overview",subtitle:"Demonstration observation snapshot",snapshot:"Provisional fixture day",saved:"Version",draft:"Preview",error:"Settings not applied",dayStatus:"Day status",observed:"observations",legendLabel:"Observed values",export:"CSV (fixture)",left:"Primary channel",right:"Other channel"};
@@ -20,6 +22,7 @@ Object.assign(en,{helpShort:"Help",voice:"Voice input",close:"Close",settingsSec
 Object.assign(ru,{sources:"Исходные данные",utilities:"По утилитам",analytics:"Аналитика ПО",utilityAnalytics:"Аналитика утилит",utilitySources:"Исходные данные утилит",agent:"Параметры агента"});
 Object.assign(en,{sources:"Source data",utilities:"By utility",analytics:"Software analytics",utilityAnalytics:"Utility analytics",utilitySources:"Utility source data",agent:"Agent parameters"});
 let sourceData;
+ru.bulletTarget="Цель доли положительных, % (демо)";en.bulletTarget="Positive share target, % (fixture)";
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
 let reportFilters=null,editorFilters=null;
@@ -119,12 +122,12 @@ function setLanguage(){
 function syncControls(){
   $("chartHeight").value=settings.chartHeight;$("annotation").value=settings.annotation;
   $("chartType").value=settings.chart;$("color").value=settings.color;$("font").value=settings.fontSize;$("bins").value=settings.bins;
-  $("densityBandwidth").value=settings.densityBandwidth??"";$("cusumTarget").value=settings.cusumTarget??"";
+  $("densityBandwidth").value=settings.densityBandwidth??"";$("cusumTarget").value=settings.cusumTarget??"";$("bulletTarget").value=settings.bulletTarget;
   $("xlabel").value=settings.xLabel;$("ylabel").value=settings.yLabel;$("legend").checked=settings.legend;
   $("theme").value=settings.theme;$("pageSize").value=String(settings.pageSize);
 }
 const optionalNumber=id=>$(id).value===""?null:Number($(id).value);
-function draft(){return validateSettings({chartHeight:Number($("chartHeight").value),annotation:$("annotation").value,densityBandwidth:optionalNumber("densityBandwidth"),cusumTarget:optionalNumber("cusumTarget"),chart:$("chartType").value,color:$("color").value,fontSize:Number($("font").value),bins:Number($("bins").value),xLabel:$("xlabel").value,yLabel:$("ylabel").value,legend:$("legend").checked,theme:$("theme").value,pageSize:Number($("pageSize").value)},catalog)}
+function draft(){return validateSettings({chartHeight:Number($("chartHeight").value),annotation:$("annotation").value,densityBandwidth:optionalNumber("densityBandwidth"),cusumTarget:optionalNumber("cusumTarget"),bulletTarget:optionalNumber("bulletTarget"),chart:$("chartType").value,color:$("color").value,fontSize:Number($("font").value),bins:Number($("bins").value),xLabel:$("xlabel").value,yLabel:$("ylabel").value,legend:$("legend").checked,theme:$("theme").value,pageSize:Number($("pageSize").value)},catalog)}
 const bookmarkKey="dashspec.fixture.bookmarks.v1";
 function refreshBookmarks(){
   replaceChildren("bookmarkList",bookmarks.map(b=>new Option(b.name,b.name)));
@@ -142,6 +145,7 @@ function validateView(candidate,f){
   const entry=catalog.find(x=>x.id===candidate.chart),rows=filterRows(data,f);
   assertCompatibleChartRows(rows,{matrix:["matrix","multi-series"].includes(entry.dataset_shape)});
   if(multiTypes.includes(entry.renderer))prepareMulti(entry.renderer,rows);
+  if(extraTypes.includes(entry.renderer))prepareExtra(entry.renderer,rows);
   if(rows.some(r=>r.value!==null)&&Object.hasOwn(advancedTypes,entry.renderer)){
     const model=prepareAdvanced(entry.renderer,rows,candidate);
     if(entry.renderer==="beeswarm")layoutBeeswarm(model.points,Math.max(280,$("chart").clientWidth)-80,candidate.chartHeight-77);
@@ -176,11 +180,13 @@ function persist(next){
   localStorage.setItem("dashspec.fixture.history.v1",JSON.stringify(next));
   history=next;settings=history.at(-1).settings;previewing=false;syncControls();render();
 }
-function chart(rows){
+function chart(rows){renderChart(rows,settings,filters(),{chart:$("chart"),matrix:$("matrix"),chartMeta:$("chartMeta"),chartText:$("chartText")},selectObservation)}
+function renderChart(rows,settings,scope,targets,onDrill=null){
+  const $=id=>targets[id];
   const entry=catalog.find(x=>x.id===settings.chart);
-  $("chartMeta").textContent=entry.label+" · "+channels[filters().channel].metric+" · "+tr("fixture");
+  $("chartMeta").textContent=entry.label+" · "+channels[scope.channel].metric+" · "+tr("fixture");
   $("chartText").textContent="";
-  const matrix=entry.dataset_shape==="matrix",multi=multiTypes.includes(entry.renderer);$("chart").hidden=matrix;$("matrix").hidden=!matrix;$("matrix").replaceChildren();$("chart").width=$("chart").width;assertCompatibleChartRows(rows,{matrix:matrix||multi});
+  const matrix=entry.dataset_shape==="matrix",extra=extraTypes.includes(entry.renderer),multi=multiTypes.includes(entry.renderer);$("chart").hidden=matrix;$("matrix").hidden=!matrix;$("matrix").replaceChildren();$("chart").width=$("chart").width;assertCompatibleChartRows(rows,{matrix:matrix||multi||extra});
   if(matrix){
     const days=[...new Set(rows.map(r=>r.period.from))].sort(),products=[...new Set(rows.map(r=>r.dimensions.product_id))].sort();
     const lookup=new Map(rows.map(r=>[r.dimensions.product_id+"|"+r.period.from,r]));
@@ -188,25 +194,26 @@ function chart(rows){
     const t=el("table"),head=el("tr");head.append(el("th",tr("product")));days.forEach(d=>head.append(el("th",d.slice(5,10))));
     const thead=el("thead");thead.append(head);t.append(thead);const body=el("tbody");
     products.forEach(p=>{const r=el("tr");cell(r,p);days.forEach(d=>{
-      const x=lookup.get(p+"|"+d);const c=el("td",fmt(x?.value),"matrix-cell");if(x?.value!==null&&x?.value!==undefined){c.style.backgroundColor=settings.color+Math.round(35+220*x.value/max).toString(16).padStart(2,"0");c.title=tr("dayStatus")+": "+tr(x.day_status)}if(x){const b=el("button",fmt(x.value));b.className="matrix-drill";b.setAttribute("aria-label",tr("drill")+" "+p+" "+d);b.onclick=()=>selectObservation(x);c.replaceChildren(b)}r.append(c)});body.append(r)});
-    t.append(body);replaceChildren("matrix",[t]);if(!rows.length)$("chartText").textContent=tr("empty");return;
+      const x=lookup.get(p+"|"+d);const c=el("td",fmt(x?.value),"matrix-cell");if(x?.value!==null&&x?.value!==undefined){c.style.backgroundColor=settings.color+Math.round(35+220*x.value/max).toString(16).padStart(2,"0");c.title=tr("dayStatus")+": "+tr(x.day_status)}if(x&&onDrill){const b=el("button",fmt(x.value));b.className="matrix-drill";b.setAttribute("aria-label",tr("drill")+" "+p+" "+d);b.onclick=()=>onDrill(x);c.replaceChildren(b)}r.append(c)});body.append(r)});
+    t.append(body);$("matrix").replaceChildren(t);if(!rows.length)$("chartText").textContent=tr("empty");return;
   }
   const canvas=$("chart"),width=Math.max(280,canvas.clientWidth),height=settings.chartHeight,ratio=window.devicePixelRatio||1;
   canvas.style.height=height+"px";canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);
   const css=getComputedStyle(document.documentElement),fg=css.getPropertyValue("--muted").trim(),line=css.getPropertyValue("--line").trim();
   ctx.font=settings.fontSize+"px system-ui";ctx.fillStyle=fg;ctx.strokeStyle=line;
+  if(extra){$("chartText").textContent=drawExtra(ctx,width,height,prepareExtra(entry.renderer,rows),settings,{fg,line,unit:channels[scope.channel].unit,tr});return}
   if(multi){
-    const model=prepareMulti(entry.renderer,rows),result=drawMulti(ctx,width,height,model,settings,{fg,line,unit:channels[filters().channel].unit,tr});
+    const model=prepareMulti(entry.renderer,rows),result=drawMulti(ctx,width,height,model,settings,{fg,line,unit:channels[scope.channel].unit,tr});
     $("chartText").textContent=result.text;
     if(result.legend.length){const legend=el("span",undefined,"report-toolbar");for(const item of result.legend){const swatch=el("span",undefined,"quality-dot");swatch.style.background=item.color;legend.append(swatch,el("span",item.name))}$("chartText").append(legend)}
     return;
   }
-  if(!rows.length||!filters().product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
+  if(!rows.length||!scope.product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
   const known=rows.filter(x=>x.value!==null);if(!known.length){$("chartText").textContent=tr("unknown");return}
   if(Object.hasOwn(advancedTypes,entry.renderer)){
     const model=prepareAdvanced(entry.renderer,rows,settings);
-    $("chartText").textContent=drawAdvanced(ctx,width,height,entry.renderer,model,settings,{fg,line,unit:channels[filters().channel].unit,tr});
+    $("chartText").textContent=drawAdvanced(ctx,width,height,entry.renderer,model,settings,{fg,line,unit:channels[scope.channel].unit,tr});
     return;
   }
   if(entry.renderer==="histogram"){
@@ -218,7 +225,7 @@ function chart(rows){
       ctx.fillStyle=fg;if(i%Math.max(1,Math.ceil(n/6))===0)ctx.fillText(Number(b.lower.toPrecision(4)),left+i*w,bottom+18);
     }
     ctx.fillStyle=fg;ctx.fillText(String(maxCount),4,top+4);ctx.fillText("0",4,bottom+4);
-    ctx.fillText(settings.xLabel||channels[filters().channel].unit,left,height-5);
+    ctx.fillText(settings.xLabel||channels[scope.channel].unit,left,height-5);
     ctx.fillText(settings.yLabel||tr("frequency"),left,16);
     if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("frequency"),right-90,16)}
     $("chartText").textContent=dist.bins.map(b=>Number(b.lower.toPrecision(4))+"–"+Number(b.upper.toPrecision(4))+": "+b.count).join(" · ")+" · "+tr("unknown")+": "+dist.missing+" · "+tr("provisional")+": "+rows.filter(r=>r.day_status==="provisional").length;
@@ -249,7 +256,7 @@ function chart(rows){
       $("chartText").textContent=["Q1: "+b.q1,"Q2: "+b.median,"Q3: "+b.q3,tr("whiskers")+": "+b.lower+"–"+b.upper,tr("outliers")+": "+b.outliers.length].join(" · ");
     }
     ctx.fillStyle=fg;tick(min);if(max!==min)tick(max);
-    ctx.fillText(settings.xLabel||channels[filters().channel].unit,left,height-5);
+    ctx.fillText(settings.xLabel||channels[scope.channel].unit,left,height-5);
     if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("value"),right-90,16)}
     $("chartText").textContent+=" · "+tr("unknown")+": "+dist.missing+" · "+tr("provisional")+": "+rows.filter(r=>r.day_status==="provisional").length;
     return;
@@ -269,7 +276,7 @@ function chart(rows){
       rows.forEach((r,i)=>{if(r.value===null)draw();else part.push([x(i),y(r.value)])});draw()}
     rows.forEach((r,i)=>{if(i%Math.max(1,Math.ceil(n/7))===0){ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(5,10),x(i)-16,bottom+18)}});
   }
-  ctx.fillStyle=fg;ctx.fillText(settings.xLabel||tr("date"),left,height-5);ctx.fillText(settings.yLabel||channels[filters().channel].unit,left,16);
+  ctx.fillStyle=fg;ctx.fillText(settings.xLabel||tr("date"),left,height-5);ctx.fillText(settings.yLabel||channels[scope.channel].unit,left,16);
   if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("value"),right-90,16)}
   $("chartText").textContent=rows.length+" "+tr("observed")+" · "+tr("dayStatus")+": "+[...new Set(rows.map(r=>r.day_status))].map(tr).join(" / ");
 }
@@ -284,19 +291,31 @@ function renderCompare(){
   const pairs=compare(data,f,f.channel,b).filter(x=>{const v=x.left??x.right;return tableRecordMatches("compare","comparison",[v.period.from.slice(0,10),v.dimensions.product_id,fmt(x.left?.value)+" "+(x.left?.unit??""),fmt(x.right?.value)+" "+(x.right?.unit??""),fmt(x.delta),tr(x.compatible?"compatible":"incompatible")+" · "+[x.left?.day_status,x.right?.day_status].map(s=>s?tr(s):"—").join(" / ")])});$("compareCount").textContent=tr("shown")+" "+Math.min(300,pairs.length)+" / "+pairs.length;
   replaceChildren("comparisonRows",pairs.slice(0,300).map(x=>{const r=el("tr"),v=x.left??x.right;cell(r,v.period.from.slice(0,10));cell(r,v.dimensions.product_id);cell(r,fmt(x.left?.value)+" "+(x.left?.unit??""));cell(r,fmt(x.right?.value)+" "+(x.right?.unit??""));cell(r,fmt(x.delta),"num");cell(r,tr(x.compatible?"compatible":"incompatible")+" · "+[x.left?.day_status,x.right?.day_status].map(s=>s?tr(s):"—").join(" / "),[x.left?.day_status,x.right?.day_status].includes("provisional")?"prelim":"");return r}));
 }
+let catalogPreview=null;
+function drawCatalogPreview(){
+ if(!catalogPreview)return;
+ const {entry,candidate,scope}=catalogPreview;
+ const targets={chart:$("catalogPreviewCanvas"),matrix:$("catalogPreviewMatrix"),chartMeta:$("catalogPreviewMeta"),chartText:$("catalogPreviewText")};
+ try{renderChart(scope.rows,candidate,scope.f,targets)}catch(e){targets.chartText.textContent=e.message}
+}
 function previewCatalog(entry){
- try{if(entry.status!=="fixture-renderer")throw Error("Renderer not implemented");showView("editor");fillFilters();
-  const multi=["matrix","multi-series"].includes(entry.dataset_shape),dates=[...new Set(editorData.metrics.map(r=>r.period.from.slice(0,10)))].sort(),products=[...new Set(editorData.metrics.map(r=>r.dimensions.product_id))].sort();
-  const candidate=validateSettings({...settings,chart:entry.id,cusumTarget:entry.id==="c119"?(settings.cusumTarget??5):settings.cusumTarget},catalog);let found=null;
-  for(const product of multi?[""]:products){for(const from of dates){const f={channel:"POLL",product,user:"",device:"",from,to:dates.at(-1)};if(!filterRows(editorData,f).some(r=>r.value!==null))continue;try{validateView(candidate,f);found=f;break}catch{}}if(found)break}
-  if(!found)throw Error(lang==="en"?"No compatible fixture scope":"Нет совместимого демонстрационного набора");
-  applyFilters(found);settings=candidate;previewing=true;syncControls();render();$("chart").closest(".chart-panel").scrollIntoView({block:"start"});
+ try{if(entry.status!=="fixture-renderer")throw Error("Renderer not implemented");
+  const candidate=validateSettings({...defaultSettings,theme:settings.theme,chart:entry.id,cusumTarget:entry.id==="c119"?5:null},catalog);
+  const scope=chooseCatalogScope(editorData,entry,candidate);catalogPreview={entry,candidate,scope};
+  $("catalogPreview").hidden=false;$("catalogPreviewTitle").textContent=entry.id+" · "+entry.label;
+  $("catalogPreviewColor").value=candidate.color;$("catalogPreviewHeight").value=candidate.chartHeight;$("catalogPreviewLegend").checked=candidate.legend;$("catalogPreviewTarget").value=candidate.bulletTarget;$("catalogPreviewTargetLabel").hidden=entry.renderer!=="bullet-share";
+  drawCatalogPreview();$("catalogPreview").scrollIntoView({block:"start"});
  }catch(e){error(e)}
 }
+function updateCatalogPreview(){
+ if(!catalogPreview)return;
+ try{catalogPreview.candidate=validateSettings({...catalogPreview.candidate,color:$("catalogPreviewColor").value,chartHeight:Number($("catalogPreviewHeight").value),legend:$("catalogPreviewLegend").checked,bulletTarget:optionalNumber("catalogPreviewTarget")},catalog);drawCatalogPreview()}catch(e){error(e)}
+}
+function openPreviewInDesigner(){if(!catalogPreview)return;const {scope,candidate}=catalogPreview;showView("editor");applyFilters(scope.f);settings=candidate;previewing=true;syncControls();render()}
 function renderCatalog(){
   const q=$("search").value.toLowerCase();
   $("catalogCount").textContent=catalog.length+" · "+catalog.filter(x=>x.status==="fixture-renderer").length+" "+tr("available");
-  replaceChildren("catalogRows",catalog.filter(x=>(x.id+" "+x.label).toLowerCase().includes(q)&&tableRecordMatches("catalog","catalog",[x.id,x.label,tr(x.status==="fixture-renderer"?"available":"unsupported"),x.required_fields.join(", ")||"—",x.acceptance])).map(x=>{const r=el("tr");cell(r,x.id);cell(r,x.label);cell(r,tr(x.status==="fixture-renderer"?"available":"unsupported"));cell(r,x.required_fields.join(", ")||"—");cell(r,x.acceptance);const td=el("td");if(x.status==="fixture-renderer"){const b=el("button",lang==="en"?"Preview":"Просмотр");b.type="button";b.title=lang==="en"?"Render actual implemented fixture chart":"Открыть реализованный график на демонстрационных данных";b.onclick=()=>previewCatalog(x);td.append(b)}else{const a=el("a",lang==="en"?"Reference (not implemented)":"Референс (не реализовано)");a.href="https://github.com/asnik2002/AnalyticsDashboard_BI/blob/candidate/original-source-intake/AnalyticsDashboard_BI.html";a.target="_blank";a.rel="noopener noreferrer";td.append(a)}r.append(td);return r}));
+  replaceChildren("catalogRows",catalog.filter(x=>(x.id+" "+x.label).toLowerCase().includes(q)&&tableRecordMatches("catalog","catalog",[x.id,x.label,tr(x.status==="fixture-renderer"?"available":"unsupported"),x.required_fields.join(", ")||"—",x.acceptance])).map(x=>{const r=el("tr");cell(r,x.id);cell(r,x.label);cell(r,tr(x.status==="fixture-renderer"?"available":"unsupported"));cell(r,x.required_fields.join(", ")||"—");cell(r,x.acceptance);const td=el("td");if(x.status==="fixture-renderer"){const b=el("button",lang==="en"?"Preview":"Просмотр");b.type="button";b.title=lang==="en"?"Render actual implemented fixture chart":"Просмотреть график в каталоге на демонстрационных данных";b.onclick=()=>previewCatalog(x);td.append(b)}else{const a=el("a",lang==="en"?"Reference (not implemented)":"Референс (не реализовано)");a.href="https://github.com/asnik2002/AnalyticsDashboard_BI/blob/candidate/original-source-intake/AnalyticsDashboard_BI.html";a.target="_blank";a.rel="noopener noreferrer";td.append(a)}r.append(td);return r}));
 }
 let settingsTarget="general",configHome=null,configWasHidden=false,stopVoice=null;
 function restoreEditorConfig(){
@@ -329,7 +348,7 @@ function renderSettings(){
   }else if(settingsTarget==="filtersTitle"){
     for(const id of ["from","to","product","channel","user","device"])wrap.append(mirrorControl(id,tr(id)));
     host.append(wrap);const reset=el("button",tr("reset"));reset.onclick=()=>$("resetFilters").click();host.append(reset)
-  }else if(settingsTarget==="agent"){if(view!=="agent"){showView("agent");return}renderAgentProposal(host,sourceData,lang)}else if(["sources","utilities","utilityAnalytics","utilitySources"].includes(settingsTarget)){if(view!==settingsTarget){showView(settingsTarget);return}host.append(el("p",lang==="ru"?"Сортировка, фильтры, число строк и выбор столбцов доступны непосредственно в таблице. Данные только для чтения.":"Sort, filters, page size and column choices are available directly in the table. Read-only data."));}
+  }else if(settingsTarget==="agent"){if(view!=="agent"){showView("agent");return}renderAgentProposal(host,sourceData,lang)}else if(["sources","utilities","utilityAnalytics","utilitySources"].includes(settingsTarget)){if(view!==settingsTarget){showView(settingsTarget);return}if(settingsTarget!=="utilityAnalytics")renderSourcePreferences(host,settingsTarget,lang,()=>render(false));if(settingsTarget!=="sources")renderUtilityLayoutSettings(host,settingsTarget,lang,()=>render(false));}
   else if(settingsTarget==="compare"){if(view!=="compare"){showView("compare");return}wrap.append(mirrorControl("other",tr("reference")));host.append(wrap,el("p",tr("comparisonNote")))}
   else if(settingsTarget==="catalog"){if(view!=="catalog"){showView("catalog");return}wrap.append(mirrorControl("search",tr("search")));host.append(wrap)}
 }
@@ -363,7 +382,7 @@ function setupDialogs(){
   $("settingsDialog").addEventListener("close",restoreEditorConfig);
   window.addEventListener("pagehide",()=>stopVoice?.());
 }
-function render(){
+function render(refreshSettings=true){
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
@@ -371,7 +390,7 @@ function render(){
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="sources")renderSourceData($("sources"),sourceData,reportData,filters(),lang);else if(["utilities","utilityAnalytics","utilitySources"].includes(view))renderUtilities($(view),sourceData,reportData,filters(),lang,view==="utilityAnalytics"?"analytics":view==="utilitySources"?"raw":"report");else if(view==="agent")renderAgentProposal($("agent"),sourceData,lang);else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
-  renderSettings();
+  if(refreshSettings!==false)renderSettings();
   installTableFilters(document,lang,view,["editor","compare","catalog"].includes(view)?()=>{page=0;render()}:null);installButtonTips(document,lang);
 }
 function showView(v){
@@ -389,7 +408,7 @@ function showView(v){
 }
 async function boot(){
   const responses=await Promise.all([fetch("catalog.json"),fetch("fixture.json")]);if(responses.some(r=>!r.ok))throw Error("Fixture assets unavailable");
-  catalog=await responses[0].json();editorData=parseFixtures(await responses[1].json());reportData=createReportFixture();sourceData=createSourceFixture();data=reportData;
+  catalog=await responses[0].json();editorData=indexFixtureData(await responses[1].json());reportData=indexFixtureData(createReportFixture());sourceData=createSourceFixture();data=reportData;
   if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
@@ -416,7 +435,7 @@ async function boot(){
     const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){error(e)}};
-  $("search").oninput=renderCatalog;$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
+  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget"])$(id).onchange=updateCatalogPreview;$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
   $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
   $("preview").onclick=()=>{try{settings=validateView(draft(),filters());previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,validateView(draft(),filters()),history.at(-1).version,catalog))}catch(e){error(e)}};
@@ -433,6 +452,6 @@ async function boot(){
     const next=importConfig(await file.text(),catalog);settings=validateView(next.settings,filters());previewing=true;syncControls();render();
   }catch(e){error(e)}finally{$("configFile").value=""}};
   $("resetConfig").onclick=()=>{settings={...defaultSettings};previewing=true;syncControls();render()};
-  let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!chartFullscreenActive()&&(reportViews.has(view)||view==="editor"))render()},120)});
+  let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!chartFullscreenActive()){if(reportViews.has(view)||view==="editor")render();else if(view==="catalog")drawCatalogPreview()}},120)});
 }
 boot().catch(error);

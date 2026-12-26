@@ -5,7 +5,7 @@ export const channels = Object.freeze({
   "SESS-COUNT": {source:"SRC-SESS",metric:"active_session_observed",unit:"session"},
   "SESS-FLEX": {source:"SRC-SESS",metric:"license_used",unit:"license"}
 });
-export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8,densityBandwidth:null,cusumTarget:null,chartHeight:300,annotation:""});
+export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8,densityBandwidth:null,cusumTarget:null,bulletTarget:80,chartHeight:300,annotation:""});
 const keys=Object.keys(defaultSettings);
 export function validateSettings(input,catalog){
   if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k))) throw Error("Unknown setting");
@@ -14,6 +14,7 @@ export function validateSettings(input,catalog){
   if(!/^#[0-9a-f]{6}$/i.test(s.color)||!Number.isInteger(s.fontSize)||s.fontSize<10||s.fontSize>24||
     !(s.densityBandwidth===null||(Number.isFinite(s.densityBandwidth)&&s.densityBandwidth>=1e-9&&s.densityBandwidth<=1e12))||
     !(s.cusumTarget===null||(Number.isFinite(s.cusumTarget)&&s.cusumTarget>=0&&s.cusumTarget<=1e12))||
+    !Number.isFinite(s.bulletTarget)||s.bulletTarget<0||s.bulletTarget>100||
     !Number.isInteger(s.chartHeight)||s.chartHeight<240||s.chartHeight>720||s.chartHeight%20!==0||
     typeof s.annotation!=="string"||s.annotation.length>240||/[\u0000-\u001f\u007f]/.test(s.annotation)||
     !Number.isInteger(s.bins)||s.bins<2||s.bins>32||typeof s.legend!=="boolean"||!["dark","light","high-contrast"].includes(s.theme)||![5,10,20,50].includes(s.pageSize)||
@@ -67,11 +68,24 @@ export function parseFixtures(data){
   }
   return data;
 }
+const fixtureIndexes=new WeakMap();
+const compareObservation=(a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id);
+// Explicit opt-in: validated, recursively frozen fixture snapshot; no stale cache for mutable callers.
+export function indexFixtureData(data){
+ if(fixtureIndexes.has(data))return data;
+ parseFixtures(data);
+ const freeze=x=>{if(x&&typeof x==="object"){for(const value of Object.values(x))freeze(value);Object.freeze(x)}};
+ freeze(data);const byChannel=new Map(Object.keys(channels).map(c=>[c,[]]));
+ for(const r of data.metrics)byChannel.get(r.source.channel_id).push(r);
+ for(const values of byChannel.values())values.sort(compareObservation);
+ fixtureIndexes.set(data,byChannel);return data;
+}
 export function filterRows(data,{channel,product,user,device,from,to}){
   if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>typeof v!=="string"||v.length>200)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
-  return data.metrics.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
-    (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to)
-    .sort((a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id));
+  const indexed=fixtureIndexes.get(data)?.get(channel),rows=indexed??data.metrics;
+  const result=rows.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
+    (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
+  return indexed?result:result.sort(compareObservation);
 }
 export function summary(rows){
   const known=rows.filter(r=>r.value!==null);

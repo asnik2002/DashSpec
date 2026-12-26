@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,51);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,97);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -850,3 +850,50 @@ test("four stacked charts use aligned POLL data, unknown omitted and 100% denomi
  const zero=rows.map(r=>({...r,value:r.value===null?null:0}));assert.ok(prepareMulti("stacked-percent-bar",zero).stacks.every(x=>x===null));
  assert.throws(()=>prepareMulti("stacked-bar",filterRows(data,{...f,channel:"GUARD",product:""})));
 });
+
+import {extraTypes,prepareExtra,drawExtra} from "../web/extra-charts.mjs";
+import {defaultSectionLayout,validateSectionLayout,moveSection,sectionPosition} from "../web/section-layout.mjs";
+const newExtra=catalog.filter(c=>extraTypes.includes(c.renderer));
+for(const c of newExtra)test(c.id+" additional native chart fixture model and Canvas calls",()=>{
+ const m=prepareExtra(c.renderer,multiRows);
+ assert.equal(c.status,"fixture-renderer");assert.ok(m.known>0);
+ assert.equal(m.intersections.reduce((a,x)=>a+x.count,0),m.complete.length);
+ assert.ok(m.hist.every(h=>h.values.reduce((a,x)=>a+x.count,0)===h.known));
+ const {ctx,calls}=fakeCanvas();const note=drawExtra(ctx,660,340,m,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:x=>x});
+ assert.ok(note.includes("known"));assert.ok(calls.length>0);
+});
+test("additional chart evidence retains unknown gaps, two product scope and strict validation",()=>{
+ const m=prepareExtra("venn-two",multiRows);assert.equal(m.names.length,2);assert.equal(m.pairLimited,true);
+ assert.ok(m.complete.every(p=>p.values.every(v=>v!==null)));
+ assert.throws(()=>prepareExtra("radar",multiRows.filter(r=>r.dimensions.product_id===multiRows[0].dimensions.product_id)));
+ assert.throws(()=>prepareExtra("streamgraph",filterRows(data,{...f,channel:"GUARD",product:""})));
+ assert.throws(()=>prepareExtra("upset",[multiRows[0],multiRows[0]]));
+});
+test("utility form layout validates exact widget identity and derives grid coordinates",()=>{
+ const p=defaultSectionLayout("utilityAnalytics"),m=moveSection("utilityAnalytics",p,"heat",-1);
+ assert.notDeepEqual(m.order,p.order);assert.equal(sectionPosition("utilityAnalytics",p).kpis.span,2);
+ m.items.hour.visible=false;assert.equal(sectionPosition("utilityAnalytics",m).hour,undefined);
+ assert.throws(()=>validateSectionLayout("utilityAnalytics",{...m,order:m.order.slice(1)}));
+ m.items.kpis.height=17;assert.throws(()=>validateSectionLayout("utilityAnalytics",m));
+});
+
+import {chooseCatalogScope} from "../web/catalog-preview.mjs";
+test("all implemented catalog entries have a real compatible fixture preview, no state mutation",()=>{
+ const before=JSON.stringify(data);
+ for(const c of catalog.filter(c=>c.status==="fixture-renderer")){
+  const settings=validateSettings({chart:c.id,cusumTarget:c.id==="c119"?5:null},catalog);
+  const preview=chooseCatalogScope(data,c,settings);
+  assert.ok(preview.rows.some(r=>r.value!==null),c.id);assert.equal(preview.f.channel,"POLL");
+ }
+ assert.equal(JSON.stringify(data),before);
+ assert.throws(()=>chooseCatalogScope(data,catalog[25],defaultSettings));
+});
+
+import {indexFixtureData} from "../web/model.mjs";
+test("indexed immutable fixture filtering equals traditional filtering in all channels and scopes",()=>{
+ const copy=structuredClone(data);indexFixtureData(copy);assert.ok(Object.isFrozen(copy.metrics[0].period));assert.throws(()=>{copy.metrics[0].value=99});
+ for(const channel of ["POLL","GUARD","SESS-COUNT","SESS-FLEX"])for(const product of ["",f.product])assert.deepEqual(filterRows(copy,{...f,channel,product}),filterRows(data,{...f,channel,product}));
+ const mutable=structuredClone(data);const first=filterRows(mutable,f);first[0].value=123;assert.equal(filterRows(mutable,f)[0].value,123);
+});
+
+test("bullet target is explicit and portable; reject out of range target",()=>{const c=validateSettings({chart:"c23",bulletTarget:75},catalog);assert.equal(c.bulletTarget,75);for(const v of [-1,101,null,"80"])assert.throws(()=>validateSettings({chart:"c23",bulletTarget:v},catalog))});
