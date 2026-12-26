@@ -222,3 +222,27 @@ export function dailyConcurrentPresence(data,filters,product,date){
  const start=Date.parse(date),points=Array.from({length:288},(_,i)=>{const t=start+i*POLL_STEP;return {time:iso(t+POLL_STEP),value:slots.get(t)??null}});
  const peak=slots.size?[...slots.values()].reduce((a,b)=>Math.max(a,b),0):null;return {points,peak,observed:slots.size};
 }
+
+ // Unique observed users across products and devices at each five-minute poll.
+export function concurrentUsersByDay(data,filters){
+ const days=new Map();
+ for(const r of filterRows(data,filters)){
+  if(r.source.channel_id!=="POLL"||r.definition_version!=="fixture-poll-presence-v2")throw Error("Unsupported user presence evidence");
+  if(r.value===null)continue;
+  const date=r.period.from.slice(0,10),slot=Date.parse(r.period.from);
+  let slots=days.get(date);if(!slots){slots=new Map();days.set(date,slots)}
+  let users=slots.get(slot);if(!users){users=new Set();slots.set(slot,users)}
+  if(r.value>0)users.add(r.dimensions.user_id);
+ }
+ const result=[];
+ for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){
+  const date=day(t),slots=days.get(date)??new Map();
+  const peak=slots.size?[...slots.values()].reduce((a,b)=>Math.max(a,b.size),0):null;
+  result.push({date,peak,observed:slots.size,slots});
+ }
+ return result;
+}
+export function concurrentUserDayPoints(entry){
+ const start=Date.parse(entry.date);
+ return Array.from({length:288},(_,i)=>{const t=start+i*POLL_STEP,users=entry.slots.get(t);return {time:iso(t+POLL_STEP),count:users?users.size:null,users:users?[...users].sort():[]}});
+}
