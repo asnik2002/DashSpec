@@ -155,7 +155,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .gantt-track{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) 4.1667%)}
 
 .concurrent-users{margin-bottom:12px;min-width:0}
-.concurrent-users-detail{display:grid;grid-template-columns:minmax(0,3fr) minmax(160px,1fr);gap:12px;margin-top:12px}
+.concurrent-users-detail{display:grid;grid-template-columns:minmax(0,3.21fr) minmax(150px,.95fr);gap:12px;margin-top:12px}
 .concurrent-users-detail>*{min-width:0}
 .concurrent-user-plot{height:180px;display:grid;grid-template-columns:repeat(288,minmax(3px,1fr));align-items:stretch;overflow-x:auto;gap:0}
 .concurrent-user-bar{position:relative;padding:0!important;min-width:0;border:0!important;border-radius:0!important;background:transparent!important}
@@ -164,7 +164,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .concurrent-user-bar[aria-pressed=true]:after,.concurrent-user-bar:hover:after{background:#eab35b}
 .concurrent-user-axis{display:flex;justify-content:space-between;font-size:10px;min-width:864px}
 .concurrent-users-detail>div:first-child{overflow-x:auto}
-.concurrent-user-list{max-height:290px;overflow:auto}
+.concurrent-user-list{max-height:290px;overflow:auto;min-width:0;width:100%}.concurrent-user-list table{width:100%;table-layout:fixed}.concurrent-user-list th,.concurrent-user-list td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-history-detail{margin-top:12px;overflow:auto}.user-history-link{padding:2px 4px;text-align:left;width:100%;border:0;background:transparent;color:var(--text)}.long-user-sessions{margin-top:16px;overflow:auto}.long-user-sessions table{width:100%;border-collapse:collapse}.long-user-sessions th,.long-user-sessions td{padding:5px 7px;border-bottom:1px solid var(--line)}.concurrent-users .concurrent-user-list{max-width:95%;justify-self:end}
 @media(max-width:750px){.concurrent-users-detail{grid-template-columns:minmax(0,1fr)}}
 
 /* Timeline chart-type control sits immediately left of the fullscreen action. */
@@ -181,7 +181,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 
 .concurrent-users .heat-scroll table{width:max-content;border-spacing:0;table-layout:auto}.concurrent-users .heat-scroll th,.concurrent-users .heat-scroll td{padding:1px 2px!important;min-width:0!important;white-space:nowrap}.concurrent-users .heat-scroll .heat-cell{padding:2px 3px!important;min-width:0!important;width:100%;margin:0!important}.timeline-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.timeline-toolbar h3{margin:0}.brand-name{background:transparent!important;border:0!important;text-align:left;padding:0!important;font-weight:700}.brand-name small{display:block}.concurrent-chart-type{float:none;display:inline-flex;align-items:center;justify-content:center}
 
-.concurrent-users{position:relative;padding-top:4px!important}.concurrent-users>h3{margin-top:0!important;margin-bottom:4px!important}.beside-fullscreen{position:absolute!important;right:48px;top:8px;margin:0!important}.timeline-user-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.timeline-user-info h3{margin:0}.copy-user-list{float:right;padding:1px 5px}.concurrent-user-axis{overflow:hidden}.concurrent-user-axis span{font-size:9px}
+.concurrent-users{position:relative;padding-top:4px!important}.concurrent-users>h3{margin-top:0!important;margin-bottom:4px!important}.beside-fullscreen{position:absolute!important;right:46px;top:8px;margin:0!important;height:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}.concurrent-users .chart-fullscreen{position:absolute;right:8px;top:8px;margin:0!important;height:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}.timeline-user-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.timeline-user-info h3{margin:0}.copy-user-list{float:right;padding:1px 5px}.concurrent-user-axis{overflow:hidden}.concurrent-user-axis span{font-size:9px}
 
 .timeline-peak-label{position:absolute;bottom:var(--bar-height);left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--text);pointer-events:none;z-index:3}.concurrent-user-bar{position:relative}.concurrent-users>h2{margin-top:0!important;margin-bottom:4px!important}
 
