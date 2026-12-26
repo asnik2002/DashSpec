@@ -9,6 +9,7 @@ test("agent fixture spans 365 calendar days through its as-of date",()=>{
  assert.equal([...days].length,365);
  assert.equal([...days].sort()[0],"2025-12-27");
  assert.equal([...days].sort().at(-1),"2026-12-26");
+ assert.ok(rows.filter(r=>day(r.sample_time)==="2026-12-26").every(r=>new Date(r.sample_time).getUTCHours()<11));
 });
 test("source fixture has 365-day utility and synthetic license history",()=>{
  const source=createSourceFixture(),utilityDays=new Set(source.utilities.map(r=>day(r.time)));
