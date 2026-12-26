@@ -490,7 +490,7 @@ function renderConcurrentTimeline(left,plot,points,show,en){
  for(const type of ["bar","line","area"]){const o=el("option",typeNames[type]);o.value=type;defaultType.append(o)}
  for(const [label,control] of [[L("Начало UTC","Start UTC"),start],[L("Конец UTC","End UTC"),end],[L("Интервал","Interval"),step],[L("Тип диаграммы по умолчанию","Default chart type"),defaultType]]){const l=el("label",label);l.append(control);form.append(l)}
  start.value=String(prefs.start);end.value=String(prefs.end);step.value=String(prefs.step);defaultType.value=prefs.defaultType;form.hidden=true;const save=el("button",L("Применить","Apply"));form.append(save);
- const toggle=()=>{form.hidden=!form.hidden};title.onclick=toggle;settings.onclick=toggle;left.insertBefore(title,plot);left.insertBefore(settings,plot);const host=left.closest(".panel"),fullscreen=host?.querySelector(".chart-fullscreen");if(fullscreen)host.insertBefore(switchType,fullscreen);else left.insertBefore(switchType,plot);left.insertBefore(form,plot);left.append(axis);
+ const toggle=()=>{form.hidden=!form.hidden};title.onclick=toggle;settings.onclick=toggle;left.insertBefore(title,plot);left.insertBefore(settings,plot);const host=left.closest(".panel"),fullscreen=host?.querySelector(".chart-fullscreen");if(fullscreen)fullscreen.parentNode.insertBefore(switchType,fullscreen);else left.insertBefore(switchType,plot);left.insertBefore(form,plot);left.append(axis);
  const value=p=>p.count===undefined?p.value:p.count;let selectedType=prefs.defaultType,validTypes=["bar"];
  function draw(){
  title.textContent=L("Динамика, ","Trend, ")+(prefs.step===5?L("5 мин","5 min"):L("1 час","1 hour"));plot.replaceChildren();axis.replaceChildren();const bins=[];
