@@ -106,3 +106,12 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .report-element-card label{display:flex;justify-content:space-between;align-items:center;gap:8px}.report-element-card input:not([type=checkbox]){max-width:58%;min-width:0}
 .gantt-interval{font-size:9px;text-align:center;color:#10252d;line-height:18px;overflow:hidden;white-space:nowrap}
 @media(max-width:1250px){.report-kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+
+/* Table display profiles: explicit widths, sticky pinned columns, and restrained conditional highlights. */
+.report-panel table[data-filter-scope="groups"],.report-panel table[data-filter-scope="sessions"]{table-layout:fixed;border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+.report-panel table[data-filter-scope="groups"] th,.report-panel table[data-filter-scope="groups"] td,.report-panel table[data-filter-scope="sessions"] th,.report-panel table[data-filter-scope="sessions"] td{box-sizing:border-box;vertical-align:middle}
+.report-panel .report-column-pinned{position:sticky;left:0;z-index:2;background:var(--panel,#fff)}
+.report-panel thead .report-column-pinned{z-index:3}
+.report-panel td[data-highlight="positive"]{box-shadow:inset 0 0 0 999px rgba(48,160,95,.12)}
+.report-panel td[data-highlight="negative"]{box-shadow:inset 0 0 0 999px rgba(205,91,71,.13)}
+.report-panel td[data-highlight="missing"]{box-shadow:inset 0 0 0 999px rgba(216,166,55,.12)}
