@@ -394,7 +394,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     function draw(reset=false){
       if(reset){page=0;filtered=null}
       if(filtered===null)filtered=hasTableRecordFilter(view,scope)?source.filter(r=>tableRecordMatches(view,scope,values(r))):source;
-      const expanded=parent.classList.contains("chart-expanded"),effectiveSize=expanded?Math.max(size,200):size;
+      const expanded=parent.classList.contains("chart-expanded");
+      const availableHeight=expanded?Math.max(0,window.innerHeight-Math.max(0,parent.getBoundingClientRect().top)-112):0;
+      const visibleRows=expanded?Math.max(200,Math.min(1000,Math.floor(availableHeight/32))):size;
+      const effectiveSize=expanded?Math.max(size,visibleRows):size;
       const pages=Math.max(1,Math.ceil(filtered.length/effectiveSize));page=Math.min(page,pages-1);
       pageData={rows:filtered.slice(page*effectiveSize,(page+1)*effectiveSize),total:filtered.length,index:page,pages,sourceTotal:source.length};
       virtual=Boolean(viewport&&pageData.rows.length>80);
