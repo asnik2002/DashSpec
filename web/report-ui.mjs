@@ -205,8 +205,16 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const actions=el("div",undefined,"report-toolbar");const save=el("button",en?"Save report draft":"Сохранить черновик отчётов"),discard=el("button",en?"Discard report preview":"Отменить предпросмотр отчётов");
     save.onclick=session.publish;discard.onclick=session.discard;actions.append(save,discard);container.append(actions)}
   if(onConfig&&!onChartFilter)container.append(reportConfigPanel(view,lang,config,onConfig,session));
-  if(view==="users"&&m.poll){
-    const L=(ru,enText)=>en?enText:ru,entries=concurrentUsersByDay(data,f),p=el("section",undefined,"panel concurrent-users"),heading=el("h3",L("Максимум одновременно работающих пользователей по дням","Peak concurrent users by day"));p.append(heading);addFullscreenButton(p,lang,heading);
+  const grid=el("div",undefined,"report-grid");container.append(grid);
+  const panels=new Map(),resizeControls=new Map();let dashboardDrag=null,ctrlGesture=null,ctrlTarget=null;
+  for(const id of config.order){
+    const w=config.widgets[id],p=el("article",undefined,"panel report-panel report-"+id+(w.wide?" report-wide":""));
+    p.setAttribute("data-widget",id);const pos=reportGridPositions(config,view)[id];if(pos){p.setAttribute("data-grid-row",String(pos.row));p.setAttribute("data-grid-column",String(pos.column));p.setAttribute("data-grid-span",String(pos.span))}
+    if(config.widgets[id].visible)grid.append(p);
+    panels.set(id,p);
+  }
+  function renderUserPeak(p){
+    const L=(ru,enText)=>en?enText:ru,entries=concurrentUsersByDay(data,f);p.classList.add("concurrent-users");
     const wrap=el("div",undefined,"heat-scroll"),tbl=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody"),tr=el("tr"),detail=el("div",undefined,"concurrent-users-detail");hr.append(el("th",L("Дата UTC","UTC date")));tr.append(el("th",L("Пользователи","Users")));
     function showDay(entry){
       detail.replaceChildren();const points=concurrentUserDayPoints(entry),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot");
@@ -218,21 +226,13 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     for(const entry of entries){const th=el("th",entry.date.slice(8,10)+"."+entry.date.slice(5,7));th.dataset.noColumnFilter="true";hr.append(th);const td=el("td"),value=entry.peak,b=el("button",fmt(value),"heat-cell");
       if(value===null){b.classList.add("heat-missing");b.title=entry.date+" · "+L("Нет наблюдений","No observations")}
       else{const ratio=Math.max(0,Math.min(1,value/maxPeak)),light=88-ratio*48;b.style.backgroundColor="hsl(184 54% "+light+"%)";b.style.color=ratio>.56?"#fff":"#15313a";b.title=entry.date+" · "+L("Одновременно пользователей: ","Concurrent users: ")+value+" · "+L("Относительно максимума периода","Relative to period maximum")}
-      b.setAttribute("aria-label",b.title);b.onclick=()=>showDay(entry);td.append(b);tr.append(td)}head.append(hr);tb.append(tr);tbl.append(head,tb);wrap.append(tbl);p.append(wrap,detail);container.append(p);if(entries.length)showDay(entries.findLast(x=>x.peak!==null)??entries.at(-1));
-  }
-  const grid=el("div",undefined,"report-grid");container.append(grid);
-  const panels=new Map(),resizeControls=new Map();let dashboardDrag=null,ctrlGesture=null,ctrlTarget=null;
-  for(const id of config.order){
-    const w=config.widgets[id],p=el("article",undefined,"panel report-panel report-"+id+(w.wide?" report-wide":""));
-    p.setAttribute("data-widget",id);const pos=reportGridPositions(config,view)[id];if(pos){p.setAttribute("data-grid-row",String(pos.row));p.setAttribute("data-grid-column",String(pos.column));p.setAttribute("data-grid-span",String(pos.span))}
-    if(config.widgets[id].visible)grid.append(p);
-    panels.set(id,p);
+      b.setAttribute("aria-label",b.title);b.onclick=()=>showDay(entry);td.append(b);tr.append(td)}head.append(hr);tb.append(tr);tbl.append(head,tb);wrap.append(tbl);p.append(wrap,detail);if(entries.length)showDay(entries.findLast(x=>x.peak!==null)??entries.at(-1));
   }
   function panel(id,title){
     const w=config.widgets[id],p=panels.get(id);
     p.style.fontSize=w.fontSize+"px";p.style.setProperty?.("--widget-font",w.fontSize+"px");p.style.setProperty?.("--widget-height",w.height+"px");
     const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;p.append(heading);
-    if(["trend","ranking","heat","quality","distribution","table","gantt"].includes(id))addFullscreenButton(p,lang,heading);
+    if(["userPeak","trend","ranking","heat","quality","distribution","table","gantt"].includes(id))addFullscreenButton(p,lang,heading);
     if(onConfig&&w.visible){
       let suppressCtrlClick=false;const clear=()=>{if(ctrlGesture?.widget!==id)return;ctrlGesture=null;p.classList.remove?.("ctrl-dragging");ctrlTarget?.classList.remove?.("ctrl-drop-target");ctrlTarget=null};
       const targetAt=e=>{const hit=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-widget]");return hit&&grid.contains?.(hit)?hit:null};
@@ -286,6 +286,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const ctx=c.getContext("2d");ctx.scale(dpr,dpr);
     const css=getComputedStyle(document.documentElement);ctx.font=fontSize+"px system-ui";return {c,ctx,width,height,fg:css.getPropertyValue("--muted").trim(),line:css.getPropertyValue("--line").trim(),accent:color};
   }
+  if(view==="users"&&config.widgets.userPeak){const peak=panel("userPeak",en?"Peak concurrent users by day":"Максимум одновременно работающих пользователей по дням");if(m.poll)renderUserPeak(peak);else peak.append(el("p",en?"POLL observations required":"Необходимы наблюдения POLL"))}
   const trend=panel("trend",(hours?(view==="users"?(en?"Estimated user time without overlap":"Расчётное время пользователей без наложений"):(en?"Estimated software-device time":"Расчётное время ПО на ПК")):measureLabels[config.widgets.trend.metric])+" · "+(trendUnit??m.unit)),toolbar=el("div",undefined,"report-toolbar"),rangeText=el("span",f.from+" — "+f.to,"report-range");
   toolbar.append(rangeText);
   const zoomActions={in:()=>redraw(zoomRange(base.days.length,range,.5,1)),out:()=>redraw(zoomRange(base.days.length,range,.5,-1)),reset:()=>redraw([0,base.days.length-1])};for(const id of config.elements.zoomOrder){if(!config.elements.zoom[id].visible)continue;const z=config.elements.zoom[id],b=el("button",(en?z.titleEn:z.titleRu)||({in:"+",out:"−"}[id]||t(id)));b.style.fontSize=z.fontSize+"px";if(z.color)b.style.color=z.color;if(z.minWidth)b.style.minWidth=z.minWidth+"px";b.setAttribute("aria-label",t(id));b.title=t(id);b.onclick=zoomActions[id];toolbar.append(b)}
@@ -500,7 +501,7 @@ function renderConcurrentTimeline(left,plot,points,show,en){
  plot.style.width=axis.style.width=prefs.step===60?"33.333%":"100%";plot.style.minWidth=axis.style.minWidth=prefs.step===60?"240px":"0";plot.style.gridTemplateColumns="repeat("+Math.max(1,bins.length)+",minmax(2px,1fr))";plot.classList.toggle("timeline-line",selectedType==="line");plot.classList.toggle("timeline-area",selectedType==="area");const max=bins.reduce((a,p)=>Math.max(a,value(p)??0),1);let best=null;
  if(selectedType!=="bar"&&bins.length){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 1000 100");svg.setAttribute("preserveAspectRatio","none");svg.classList.add("concurrent-chart-overlay");let run=[];function flush(){if(!run.length)return;const line=document.createElementNS(ns,"polyline");line.setAttribute("points",run.map(p=>p.join(",")).join(" "));line.setAttribute("class","timeline-line-stroke");if(selectedType==="area"){const polygon=document.createElementNS(ns,"polygon");polygon.setAttribute("points",[[run[0][0],100],...run,[run.at(-1)[0],100]].map(p=>p.join(",")).join(" "));polygon.setAttribute("class","timeline-area-fill");svg.append(polygon)}svg.append(line);for(const p of run){const dot=document.createElementNS(ns,"circle");dot.setAttribute("cx",p[0]);dot.setAttribute("cy",p[1]);dot.setAttribute("r","1.5");dot.setAttribute("fill","#39b7bd");svg.append(dot)}run=[]}bins.forEach((p,i)=>{if(value(p)===null)flush();else run.push([(i+.5)*1000/bins.length,100-value(p)/max*90])});flush();plot.append(svg)}
  for(const p of bins){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((value(p)??0)/max*100)+"%");b.title=p.time.slice(11,16)+" UTC · "+(value(p)??"—");b.setAttribute("aria-label",b.title);if(value(p)===null)b.classList.add("unknown");if(selectedType!=="bar")b.classList.add("timeline-point-hit");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(p)};plot.append(b);if(!best||(value(p)??-1)>best.value)best={b,value:value(p)??-1}}
- for(let h=prefs.start;h<=prefs.end;h++)axis.append(el("span",String(h).padStart(2,"0")+":00"));best?.b.click();
+ for(let h=prefs.start;h<=prefs.end;h++)axis.append(el("span",String(h).padStart(2,"0")+":00"));if(best&&best.value>=0){const label=el("span",String(best.value),"timeline-peak-label");best.b.append(label);best.b.classList.add("timeline-peak");best.b.click()}
  }
  switchType.onclick=()=>{form.hidden=false;defaultType.focus()};defaultType.onchange=()=>{if(validTypes.includes(defaultType.value)){selectedType=defaultType.value;draw()}};
  save.onclick=()=>{if(+start.value>=+end.value){end.setCustomValidity(L("Конец должен быть позже начала","End must follow start"));end.reportValidity();return}end.setCustomValidity("");prefs={start:+start.value,end:+end.value,step:+step.value,defaultType:defaultType.value};selectedType=prefs.defaultType;try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}form.hidden=true;draw()};draw();
