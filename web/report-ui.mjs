@@ -31,6 +31,10 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       const status=el("strong",(session.draft?(en?"Preview — not saved":"Предпросмотр — не сохранён"):(en?"Published":"Опубликовано"))+" · v"+session.version);
       status.setAttribute("role","status");bar.append(status);
       const button=(name,fn,disabled=false)=>{const b=el("button",name);b.disabled=disabled;b.onclick=()=>{openSettings.add(view);fn()};bar.append(b)};
+      if(typeof session.undo==="function"&&typeof session.redo==="function"){
+        button(en?"Undo":"Отменить действие",session.undo,!session.canUndo);
+        button(en?"Redo":"Повторить действие",session.redo,!session.canRedo);
+      }
       button(en?"Publish changes":"Опубликовать изменения",session.publish,!session.draft);
       button(en?"Discard draft":"Отменить черновик",session.discard,!session.draft);
       const l=el("label",en?"Revision":"Версия"),select=el("select");
