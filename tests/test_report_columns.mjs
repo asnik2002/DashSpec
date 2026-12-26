@@ -61,4 +61,13 @@ for(const [key,valid,invalid] of [["span",[1,7],[0,8,1.5,null]],["minHeight",[0,
 }
 check(()=>{const p=structuredClone(elements);Object.assign(p.kpis.primary1,{span:3,minHeight:120,labelSize:18});const result=reportKpiPresentation(p,Array.from({length:6},(_,i)=>["Metric "+i,i]),false,"en");assert.equal(result[0].span,3);assert.equal(result[0].minHeight,120);assert.equal(result[0].labelSize,18);assert.equal(result[0].value,0)});
 check(()=>{const p=structuredClone(elements);p.kpis.received.visible=false;assert.throws(()=>validateReportElements(p))});
+// T14: button profile migration and safety.
+check(()=>{const legacy=structuredClone(elements);for(const z of Object.values(legacy.zoom)){delete z.titleRu;delete z.titleEn;delete z.fontSize}assert.deepEqual(validateReportElements(legacy),elements)});
+for(const value of [10,24])check(()=>{const p=structuredClone(elements);p.zoom.in.fontSize=value;assert.equal(validateReportElements(p).zoom.in.fontSize,value)});
+for(const value of [9,25,14.5,null,"14"])check(()=>{const p=structuredClone(elements);p.zoom.in.fontSize=value;assert.throws(()=>validateReportElements(p))});
+for(const key of ["titleRu","titleEn"]){
+ check(()=>{const p=structuredClone(elements);p.zoom.out[key]="Custom";assert.equal(validateReportElements(p).zoom.out[key],"Custom")});
+ for(const value of ["x".repeat(81),"bad\nlabel",null])check(()=>{const p=structuredClone(elements);p.zoom.out[key]=value;assert.throws(()=>validateReportElements(p))});
+}
+check(()=>{const p=structuredClone(elements);p.zoom.reset.visible=false;assert.throws(()=>validateReportElements(p))});
 console.log("PASS report columns + viewport: "+checks+" checks");
