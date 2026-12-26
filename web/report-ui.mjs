@@ -98,8 +98,8 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     const orderTools=(card,kind,id,order)=>{const b=el("div",undefined,"report-toolbar");for(const [step,title] of [[-1,en?"Up":"Выше"],[1,en?"Down":"Ниже"]]){const target=order[order.indexOf(id)+step],btn=el("button",title);btn.disabled=!target;btn.onclick=()=>changeElements(reorderReportElement(ep,kind,id,target));b.append(btn)}card.append(b)};
     for(const id of ep.kpiOrder){
       const w=ep.kpis[id],card=el("fieldset",undefined,"report-element-card report-config-grid"),legend=el("legend",kpiCaptions[id][en?1:0]);card.append(legend);
-      for(const [k,caption,type] of [["visible",en?"Show":"Показать","checkbox"],["titleRu","RU","text"],["titleEn","EN","text"],["color",en?"Color":"Цвет","color"],["fontSize",en?"Font px":"Шрифт, px","number"],["span",en?"Grid columns":"Колонок сетки","number"]]){
-        const l=el("label",caption),i=el("input");i.type=type;if(type==="checkbox"){i.checked=w[k];i.disabled=["received","provisional"].includes(id)}else i.value=w[k]??1;if(type==="number"){i.min=k==="span"?1:14;i.max=k==="span"?7:36;i.step=1}if(type==="text")i.maxLength=80;
+      for(const [k,caption,type] of [["visible",en?"Show":"Показать","checkbox"],["titleRu","RU","text"],["titleEn","EN","text"],["color",en?"Color":"Цвет","color"],["fontSize",en?"Font px":"Шрифт, px","number"],["span",en?"Grid columns":"Колонок сетки","number"],["minHeight",en?"Minimum height (0 = auto)":"Мин. высота (0 = авто)","number"],["labelSize",en?"Label font px":"Шрифт подписи, px","number"]]){
+        const l=el("label",caption),i=el("input");i.type=type;if(type==="checkbox"){i.checked=w[k];i.disabled=["received","provisional"].includes(id)}else i.value=w[k]??1;if(type==="number"){i.min=k==="span"?1:k==="minHeight"?0:k==="labelSize"?10:14;i.max=k==="span"?7:k==="minHeight"?320:k==="labelSize"?24:36;i.step=1}if(type==="text")i.maxLength=80;
         i.onchange=()=>{const next=structuredClone(ep);next.kpis[id][k]=type==="checkbox"?i.checked:type==="number"?Number(i.value):i.value;try{changeElements(next)}catch(e){i.setCustomValidity?.(e.message);i.reportValidity?.()}};l.append(i);card.append(l)
       }orderTools(card,"kpi",id,ep.kpiOrder);elementGrid.append(card)
     }
@@ -164,7 +164,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const kp=reportKpiPresentation(config.elements,content.kpis,m.poll,lang);kpis.style.setProperty?.("--kpi-cols",String(Math.min(config.elements.columns,kp.length)));
   let kpiGesture=null;
   for(const item of kp){
-    const a=el("article",undefined,"panel report-kpi");a.setAttribute("data-kpi",item.id);a.style.gridColumn="span "+Math.min(item.span,config.elements.columns,kp.length);const title=el("span",item.title),value=el("strong",fmt(item.value));value.style.fontSize=item.fontSize+"px";value.style.color=item.color;a.append(title,value);if(item.title!==item.label)a.append(el("small",item.label,"report-kpi-source"));
+    const a=el("article",undefined,"panel report-kpi");a.setAttribute("data-kpi",item.id);a.style.gridColumn="span "+Math.min(item.span,config.elements.columns,kp.length);const title=el("span",item.title),value=el("strong",fmt(item.value));if(item.minHeight)a.style.minHeight=item.minHeight+"px";title.style.fontSize=item.labelSize+"px";value.style.fontSize=item.fontSize+"px";value.style.color=item.color;a.append(title,value);if(item.title!==item.label)a.append(el("small",item.label,"report-kpi-source"));
     if(onConfig){
       const clear=()=>{kpiGesture=null;a.classList.remove?.("ctrl-dragging")};
       a.addEventListener("pointerdown",e=>{if(!e.ctrlKey||e.button!==0||e.target?.closest?.("button,input,select"))return;kpiGesture={widget:item.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY};a.setPointerCapture(e.pointerId);a.classList.add("ctrl-dragging");e.preventDefault()});
