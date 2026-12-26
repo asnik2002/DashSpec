@@ -104,8 +104,8 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       }orderTools(card,"kpi",id,ep.kpiOrder);elementGrid.append(card)
     }
     for(const id of ep.zoomOrder){const card=el("fieldset",undefined,"report-element-card"),l=el("label",t(id)),i=el("input");i.type="checkbox";i.checked=ep.zoom[id].visible;i.disabled=id==="reset";i.onchange=()=>{const next=structuredClone(ep);next.zoom[id].visible=i.checked;changeElements(next)};l.append(i);card.append(l);
-      for(const [key,label,type] of [["titleRu","RU","text"],["titleEn","EN","text"],["fontSize",en?"Font px":"Шрифт, px","number"]]){
-        const field=el("label",label),input=el("input");input.type=type;input.value=ep.zoom[id][key]??(type==="number"?14:"");if(type==="number"){input.min=10;input.max=24;input.step=1}else input.maxLength=80;
+      for(const [key,label,type] of [["titleRu","RU","text"],["titleEn","EN","text"],["fontSize",en?"Font px":"Шрифт, px","number"],["color",en?"Color (#RRGGBB or empty)":"Цвет (#RRGGBB или пусто)","text"],["minWidth",en?"Min width px":"Мин. ширина, px","number"]]){
+        const field=el("label",label),input=el("input");input.type=type;input.value=ep.zoom[id][key]??(key==="fontSize"?14:key==="minWidth"?0:"");if(type==="number"){input.min=key==="minWidth"?0:10;input.max=key==="minWidth"?320:24;input.step=1}else input.maxLength=key==="color"?7:80;
         input.onchange=()=>{input.setCustomValidity?.("");const next=structuredClone(ep);next.zoom[id][key]=type==="number"?Number(input.value):input.value;try{changeElements(next)}catch(e){input.setCustomValidity?.(e.message);input.reportValidity?.()}};field.append(input);card.append(field);
       }orderTools(card,"zoom",id,ep.zoomOrder);elementGrid.append(card)}
     elements.append(elementGrid);details.append(elements);
@@ -268,7 +268,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   const trend=panel("trend",(hours?(view==="users"?(en?"Estimated user time without overlap":"Расчётное время пользователей без наложений"):(en?"Estimated software-device time":"Расчётное время ПО на ПК")):measureLabels[config.widgets.trend.metric])+" · "+(trendUnit??m.unit)),toolbar=el("div",undefined,"report-toolbar"),rangeText=el("span",f.from+" — "+f.to,"report-range");
   toolbar.append(rangeText);
-  const zoomActions={in:()=>redraw(zoomRange(base.days.length,range,.5,1)),out:()=>redraw(zoomRange(base.days.length,range,.5,-1)),reset:()=>redraw([0,base.days.length-1])};for(const id of config.elements.zoomOrder){if(!config.elements.zoom[id].visible)continue;const z=config.elements.zoom[id],b=el("button",(en?z.titleEn:z.titleRu)||t(id));b.style.fontSize=z.fontSize+"px";b.setAttribute("aria-label",t(id));b.onclick=zoomActions[id];toolbar.append(b)}
+  const zoomActions={in:()=>redraw(zoomRange(base.days.length,range,.5,1)),out:()=>redraw(zoomRange(base.days.length,range,.5,-1)),reset:()=>redraw([0,base.days.length-1])};for(const id of config.elements.zoomOrder){if(!config.elements.zoom[id].visible)continue;const z=config.elements.zoom[id],b=el("button",(en?z.titleEn:z.titleRu)||t(id));b.style.fontSize=z.fontSize+"px";if(z.color)b.style.color=z.color;if(z.minWidth)b.style.minWidth=z.minWidth+"px";b.setAttribute("aria-label",t(id));b.onclick=zoomActions[id];toolbar.append(b)}
   trend.append(toolbar);const a=canvas(trend,t("trend"),"trend"),{c,ctx,width:w,height:h,fg,line,accent}=a;
   const trendStyle=config.widgets.trend,multiple=trendStyle.type==="multi-line",series=multiple?reportTrendSeries(base,range):[];
   const colors=[accent,"#e6a04c","#8b83e4","#58a778"];
