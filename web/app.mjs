@@ -11,7 +11,7 @@ import {renderSourceData,renderUtilities,renderExecutive,resetSourceControls,ren
 import {normalizeDateRange,installButtonTips,installTableFilters,openDimensionFilter,tableRecordMatches,resetColumnFilters} from "./ui-controls.mjs";
 import {voicePanel} from "./voice-ui.mjs";
 import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
-import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile} from "./report-settings.mjs";
+import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile,reportProfileMax,initialReportDraftHistory,changeReportDraftHistory,undoReportDraft,redoReportDraft} from "./report-settings.mjs";
 import {createReportFixture} from "./report-model.mjs";
 import {renderReport,resetReportZoom,reportConfigPanel} from "./report-ui.mjs";
 import {advancedTypes,prepareAdvanced,drawAdvanced,layoutBeeswarm} from "./advanced-charts.mjs";
@@ -32,24 +32,29 @@ const reportViews=new Set(["overview","programs","users","computers","analytics"
 let reportFilters=null,editorFilters=null;
 let reportConfig=defaultReportConfig(),reportConfigWarning=false,reportHistory=initialReportHistory(),reportStoredRaw=null,reportDraft=false;
 const reportConfigKey="dashspec.fixture.report-layout.v1";
-function setReportDraft(config){
-  reportConfig=config;reportDraft=JSON.stringify(config)!==JSON.stringify(reportPublished(reportHistory).config);render();
+let draftUndo=null;
+function setReportDraft(config,reset=false){
+  draftUndo=reset||!draftUndo?initialReportDraftHistory(config):changeReportDraftHistory(draftUndo,config);
+  reportConfig=draftUndo.present;reportDraft=JSON.stringify(config)!==JSON.stringify(reportPublished(reportHistory).config);render();
+}
+function navigateDraftHistory(direction){
+  if(!draftUndo)return;const next=direction==="undo"?undoReportDraft(draftUndo):redoReportDraft(draftUndo);if(next===draftUndo)return;draftUndo=next;reportConfig=next.present;reportDraft=JSON.stringify(reportConfig)!==JSON.stringify(reportPublished(reportHistory).config);render();
 }
 function saveReportPage(next){
   try{setReportDraft(updateReportPage(reportConfig,view,next))}catch(e){error(e)}
 }
 function reportSession(){
   return {
-    version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
+    canUndo:!!draftUndo?.past.length,canRedo:!!draftUndo?.future.length,undo:()=>navigateDraftHistory("undo"),redo:()=>navigateDraftHistory("redo"),version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
     templates:()=>readTemplates().items.map(t=>t.name),saveTemplate:name=>saveTemplate(name,reportConfig),loadTemplate:name=>setReportDraft(loadTemplate(name)),removeTemplate:name=>removeTemplate(name),
     publish:()=>{try{
       // Optimistic stale-tab detection; localStorage is not a transactional CAS.
       if(localStorage.getItem(reportConfigKey)!==reportStoredRaw)throw Error("Report layout changed in another tab; reload before publishing");
       const next=publishReportHistory(reportHistory,reportConfig,reportPublished(reportHistory).version),raw=encodeReportHistory(next);
       localStorage.setItem(reportConfigKey,raw);
-      reportStoredRaw=raw;reportHistory=next;reportConfigWarning=false;setReportDraft(reportPublished(next).config);
+      reportStoredRaw=raw;reportHistory=next;reportConfigWarning=false;setReportDraft(reportPublished(next).config,true);
     }catch(e){error(e)}},
-    discard:()=>{try{setReportDraft(reportPublished(reportHistory).config)}catch(e){error(e)}},
+    discard:()=>{try{setReportDraft(reportPublished(reportHistory).config,true)}catch(e){error(e)}},
     restore:version=>{try{setReportDraft(previewReportRevision(reportHistory,version))}catch(e){error(e)}},
     export:()=>{try{
       if(reportDraft)throw Error("Publish or discard report draft before export");
@@ -57,7 +62,7 @@ function reportSession(){
       link.href=url;link.download="DashSpec_fixture_report_profile.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(e){error(e)}},
     import:async file=>{try{
-      if(!file||file.size>65536)throw Error("Invalid report profile size");
+      if(!file||file.size>reportProfileMax*4)throw Error("Invalid report profile size");
       const expected=reportConfig;
       const next=importReportProfile(await file.text());
       if(reportConfig!==expected)throw Error("Report draft changed while reading the file");
