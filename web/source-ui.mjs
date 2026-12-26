@@ -135,13 +135,18 @@ export function renderExecutive(host,report,source,f,lang,config=defaultExecutiv
  section.append(el("h2",L("Сводка портфеля и использования ПО","Portfolio and software usage summary")),el("p",L("Показатели POLL за выбранный период. Расчётные часы, не лицензии. Минимумы — только наблюдаемые будние дни; категории ПК демонстрационные. «—» означает недостаток сведений.","POLL indicators for the selected period. Estimated hours, not licenses. Minimums use observed weekdays only; computer categories are synthetic. — means insufficient evidence."),"report-note"));
  const reasons={4:L("Нет подтверждённой ёмкости лицензий","No confirmed license capacity"),8:L("Нет подтверждённой ёмкости лицензий","No confirmed license capacity"),12:L("Нет подтверждённого полного покрытия портфеля","No verified complete portfolio coverage"),13:L("Нет полного календаря, списка пользователей и покрытия","No complete calendar, user roster or coverage"),21:L("Нет полного календаря и покрытия","No complete calendar or coverage")};
 
+ let intervalCache=null;
+ function metricIntervals(){if(intervalCache)return intervalCache;
+  const intervals=[];let date=new Date(f.from+"T00:00:00Z"),end=new Date(f.to+"T00:00:00Z");
+  const span=Math.floor((end-date)/86400000)+1,step=Math.max(1,Math.ceil(span/30));
+  for(let i=0;i<span;i+=step){const from=date.toISOString().slice(0,10),last=new Date(Math.min(+end,+date+(step-1)*86400000)),to=last.toISOString().slice(0,10);intervals.push({from,to,summary:executiveSummary(report,source,{...f,from,to})});date.setUTCDate(date.getUTCDate()+step)}
+  intervalCache=intervals;return intervalCache;
+ }
  function openMetric(k){
   const dialog=el("dialog",undefined,"tool-dialog executive-detail"),heading=el("div",undefined,"dialog-head"),title=el("h2",k.label),close=button(L("Закрыть","Close"),()=>dialog.close());
   heading.append(title,close);dialog.append(heading,el("strong",format(k.value,lang)),el("p",L("Выбранный период: ","Selected period: ")+f.from+" — "+f.to));
   if(reasons[k.index])dialog.append(el("p",reasons[k.index]));
-  const points=[];let date=new Date(f.from+"T00:00:00Z"),end=new Date(f.to+"T00:00:00Z");
-  const span=Math.floor((end-date)/86400000)+1,step=Math.max(1,Math.ceil(span/30));
-  for(let i=0;i<span;i+=step){const from=date.toISOString().slice(0,10),last=new Date(Math.min(+end,+date+(step-1)*86400000)),to=last.toISOString().slice(0,10);points.push({from,to,value:executiveSummary(report,source,{...f,from,to}).cards[k.index]});date.setUTCDate(date.getUTCDate()+step)}
+  const points=metricIntervals().map(p=>({from:p.from,to:p.to,value:p.summary.cards[k.index]}));
   dialog.append(el("h3",L("Динамика по интервалам","Trend by interval")),el("p",L("Каждый интервал рассчитан отдельно; значения не суммируются. Неизвестные значения не заменяются нулями.","Each interval is calculated independently; values are not summed. Unknown values are not replaced with zeros."),"report-note"));
   const numeric=points.filter(p=>typeof p.value==="number"&&Number.isFinite(p.value));
   if(numeric.length){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 640 220");svg.setAttribute("role","img");svg.setAttribute("aria-label",k.label);svg.style.width="100%";svg.style.maxHeight="300px";const lo=Math.min(0,...numeric.map(p=>p.value)),hi=Math.max(lo+1,...numeric.map(p=>p.value));let previous=null;points.forEach((p,i)=>{if(typeof p.value!=="number"||!Number.isFinite(p.value)){previous=null;return}const x=20+i*600/Math.max(1,points.length-1),y=200-(p.value-lo)*180/(hi-lo);if(previous){const line=document.createElementNS(ns,"line");for(const [key,v] of Object.entries({x1:previous.x,y1:previous.y,x2:x,y2:y,stroke:"currentColor","stroke-width":2}))line.setAttribute(key,String(v));svg.append(line)}const dot=document.createElementNS(ns,"circle");for(const [key,v] of Object.entries({cx:x,cy:y,r:3,fill:"currentColor"}))dot.setAttribute(key,String(v));const tip=document.createElementNS(ns,"title");tip.textContent=p.from+": "+format(p.value,lang);dot.append(tip);svg.append(dot);previous={x,y}});dialog.append(svg)}
