@@ -38,7 +38,7 @@ test("all 119 per-type style profiles persist independently and reject unsafe fi
  for(const entry of catalog){const p=readCatalogStyle(entry,catalog,"dark",storage);assert.equal(p.profile.fontSize,13);const n=saveCatalogStyle(entry,{...p.profile,fontSize:17,annotation:entry.id},catalog,"dark",storage);assert.equal(n.profile.annotation,entry.id)}
  assert.equal(map.size,119);
  for(const entry of catalog){const p=readCatalogStyle(entry,catalog,"light",storage);assert.equal(p.profile.annotation,entry.id);assert.equal(p.candidate.theme,"light");assert.equal(p.profile.fontSize,17)}
- const c=catalog[0];assert.throws(()=>catalogStyle(c,{__proto__:null,rows:[]},catalog));assert.throws(()=>catalogStyle(c,{rotation:181},catalog));assert.throws(()=>catalogStyle(c,{threshold:0},catalog));assert.throws(()=>catalogStyle(c,{elevation:90},catalog));
+ const c=catalog[0];assert.throws(()=>catalogStyle(c,{__proto__:null,rows:[]},catalog));assert.throws(()=>catalogStyle(c,{rotation:181},catalog));assert.throws(()=>catalogStyle(c,{threshold:0},catalog));assert.throws(()=>catalogStyle(c,{elevation:90},catalog));assert.throws(()=>catalogStyle(c,{perspective:1},catalog));assert.equal(catalogStyle(c,{perspective:.5},catalog).profile.perspective,.5);
  resetCatalogStyle(c,catalog,"dark",storage);assert.equal(readCatalogStyle(c,catalog,"dark",storage).profile.fontSize,13);assert.equal(map.size,118);
 });
 test("section Ctrl drop targets visible blocks and computes durable logical coordinates",()=>{
@@ -47,8 +47,8 @@ test("section Ctrl drop targets visible blocks and computes durable logical coor
 });
 test("3D rotation and elevation alter orthographic paths; values remain finite",()=>{
  for(const type of ["bar3d","scatter3d","surface3d"]){
-  const m=prepareSpecial(type,technicalFixture(type)),trace=(rotation,elevation)=>{const calls=[];const ctx=new Proxy({}, {get(t,k){return t[k]??((...args)=>{for(const a of args)if(typeof a==="number")assert.ok(Number.isFinite(a));if(["moveTo","lineTo","arc"].includes(k))calls.push([k,...args])})}});drawSpecial(ctx,m,800,400,{rotation,elevation,showValues:true});return calls};
-  assert.notDeepEqual(trace(35,28),trace(-60,65));assert.notDeepEqual(trace(35,28),trace(35,65))
+  const m=prepareSpecial(type,technicalFixture(type)),trace=(rotation,elevation,perspective=0)=>{const calls=[];const ctx=new Proxy({}, {get(t,k){return t[k]??((...args)=>{for(const a of args)if(typeof a==="number")assert.ok(Number.isFinite(a));if(["moveTo","lineTo","arc"].includes(k))calls.push([k,...args])})}});drawSpecial(ctx,m,800,400,{rotation,elevation,perspective,showValues:true});return calls};
+  assert.notDeepEqual(trace(35,28),trace(-60,65));assert.notDeepEqual(trace(35,28),trace(35,65));assert.notDeepEqual(trace(35,28),trace(35,28,.75))
  }
 });
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig} from "../web/report-settings.mjs";
