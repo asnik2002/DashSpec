@@ -9,7 +9,7 @@ const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldw
 export function createAgentFixture(){
   const last=Date.UTC(2026,11,26),rows=[];
   for(let d=0;d<365;d++){
-    const date=last-(59-d)*DAY,weekday=new Date(date).getUTCDay();
+    const date=last-(364-d)*DAY,weekday=new Date(date).getUTCDay();
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
       const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48,seed=(d*17+p*23+u*11)%97;
       if((weekday===0||weekday===6)&&seed%5!==0)continue;
