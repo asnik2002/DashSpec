@@ -16,7 +16,7 @@ for(const kind of ["groups","sessions"]){
  check(()=>assert.throws(()=>updateTableColumn(p,kind,p.order[0],{unsafe:"exec()"})));
  check(()=>assert.throws(()=>updateTableColumn(p,kind,p.order[0],{visible:false})));
  check(()=>assert.throws(()=>updateTableColumn(p,kind,p.order[0],{format:"eval"})));
- check(()=>assert.throws(()=>moveTableColumn(p,kind,"unknown",1)));
+ check(()=>assert.throws(()=>moveTableColumn(p,kind,"__nonexistent_column__",1)));
 }
 check(()=>assert.equal(tableColumnValue(12.5,{format:"percent"},"en"),"12.5 %"));
 check(()=>assert.equal(tableColumnValue(null,{format:"text"}),"—"));
