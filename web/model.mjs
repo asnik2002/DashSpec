@@ -83,7 +83,12 @@ export function indexFixtureData(data){
 export function filterRows(data,{channel,product,user,device,from,to}){
   if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>typeof v!=="string"||v.length>200)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
   const indexed=fixtureIndexes.get(data)?.get(channel),rows=indexed??data.metrics;
-  const result=rows.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
+  let candidates=rows;
+  if(indexed){
+    const bound=(date,upper)=>{let lo=0,hi=rows.length;while(lo<hi){const mid=lo+Math.floor((hi-lo)/2),d=rows[mid].period.from.slice(0,10);if(d<date||(upper&&d===date))lo=mid+1;else hi=mid}return lo};
+    candidates=rows.slice(bound(from,false),bound(to,true));
+  }
+  const result=candidates.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
     (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
   return indexed?result:result.sort(compareObservation);
 }
