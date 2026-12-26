@@ -5,6 +5,7 @@ import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColu
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
 import {defaultReportElements,validateReportElements,reportKpiPresentation} from "../web/report-elements.mjs";
 import {exportReportProfile,importReportProfile,encodeReportHistory,decodeReportHistory,previewReportRevision,reportViews} from "../web/report-settings.mjs";
+import {initialReportDraftHistory,changeReportDraftHistory,undoReportDraft,redoReportDraft,reportDraftUndoLimit} from "../web/report-settings.mjs";
 let checks=0;function check(f){f();checks++}
 for(const kind of ["groups","sessions"]){
  const p=defaultTableColumns(kind);
@@ -86,4 +87,24 @@ for(const view of reportViews){
  check(()=>assert.deepEqual(decodeReportHistory(encodeReportHistory(published)),published));
  check(()=>assert.deepEqual(previewReportRevision(published,1),roundTripConfig));
 }
+// T14: draft-only undo/redo.
+const undoBase=defaultReportConfig(),undoStart=initialReportDraftHistory(undoBase);
+check(()=>assert.equal(undoReportDraft(undoStart),undoStart));
+check(()=>assert.equal(redoReportDraft(undoStart),undoStart));
+check(()=>assert.equal(changeReportDraftHistory(undoStart,undoBase),undoStart));
+const undoEdit=structuredClone(undoBase);undoEdit.pages.overview.elements.kpis.primary1.span=3;
+const undoChanged=changeReportDraftHistory(undoStart,undoEdit),undoBack=undoReportDraft(undoChanged);
+check(()=>assert.equal(undoChanged.past.length,1));
+check(()=>assert.deepEqual(undoChanged.present,undoEdit));
+check(()=>assert.deepEqual(undoBack.present,undoBase));
+check(()=>assert.equal(undoBack.future.length,1));
+check(()=>assert.deepEqual(redoReportDraft(undoBack).present,undoEdit));
+const undoBranch=structuredClone(undoBase);undoBranch.pages.overview.elements.kpis.primary1.span=4;
+check(()=>assert.equal(changeReportDraftHistory(undoBack,undoBranch).future.length,0));
+let undoBounded=undoStart;for(let i=0;i<25;i++){const d=structuredClone(undoBase);d.pages.overview.elements.kpis.primary1.titleRu=String(i);undoBounded=changeReportDraftHistory(undoBounded,d)}
+check(()=>assert.equal(undoBounded.past.length,reportDraftUndoLimit));
+for(let i=0;i<reportDraftUndoLimit;i++)undoBounded=undoReportDraft(undoBounded);
+check(()=>assert.equal(undoBounded.past.length,0));
+check(()=>assert.equal(undoBounded.future.length,reportDraftUndoLimit));
+check(()=>assert.equal(undoBounded.present.pages.overview.elements.kpis.primary1.titleRu,"4"));
 console.log("PASS report columns + viewport: "+checks+" checks");
