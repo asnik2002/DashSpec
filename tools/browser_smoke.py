@@ -25,9 +25,36 @@ def main():
                 else:r.continue_()
             page.route("**/*",route)
             page.goto(url);page.wait_for_selector(".report-trend canvas")
-            assert page.locator(".report-kpi").first.inner_text().replace(",","").replace(" ","").endswith("4320")
+            assert page.locator(".report-kpi").nth(4).inner_text().replace(",","").replace(" ","").endswith("4320")
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==6
+            page.click("#openSettings")
+            assert page.locator("#settingsDialog").is_visible()
+            page.select_option("#settingsSection","users")
+            assert page.locator("#settingsBody .report-config-card").count()==6
+            card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
+            card.locator("input[type=number]").nth(1).fill("420")
+            card.locator("input[type=number]").nth(1).press("Tab")
+            page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
+            page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
+            page.click("[data-view=users]")
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
+            assert "Профиль пользователя" in page.locator("[data-widget=table] h2").inner_text()
+            page.click("[data-view=computers]")
+            assert "Профиль компьютера" in page.locator("[data-widget=table] h2").inner_text()
+            page.click("#openHelp");page.fill("#helpSearch","микрофон")
+            assert "Голос" in page.locator("#helpContent").inner_text()
+            page.locator("#helpDialog").get_by_role("button",name="Закрыть").click()
+            page.click("#openVoice")
+            assert page.locator("#voiceDialog").is_visible()
+            page.locator("#voiceBody input").fill("по программам")
+            page.locator("#voiceBody").get_by_role("button",name="Проверить и выполнить").click()
+            assert page.locator("#title").inner_text()=="По программам"
+            page.click("#openSettings");page.select_option("#settingsSection","editor")
+            assert page.locator("#settingsBody #config").is_visible()
+            page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
+            assert page.locator("#editor #config").is_visible()
+            page.click("[data-view=overview]")
             before=page.locator(".report-range").inner_text()
             page.locator(".report-trend canvas").hover();page.mouse.wheel(0,-100)
             assert page.locator(".report-range").inner_text()!=before
@@ -49,7 +76,7 @@ def main():
             page.reload();page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             page.click("[data-view=users]")
-            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="280px"
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
             page.click("[data-view=overview]")
             page.locator(".report-layout-toggle").click()
             height=page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")

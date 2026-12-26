@@ -318,7 +318,7 @@ test("expanded scope identity permits distinct users but rejects duplicate snaps
 });
 
 import {defaultReportConfig,defaultReportPage,validateReportConfig,validateReportPage,decodeReportConfig,updateReportPage,moveReportWidget,dropReportWidget} from "../web/report-settings.mjs";
-import {renderReport,resetReportZoom} from "../web/report-ui.mjs";
+import {renderReport,resetReportZoom,reportConfigPanel} from "../web/report-ui.mjs";
 test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter callbacks",()=>{
   // Local call-level mock, not browser/visual acceptance.
   class E{
@@ -342,6 +342,16 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     walk(root,"report-canvas")[0].listeners.wheel({clientX:300,deltaY:-100,preventDefault(){}});
     assert.notEqual(walk(root,"report-range")[0].textContent,first);
     walk(root,"rank-row")[0].onclick();assert.ok(selected.product);
+    resetReportZoom();renderReport(root,reportData,rf,"users","ru",x=>selected=x,defaultSettings);
+    assert.ok(walk(root,"cross-cell").length>0);
+    const crossCell=walk(root,"cross-cell").find(b=>!b.disabled);crossCell.onclick();
+    assert.ok(selected.user&&selected.product);
+    let central=null;
+    const centralPanel=reportConfigPanel("computers","ru",defaultReportPage("computers"),next=>central=next,null,true);
+    assert.equal(centralPanel.open,true);
+    const trendCard=walk(centralPanel,"report-config-card").find(c=>c.children[0].textContent==="Динамика среднего");
+    const select=trendCard.children.flatMap(c=>c.children).find(c=>c.tag==="select");select.value="area";select.onchange();
+    assert.equal(central.widgets.trend.type,"area");
     resetReportZoom();renderReport(root,reportData,rf,"analytics","en",()=>{},defaultSettings);
     assert.equal(walk(root,"report-panel").length,7);
     const p=defaultReportPage("overview");p.widgets.trend.type="area";p.widgets.quality.type="pie";
@@ -404,7 +414,7 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
 test("report configuration roundtrip is page-local and immutable",()=>{
   const base=defaultReportConfig(),p=defaultReportPage("programs");p.widgets.trend.type="column";p.widgets.trend.xLabel="Test";p.widgets.heat.visible=false;
   const next=updateReportPage(base,"programs",p);p.widgets.trend.color="#FFFFFF";
-  assert.equal(base.pages.programs.widgets.trend.type,"line");
+  assert.equal(base.pages.programs.widgets.trend.type,"multi-line");
   assert.equal(next.pages.overview.widgets.trend.type,"line");
   assert.equal(next.pages.programs.widgets.trend.color,"#39b7bd");
   assert.deepEqual(decodeReportConfig(JSON.stringify(next)),next);
@@ -420,12 +430,12 @@ test("report configuration rejects invalid type, shape, color, bounds and hidden
 });
 test("report reorder preserves all widgets and supports boundaries",()=>{
   const p=defaultReportPage("analytics"),q=moveReportWidget(p,"analytics","quality",-1);
-  assert.equal(q.order[2],"quality");assert.equal(p.order[2],"heat");
-  assert.deepEqual(moveReportWidget(p,"analytics","trend",-1),p);
+  assert.deepEqual(q.order,p.order);assert.equal(p.order[0],"quality");
+  assert.deepEqual(moveReportWidget(p,"analytics","quality",-1),p);
   assert.throws(()=>moveReportWidget(p,"analytics","missing",1));
   assert.throws(()=>moveReportWidget(p,"analytics","trend",2));
   const moved=dropReportWidget(p,"analytics","trend","table");assert.equal(moved.order.at(-1),"trend");
-  assert.equal(p.order[0],"trend");assert.throws(()=>dropReportWidget(p,"analytics","trend","missing"));
+  assert.equal(p.order[0],"quality");assert.throws(()=>dropReportWidget(p,"analytics","trend","missing"));
 });
 test("report rejects mixed definitions, grains, mapping, rules, period durations and source IDs",()=>{
   const rows=reportData.metrics.filter(r=>r.source.channel_id==="POLL").slice(0,2);
@@ -580,4 +590,48 @@ test("hexbin layout conserves known sample counts and preliminary count, determi
   assert.ok(h.cells.every(c=>c.x-h.radius>=-1e-8&&c.x+h.radius<=300+1e-8&&c.y-h.radius>=-1e-8&&c.y+h.radius<=180+1e-8));
   const same=layoutHexbins([{t:1,value:0},{t:1,value:0}],300,180,8);assert.equal(same.cells.length,1);assert.equal(same.cells[0].count,2);
   assert.throws(()=>layoutHexbins(points,300,180,0));assert.throws(()=>layoutHexbins(points,20,180,8));
+});
+
+import {reportPresentation} from "../web/report-model.mjs";
+import {resolveCommand,commandList,localRecognizer,stopStream,openMicrophone,rmsLevel} from "../web/voice.mjs";
+test("report purpose, dimensions and default layouts differ while scope reconciles",()=>{
+  const views=["overview","programs","users","computers","analytics"];
+  const profiles=views.map(v=>reportPresentation(buildReport(reportData,rf,v),"ru"));
+  assert.equal(new Set(profiles.map(p=>p.table)).size,5);
+  assert.equal(new Set(views.map(v=>JSON.stringify(defaultReportPage(v).order))).size,5);
+  assert.ok(profiles.every(p=>p.kpis.length===6&&p.kpis.at(-2)[1]===4320));
+  const users=buildReport(reportData,rf,"users"),g=users.groups[0];
+  const rows=reportData.metrics.filter(r=>r.source.channel_id==="POLL"&&r.dimensions.user_id===g.name);
+  assert.equal(g.products,new Set(rows.map(r=>r.dimensions.product_id)).size);
+  assert.equal(g.computers,new Set(rows.map(r=>r.dimensions.device_id)).size);
+  assert.equal(g.positiveDays,new Set(rows.filter(r=>r.value>0).map(r=>r.period.from.slice(0,10))).size);
+  assert.equal(reportPresentation(buildReport(reportData,{...rf,product:"absent"},"users")).kpis[2][1],null);
+});
+test("safe voice allowlist handles both languages without partial or injected command",()=>{
+  assert.equal(resolveCommand(" По пользователям! "),"users");assert.equal(resolveCommand("dark theme"),"dark");
+  for(const q of ["удали лицензию","help; export","settings please","",null,"x".repeat(121)])assert.equal(resolveCommand(q),null);
+  for(const lang of ["ru","en"])for(const c of commandList(lang))assert.equal(resolveCommand(c.phrase),c.id);
+});
+test("local recognizer fails closed for unsupported API and absent pack",async()=>{
+  class Local {get processLocally(){return this.local}set processLocally(v){this.local=v}static async available(o){assert.deepEqual(o,{langs:["ru-RU"],processLocally:true});return "available"}}
+  const r=await localRecognizer(Local,"ru");assert.equal(r.processLocally,true);assert.equal(r.lang,"ru-RU");
+  await assert.rejects(localRecognizer(class {},"en"));
+  Local.available=async()=>"downloadable";await assert.rejects(localRecognizer(Local,"ru"));
+});
+test("microphone test constrains audio and stops all tracks",async()=>{
+  let stopped=0;const stream={getTracks:()=>[{stop:()=>stopped++},{stop:()=>stopped++}]};
+  const media={getUserMedia:async opts=>{assert.deepEqual(opts,{audio:{deviceId:{exact:"local"}},video:false});return stream}};
+  assert.equal(await openMicrophone(media,"local"),stream);stopStream(stream);assert.equal(stopped,2);
+  assert.equal(rmsLevel(new Uint8Array([128,128])),0);assert.ok(rmsLevel(new Uint8Array([0,255]))>.9);
+  await assert.rejects(openMicrophone(null,""));
+});
+test("cross-dimension evidence matrix counts positive snapshots without treating unknown as zero",()=>{
+  for(const [view,primary,secondary] of [["programs","product_id","user_id"],["users","user_id","product_id"],["computers","device_id","product_id"]]){
+    const m=buildReport(reportData,rf,view),cross=m.crossMatrix;assert.equal(cross.dimension,secondary);
+    for(const r of cross.rows)for(let i=0;i<cross.columns.length;i++){
+      const rows=reportData.metrics.filter(x=>x.source.channel_id==="POLL"&&x.dimensions[primary]===r.name&&x.dimensions[secondary]===cross.columns[i]);
+      assert.equal(r.cells[i].count,rows.length);assert.equal(r.cells[i].known,rows.filter(x=>x.value!==null).length);assert.equal(r.cells[i].positive,rows.filter(x=>x.value>0).length);
+    }
+  }
+  assert.equal(buildReport(reportData,rf,"analytics").crossMatrix,null)
 });

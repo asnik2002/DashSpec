@@ -137,3 +137,7 @@ ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture direct layout gesture and bounde
 ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture allowed calculated ratios and nearest-rank percentiles and duplicate rejection; real metric contracts NOT RUN
 ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture legacy trend metric migration and canonical configuration; browser and real storage NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,c64 c93 c100 fixture model and Canvas call tests; actual visual acceptance NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture distinct per-view KPIs and identity counts and cross-dimension drill; actual browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture shared report config panel and dual dimension cross-filter; actual browser NOT RUN
+M26-FR-001,docs/modules/M26.md,PASS,Fixture global settings controls and bilingual searchable help; browser and production settings ACL NOT RUN
+M22-FR-001,docs/modules/M22.md,PASS,Fixture strict voice allowlist and on-device recognition availability and mic mock; actual hardware model API ACL NOT RUN

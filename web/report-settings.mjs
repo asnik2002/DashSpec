@@ -9,9 +9,18 @@ export const reportTypes=Object.freeze({
 export const trendMetrics=Object.freeze(["mean","known-share","positive-share"]);
 export function defaultReportPage(view){
   if(!reportViews.includes(view))throw Error("Unknown report page");
-  const order=view==="analytics"?[...baseOrder.slice(0,-1),"sourceQuality","table"]:[...baseOrder];
+  const order=({
+    overview:[...baseOrder],programs:["ranking","trend","heat","table","quality","distribution"],
+    users:["ranking","table","heat","trend","quality","distribution"],
+    computers:["heat","ranking","table","trend","distribution","quality"],
+    analytics:["quality","distribution","sourceQuality","trend","ranking","heat","table"]
+  })[view];
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["heat","table","sourceQuality"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
-  widgets.trend.metric="mean";
+  widgets.trend.metric=view==="analytics"?"known-share":"mean";
+  if(view==="programs")widgets.trend.type="multi-line";
+  if(view==="users"){widgets.ranking.type="dot";widgets.trend.type="area"}
+  if(view==="computers")widgets.trend.type="column";
+  if(view==="analytics")widgets.quality.type="pie";
   return {order,widgets};
 }
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));

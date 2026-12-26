@@ -1,7 +1,8 @@
+import {voicePanel} from "./voice-ui.mjs";
 import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
 import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile} from "./report-settings.mjs";
 import {createReportFixture} from "./report-model.mjs";
-import {renderReport,resetReportZoom} from "./report-ui.mjs";
+import {renderReport,resetReportZoom,reportConfigPanel} from "./report-ui.mjs";
 import {advancedTypes,prepareAdvanced,drawAdvanced,layoutBeeswarm} from "./advanced-charts.mjs";
 import {channels,defaultSettings,parseFixtures,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv,histogram,ecdf,boxSummary,exportConfig,importConfig,assertCompatibleChartRows,decodeBookmarks,encodeBookmarks,saveBookmark,restoreBookmark,narrowFilters,drillObservation} from "./model.mjs";
 const $=id=>document.getElementById(id);
@@ -9,6 +10,8 @@ const ru={reportsLabel:"Отчёты",toolsLabel:"Инструменты",progra
 const en={reportsLabel:"Reports",toolsLabel:"Tools",programs:"By software",users:"By user",computers:"By computer",analytics:"Analytics",editor:"Chart designer",reportSubtitle:"Demonstration analytics — 60 days, synthetic snapshots",editorSubtitle:"Reference dataset: 72 observations for individual chart tests",shown:"Shown",residual:"Residual",retrospectiveFit:"Retrospective linear fit (not a forecast)",zoomFrom:"Zoom from",zoomTo:"to",zoomApply:"Apply date zoom",drillBack:"Back through filters",drill:"Drill to day",chartHeight:"Chart height, px",annotation:"Comment (not data)",mean:"Mean of known values",bookmarks:"Bookmarks (fixture)",bookmarkName:"Bookmark name",saveBookmark:"Add",loadBookmark:"Open",deleteBookmark:"Delete",densityBandwidth:"Kernel bandwidth (blank: auto)",cusumTarget:"CUSUM target (required)",normalQuantile:"N(0,1) quantiles",modeledDensity:"Modeled density",bandwidth:"Bandwidth",retrospectiveIMR:"Retrospective I chart (MR estimate; no alarms)",cumulativeDeviation:"Cumulative deviation",frequencyArea:"Frequency: area",frequencyRadius:"Frequency: radius",frequencyArc:"Frequency: arc length",stemKey:"stem × 10 + leaf",absentDays:"Days without observations",exportConfig:"Export settings",importConfig:"Import settings",sampleFrequency:"Sample value frequency (not metric sum)",endpoints:"First and last observations",fraction:"Sample fraction",quartiles:"Quartiles",whiskers:"Whiskers",outliers:"Outliers",bins:"Histogram bins",frequency:"Frequency",helpTitle:"Help and learning scenarios",overview:"Overview",compare:"Source comparison",catalog:"Visualization catalog",offline:"Offline mode",fixture:"Synthetic data only",notConnected:"SQL Server and sources not connected",language:"Language",theme:"Theme",from:"From",to:"To",product:"Software",channel:"Channel",user:"User",device:"Device",reset:"Reset",observations:"Observations",known:"Known values",peak:"Maximum observation",provisional:"Provisional",chart:"Observation trend",settings:"Settings",type:"Chart type",color:"Color",font:"Font, px",legend:"Legend",preview:"Preview",save:"Save",rollback:"Rollback",records:"Observations",sort:"Sort",date:"Date",value:"Value",pageSize:"Rows",unit:"Unit",status:"Status",details:"Details",reference:"Other channel",comparisonNote:"Sources are not added. Difference requires compatible metric, unit, period and scope.",search:"Search",requires:"Fields",acceptance:"Acceptance",footer:"NON-RELEASE · Local candidate · G0–G5 BLOCKED",all:"All",unknown:"Unknown",closed:"Closed",incomplete:"Incomplete",corrected:"Corrected",awaiting_close:"Awaiting closure",available:"Fixture renderer",unsupported:"Not implemented",empty:"No observations",incompatible:"Incompatible",compatible:"Comparable",chooseProduct:"Select one product for a series; matrix supports multiple products.",title:"Software usage overview",subtitle:"Demonstration observation snapshot",snapshot:"Provisional fixture day",saved:"Version",draft:"Preview",error:"Settings not applied",dayStatus:"Day status",observed:"observations",legendLabel:"Observed values",export:"CSV (fixture)",left:"Primary channel",right:"Other channel"};
 Object.assign(ru,{signedChange:"Разность соседних снимков",colorByValue:"Цвет по значению, полый контур — предварительность",hexCount:"Количество известных снимков в шестиугольной ячейке; контур — есть предварительные"});
 Object.assign(en,{signedChange:"Adjacent snapshot difference",colorByValue:"Color by value, open outline = provisional",hexCount:"Known snapshot count in hexagonal bin; outline = includes provisional"});
+Object.assign(ru,{helpShort:"Справка",voice:"Голосовой ввод",close:"Закрыть",settingsSection:"Раздел настроек",general:"Общие настройки",filtersTitle:"Фильтры и период"});
+Object.assign(en,{helpShort:"Help",voice:"Voice input",close:"Close",settingsSection:"Settings section",general:"General settings",filtersTitle:"Filters and date range"});
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
 let reportFilters=null,editorFilters=null;
@@ -51,8 +54,8 @@ const fmt=v=>v===null||v===undefined?"—":String(v);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function cell(row,text,cls){row.append(el("td",text,cls))}
 function replaceChildren(id,nodes){$(id).replaceChildren(...nodes)}
-function error(e){$("error").textContent=tr("error")+": "+e.message;$("error").hidden=false}
-function clearError(){$("error").hidden=true}
+function error(e){const target=$("settingsDialog").open?$("settingsError"):$("error");target.textContent=tr("error")+": "+e.message;target.hidden=false}
+function clearError(){$("error").hidden=true;$("settingsError").hidden=true}
 function filters(){return {channel:$("channel").value,product:$("product").value,user:$("user").value,device:$("device").value,from:$("from").value,to:$("to").value}}
 function selectOptions(id,values,all=true){const selected=$(id).value;replaceChildren(id,[...(all?[new Option(tr("all"),"")]:[]),...values.map(v=>new Option(v,v))]);if([...$(id).options].some(o=>o.value===selected))$(id).value=selected}
 function fillFilters(){
@@ -74,9 +77,28 @@ const helpPages={
  ["T14/T28 · Designer","Choose a supported type, color, font and axes. Preview does not save a version. Save creates a version; rollback appends a previous configuration. All 119 positions appear; unsupported types are not emulated."],
  ["T15 · Export","After saving settings, CSV contains filtered synthetic rows, provenance, day status and versions. Today's fixture is provisional. Production export and server authorization are not implemented."],
  ["G0–G5 · Limits","The demo does not connect to corporate databases or change licenses. All data are synthetic. Production roles/permissions, browser acceptance and integration are NOT RUN."] ]};
-function renderHelp(){replaceChildren("helpContent",helpPages[lang].map(([title,body])=>{const section=el("section");section.append(el("h3",title),el("p",body));return section}))}
+const extraHelp={
+ru:[
+["Навигация и верхняя панель","Обзор — общий портфель. По программам — пользователей и ПК по каждому ПО; по пользователям — ПО и ПК каждого пользователя; по компьютерам — ПО и пользователей каждого ПК; аналитика — полнота, P50/P95, раздельные каналы. Шестерёнка — общий центр настроек; вопрос — эта справка, поиск по разделам; микрофон — команды и проверка устройства. Язык RU/EN меняет интерфейс; тема Dark/Light/Contrast меняет оформление."],
+["Сценарий: найти ПО и его пользователей","Выберите По программам, период, POLL и нужное ПО. Нажмите строку рейтинга или ячейку тепловой карты для сужения фильтра; Назад по фильтрам возвращает предыдущее состояние. Сброс восстанавливает исходные условия. Колесо над трендом масштабирует окно, протягивание выделяет период, +/− и Escape или кнопки масштаба работают с клавиатуры."],
+["Сценарий: настроить отчёт","Шестерёнка → выберите любой отчёт. Вид, цвет применимых серий, шрифт, высота, подписи, комментарий, видимость и ширина настраиваются для каждого виджета; тренд поддерживает выбор показателя. Выше/Ниже или перетаскивание меняют порядок. В отчёте режим настройки расположения позволяет двигать и менять размер карточек. Сброс возвращает стандарт конкретной страницы. Опубликовать изменения сохраняет черновик всех страниц; Отменить черновик — возвращает сохранённое. Предпросмотр версии показывает выбранную ревизию; публикация добавляет новую. Импорт и экспорт JSON — только настройки."],
+["Конструктор: все кнопки","Настройки показывают/скрывают редактор. Тип диаграммы выбирает совместимый renderer; интервалы гистограммы, ширина ядра и цель CUSUM действуют только там, где используются. X/Y, цвет, шрифт, высота, легенда, комментарий — оформление. Предпросмотр проверяет изменения, Сохранить публикует, Откат добавляет прежнюю версию, Сброс — черновик стандартных настроек. Импорт/экспорт JSON переносит настройки. Закладки: Добавить сохраняет имя и текущий фильтр/представление, Открыть показывает, Удалить удаляет выбранную. Строки/сортировка управляют таблицей, ←/→ меняют страницу; Детали открывают наблюдение, CSV выгружает фильтр после публикации."],
+["Сравнение и каталог","Другой канал выбирает второй источник без объединения единиц; Δ только при совместимости. Поиск в каталоге фильтрует 119 позиций, статус рендерера отдельно от приёмки. Справка не обещает доступность неподдерживаемых типов."],
+["Голос: сценарий и приватность","Выберите текстовую проверку или локальное распознавание с установленным языковым пакетом. Проверить микрофон показывает уровень, выбор устройства действует на тест. Начать распознавание доступно только для локального режима; Остановить и закрытие освобождают микрофон. Кнопки списка команд и текстовая проверка выполняют только разрешённую навигацию, фильтры, темы, язык и помощь. Облако запрещено. Неизвестные команды не выполняются."],
+["Что означают числа","Количество снимков не равно длительности работы. Положительные снимки не доказывают активность весь день. Разные пользователи/ПК/ПО считаются по полученным строкам, не по всей сети. Неизвестное не ноль; сегодняшний синтетический день предварительный. Реальные CPU, сессии, лицензии, роли и серверные настройки не подключены."] ],
+en:[
+["Navigation and toolbar","Overview is the portfolio; software shows users and PCs per product; users shows software and PCs per user; computers shows software and users per PC; analytics shows completeness, percentiles and separate channels. Gear opens settings; question opens searchable help; microphone opens voice controls. RU/EN changes language; theme changes appearance."],
+["Scenario: find software and users","Choose By software, dates, POLL and product. Click a rank or heat cell to narrow; Back through filters restores the previous scope; Reset restores defaults. Use wheel or drag to zoom the trend, or +/− and Escape and zoom buttons."],
+["Scenario: configure reports","Gear → select a report. Change compatible type, color, font, height, captions, note, visibility and width; choose trend measure. Move cards using Up/Down or drag; dashboard edit mode supports resizing. Reset affects the selected page. Publish saves all draft pages; Discard restores saved state. Preview revision and publish creates a new version; export/import JSON transfers settings only."],
+["Designer controls","Settings toggles the editor. Type selects the renderer; bins, kernel bandwidth and CUSUM target apply where applicable. X/Y, color, font, height, legend and comment control presentation. Preview validates, Save publishes, Rollback appends the prior revision, Reset drafts defaults. JSON import/export transfers settings. Bookmark Add saves named scope/view, Open previews, Delete removes selected. Sort/rows and arrows control the table; Details opens an observation; CSV exports filtered rows after publishing."],
+["Comparison and catalog","Other channel selects the second source; delta requires comparable metrics and scopes. Search filters all 119 catalog positions; renderer is not acceptance."],
+["Voice and privacy","Choose typed test or on-device recognition with an installed language pack. Test microphone displays level; selected device applies to the test only. Start recognition is available only in local mode; Stop or close releases the microphone. Commands are limited to navigation, filters, theme, language and help. Cloud is disabled; unknown requests are rejected."],
+["Meaning and limits","Snapshots are not runtime or full-day activity. Distinct identities come from received rows, not a full network inventory. Unknown is not zero; today's fixture is provisional. Real CPU, sessions, licenses, roles and server settings are disconnected."]]};
+function renderHelp(){const q=$("helpSearch").value.trim().toLowerCase();replaceChildren("helpContent",[...extraHelp[lang],...helpPages[lang]].filter(pair=>pair.join(" ").toLowerCase().includes(q)).map(([title,body])=>{const section=el("section");section.append(el("h3",title),el("p",body));return section}))}
 function setLanguage(){
   document.documentElement.lang=lang;renderHelp();
+  for(const [id,k] of [["openSettings","settings"],["openHelp","helpShort"],["openVoice","voice"]]){$(id).title=tr(k);$(id).setAttribute("aria-label",tr(k))}
+
   document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));
   $("title").textContent=tr(view==="overview"?"title":view);$("subtitle").textContent=tr(view==="editor"?"editorSubtitle":"reportSubtitle");
   $("maturity").textContent=tr("snapshot")+": "+data.business_day+" · "+tr("provisional");
@@ -254,6 +276,66 @@ function renderCatalog(){
   $("catalogCount").textContent=catalog.length+" · "+catalog.filter(x=>x.status==="fixture-renderer").length+" "+tr("available");
   replaceChildren("catalogRows",catalog.filter(x=>(x.id+" "+x.label).toLowerCase().includes(q)).map(x=>{const r=el("tr");cell(r,x.id);cell(r,x.label);cell(r,tr(x.status==="fixture-renderer"?"available":"unsupported"));cell(r,x.required_fields.join(", ")||"—");cell(r,x.acceptance);return r}));
 }
+let settingsTarget="general",configHome=null,configWasHidden=false,stopVoice=null;
+function restoreEditorConfig(){
+  if(configHome){configHome.append($("config"));$("config").hidden=configWasHidden;configHome=null}
+}
+function mirrorControl(id,caption){
+  const original=$(id),copy=original.cloneNode(true);copy.removeAttribute("id");copy.value=original.value;
+  copy.onchange=()=>{original.value=copy.value;original.dispatchEvent(new Event(id==="search"?"input":"change"));};
+  const l=el("label",caption);l.append(copy);return l;
+}
+function renderSettings(){
+  if(!$("settingsDialog").open)return;
+  const host=$("settingsBody"),section=$("settingsSection"),options=["general","filtersTitle",...reportViews,"editor","compare","catalog"];
+  restoreEditorConfig();section.replaceChildren(...options.map(v=>new Option(tr(v),v)));section.value=settingsTarget;
+  host.replaceChildren();
+  if(reportViews.has(settingsTarget)){
+    const target=settingsTarget;host.append(reportConfigPanel(target,lang,reportConfig.pages[target],next=>{
+      try{setReportDraft(updateReportPage(reportConfig,target,next))}catch(e){error(e)}
+    },reportSession(),true));return
+  }
+  if(settingsTarget==="editor"){
+    if(view!=="editor"){showView("editor");return}
+    const c=$("config");configHome=c.parentNode;configWasHidden=c.hidden;c.hidden=false;host.append(c);
+    const wrap=el("div",undefined,"settings-controls");wrap.append(mirrorControl("sort",tr("sort")),mirrorControl("pageSize",tr("pageSize")));host.append(wrap);return
+  }
+  const wrap=el("div",undefined,"settings-controls");
+  if(settingsTarget==="general"){
+    wrap.append(mirrorControl("lang",tr("language")),mirrorControl("theme",tr("theme")),mirrorControl("pageSize",tr("pageSize")));
+    host.append(wrap,el("p",lang==="ru"?"Тема и число строк вступают в силу сразу; для сохранения общего профиля используйте Сохранить в разделе конструктора. Настройки серверов, ролей и источников пока недоступны.":"Theme and row count apply immediately; use Save in the designer to persist the shared profile. Server, role and source settings are not connected."));
+  }else if(settingsTarget==="filtersTitle"){
+    for(const id of ["from","to","product","channel","user","device"])wrap.append(mirrorControl(id,tr(id)));
+    host.append(wrap);const reset=el("button",tr("reset"));reset.onclick=()=>$("resetFilters").click();host.append(reset)
+  }else if(settingsTarget==="compare"){if(view!=="compare"){showView("compare");return}wrap.append(mirrorControl("other",tr("reference")));host.append(wrap,el("p",tr("comparisonNote")))}
+  else if(settingsTarget==="catalog"){if(view!=="catalog"){showView("catalog");return}wrap.append(mirrorControl("search",tr("search")));host.append(wrap)}
+}
+function openDialog(id){
+  for(const other of ["settingsDialog","helpDialog","voiceDialog"])if(other!==id&&$(other).open){if(other==="voiceDialog")stopVoice?.();if(other==="settingsDialog")restoreEditorConfig();$(other).close()}
+  if(!$(id).open)$(id).showModal();
+  if(id==="settingsDialog")renderSettings();
+  if(id==="helpDialog")renderHelp();
+  if(id==="voiceDialog"){stopVoice?.();stopVoice=voicePanel($("voiceBody"),lang,executeVoice)}
+}
+function executeVoice(command){
+  stopVoice?.();$("voiceDialog").close();
+  if(reportViews.has(command)||["editor","compare","catalog"].includes(command))showView(command);
+  else if(command==="reset")$("resetFilters").click();
+  else if(command==="back")$("drillBack").click();
+  else if(command==="help")openDialog("helpDialog");
+  else if(command==="settings")openDialog("settingsDialog");
+  else if(["dark","light","contrast"].includes(command)){$("theme").value=command==="contrast"?"high-contrast":command;$("theme").dispatchEvent(new Event("change"))}
+  else if(["ru","en"].includes(command)){$("lang").value=command;$("lang").dispatchEvent(new Event("change"))}
+}
+function setupDialogs(){
+  $("openSettings").onclick=()=>openDialog("settingsDialog");$("openHelp").onclick=()=>openDialog("helpDialog");$("openVoice").onclick=()=>openDialog("voiceDialog");
+  $("settingsSection").onchange=()=>{settingsTarget=$("settingsSection").value;clearError();renderSettings()};
+  $("helpSearch").oninput=renderHelp;
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
+  $("voiceDialog").addEventListener("close",()=>{stopVoice?.();stopVoice=null});
+  $("settingsDialog").addEventListener("close",restoreEditorConfig);
+  window.addEventListener("pagehide",()=>stopVoice?.());
+}
 function render(){
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
@@ -262,6 +344,7 @@ function render(){
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
+  renderSettings();
 }
 function showView(v){
   const nextData=v==="editor"?editorData:reportData;
@@ -284,7 +367,7 @@ async function boot(){
   settings=history.at(-1).settings;
   try{reportStoredRaw=localStorage.getItem(reportConfigKey);if(reportStoredRaw!==null){reportHistory=decodeReportHistory(reportStoredRaw);reportConfig=reportPublished(reportHistory).config}}catch{reportConfigWarning=true}
   replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
-  fillFilters();syncControls();setLanguage();showView("overview");
+  fillFilters();syncControls();setLanguage();showView("overview");setupDialogs();
   try{bookmarks=readBookmarks();refreshBookmarks()}catch(e){refreshBookmarks();error(e)}
   $("saveBookmark").onclick=()=>{try{persistBookmarks(saveBookmark(readBookmarks(),{name:$("bookmarkName").value.trim(),filters:filters(),settings:validateView(settings,filters()),sourceVersion:history.at(-1).version},data,catalog));$("bookmarkName").value="";clearError()}catch(e){error(e)}};
   $("loadBookmark").onclick=()=>{try{applyBookmark(restoreBookmark(readBookmarks(),$("bookmarkList").value,data,catalog))}catch(e){error(e)}};

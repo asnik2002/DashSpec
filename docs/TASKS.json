@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Direct fixture report card edit/drag/resize/keyboard/width in explicit draft, duplicate guard; ratio trend and sample quantiles. Browser/API/ACL NOT RUN.",
-      "local_evidence": "157 Python + 109 Node PASS (266); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "Distinct reports by software/user/device with cross-dimensional drill, report-specific KPI and data-driven reach tables; central settings navigation; full browser/API/ACL NOT RUN.",
+      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture direct layout uses existing settings history, legacy trend measure migration, canonical settings ordering. No real storage/CAS/ACL/browser acceptance.",
-      "local_evidence": "157 Python + 109 Node PASS (266); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "Shared report settings panel accessible in report or central dialog; report type/default layout distinctions; existing saved profiles retained. Browser runtime and real integrations NOT RUN.",
+      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "46/119 fixture-renderer positions (+3 c64/c93/c100); 73 NOT IMPLEMENTED, 0 accepted. Direct report drag/resize and calculated measure selection. Browser and production acceptance NOT RUN.",
-      "local_evidence": "157 Python + 109 Node PASS (266); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "46/119 fixture-renderer, 73 not implemented; report-specific default layouts, per-view KPIs/profile columns, software×users / users×software / devices×software evidence matrices and dual drill. Browser acceptance NOT RUN.",
+      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
     },
     {
       "task_id": "T29",
@@ -1431,8 +1431,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Independent fixture structured metric broker and report draft; explicit channel, scope and provenance. Model/voice/C-05 API/real ACL NOT RUN.",
-      "local_evidence": "141 Python + 14 Node PASS; real integration and mandatory acceptance NOT RUN."
+      "progress_note": "Fixture RU/EN strict voice-command allowlist; typed command execution, on-device recognition only after language-pack availability, microphone test using local stream level, stop lifecycle; cloud prohibited. Real hardware recognition/model/API/ACL NOT RUN.",
+      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
     },
     {
       "task_id": "T33",
@@ -1473,8 +1473,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture RU/EN help in existing web client, function IDs and explicit limitations; training/wizard/full settings and browser runtime NOT RUN.",
-      "local_evidence": "127 Python + 13 Node PASS (20 new); required SQL/API/ACL/browser/real source tests NOT RUN"
+      "progress_note": "Central settings dialog for all existing form controls, five independent report settings profiles, editor/filters/general/compare/catalog; searchable bilingual help and scenarios, voice dialog. Production settings/ACL/wizard/runtime NOT RUN.",
+      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
     },
     {
       "task_id": "T34",
