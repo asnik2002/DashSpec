@@ -66,8 +66,9 @@ export function validateReportConfig(config){
   if(!exact(config,["schema","pages"])||config.schema!==1||!exact(config.pages,reportViews))throw Error("Invalid report settings version");
   return {schema:1,pages:Object.fromEntries(reportViews.map(v=>[v,validateReportPage(config.pages[v],v)]))};
 }
+export const reportProfileMax=256*1024;
 export function decodeReportConfig(text){
-  if(typeof text!=="string"||text.length>65536)throw Error("Invalid report settings size");
+  if(typeof text!=="string"||text.length>reportProfileMax)throw Error("Invalid report settings size");
   return validateReportConfig(JSON.parse(text));
 }
 export function updateReportPage(config,view,page){
@@ -131,10 +132,11 @@ export function publishReportHistory(history,draft,expectedVersion){
 }
 export function exportReportProfile(history){
   const r=reportPublished(history);
-  return JSON.stringify({kind:"dashspec-fixture-report-profile",schema:1,sourceVersion:r.version,config:r.config},null,2);
+  const text=JSON.stringify({kind:"dashspec-fixture-report-profile",schema:1,sourceVersion:r.version,config:r.config},null,2);
+  if(text.length>reportProfileMax)throw Error("Report profile size limit");return text;
 }
 export function importReportProfile(text){
-  if(typeof text!=="string"||text.length>65536)throw Error("Invalid report profile size");
+  if(typeof text!=="string"||text.length>reportProfileMax)throw Error("Invalid report profile size");
   const p=JSON.parse(text);
   if(!exact(p,["kind","schema","sourceVersion","config"])||p.kind!=="dashspec-fixture-report-profile"||p.schema!==1||
     !Number.isSafeInteger(p.sourceVersion)||p.sourceVersion<1)throw Error("Invalid report profile");
