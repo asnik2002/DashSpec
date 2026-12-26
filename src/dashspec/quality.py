@@ -103,3 +103,54 @@ def resolve(profile, observations, *, as_of, target):
             "selected":chosen,"value":chosen["observation"]["value"] if chosen else None,
             "reason":("primary" if chosen is first else "fallback:"+first["reason"]) if chosen else
                       ("comparison_only" if mode=="compare" else "no_eligible_source")}
+
+# M10 integration slice: use the same resolver; do not create a competing metric engine.
+_REVISION_FIELDS=("data_mode","organization_id","department_id","product","metric","scope",
+                  "unit","semantics","definition_version","period","source_id","channel_id",
+                  "value","coverage","quality","observed_at","received_at","evidence_ref",
+                  "revision","mapping_version","day_status")
+
+def resolve_scoped_revisions(principal, profile, observations, *, as_of, target, organization, department):
+    """Reference integration for already-mapped fixtures, not an API or SQL repository.
+
+    Exactly one requested organization, department, product, scope and period.
+    Apply C-08 row/field grants *before* selecting visible revisions or comparing.
+    Inputs must be a single metric candidate per channel for that requested window;
+    a different metric is retained as incompatible, never treated as like-for-like.
+    """
+    from .access import authorized_rows
+    as_of=utc(as_of)
+    if not isinstance(organization,str) or not organization or not isinstance(department,str) or not department:
+        raise ContractError("explicit organization and department required")
+    filters={"organization_id":organization,"department_id":department,
+             "product":target.get("product"),"scope":target.get("scope"),"period":target.get("period")}
+    if any(not isinstance(v,str) or not v for v in filters.values()):
+        raise ContractError("explicit scoped target required")
+    rows=authorized_rows(principal, observations, action="compare", fields=_REVISION_FIELDS, filters=filters)
+    visible={}
+    for row in rows:
+        received,observed=utc(row["received_at"]),utc(row["observed_at"])
+        if received>as_of:continue
+        validate_source(row["source_id"],row["channel_id"],fixture=True,profile="test")
+        if observed>received or type(row["revision"]) is not int or row["revision"]<1:
+            raise ContractError("invalid observation revision")
+        if not isinstance(row["mapping_version"],str) or not row["mapping_version"] or row["day_status"] not in (
+            "provisional","awaiting_close","closed","corrected","incomplete"):
+            raise ContractError("mapping version and day maturity required")
+        key=(row["source_id"],row["channel_id"])
+        if key not in [tuple(p) for p in profile["order"]]:continue
+        revisions=visible.setdefault(key,{})
+        previous=revisions.get(row["revision"])
+        if previous is not None and previous!=row:raise ContractError("conflicting observation revision")
+        revisions[row["revision"]]=row
+    selected=[]
+    for revisions in visible.values():
+        history=[revisions[n] for n in sorted(revisions)]
+        for a,b in zip(history,history[1:]):
+            if a["received_at"]>=b["received_at"]:
+                raise ContractError("nonmonotonic observation history")
+        # A channel cannot silently switch metric semantics inside one revision stream.
+        if len({(r["metric"],r["unit"],r["semantics"],r["definition_version"]) for r in history})!=1:
+            raise ContractError("mixed metric revision stream")
+        selected.append(history[-1])
+    return resolve(profile,selected,as_of=as_of,target=target)

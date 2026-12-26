@@ -65,7 +65,7 @@ export function compare(data,filters,a,b){
   const byKey=new Map(right.map(r=>[key(r),r]));const pairs=[];
   for(const x of left){
     const y=byKey.get(key(x));byKey.delete(key(x));
-    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit);
+    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage);
     pairs.push({left:x,right:y??null,compatible,delta:compatible&&x.value!==null&&y.value!==null?y.value-x.value:null});
   }
   for(const y of byKey.values())pairs.push({left:null,right:y,compatible:false,delta:null});
@@ -106,4 +106,28 @@ export function histogram(values,bins){
   const result=Array.from({length:bins},(_,i)=>({lower:min+i*width,upper:i===bins-1?max:min+(i+1)*width,count:0}));
   for(const v of values)if(v!==null)result[Math.min(bins-1,Math.floor((v-min)/width))].count++;
   return {bins:result,missing};
+}
+
+// Distribution views use observed samples only; no interpolation of time or missing observations.
+function sortedSamples(values){
+  if(!Array.isArray(values)||values.some(v=>v!==null&&(!Number.isFinite(v)||v<0)))throw Error("Invalid samples");
+  return {known:values.filter(v=>v!==null).sort((a,b)=>a-b),missing:values.filter(v=>v===null).length};
+}
+export function ecdf(values){
+  const {known,missing}=sortedSamples(values),points=[];
+  for(let i=0;i<known.length;i++){
+    if(i===known.length-1||known[i]!==known[i+1])points.push({x:known[i],fraction:(i+1)/known.length});
+  }
+  return {points,known:known.length,missing};
+}
+export function boxSummary(values){
+  const {known,missing}=sortedSamples(values),n=known.length;
+  if(!n)return {known:0,missing,summary:null};
+  // Linear quantiles (type 7); Tukey 1.5 IQR fences, whiskers at observed values.
+  const quantile=p=>{const i=(n-1)*p,j=Math.floor(i);return known[j]+(known[Math.min(j+1,n-1)]-known[j])*(i-j)};
+  const q1=quantile(.25),median=quantile(.5),q3=quantile(.75),iqr=q3-q1;
+  const lowerFence=q1-1.5*iqr,upperFence=q3+1.5*iqr;
+  const inside=known.filter(v=>v>=lowerFence&&v<=upperFence);
+  return {known:n,missing,summary:{q1,median,q3,lower:inside[0],upper:inside.at(-1),
+    outliers:known.filter(v=>v<lowerFence||v>upperFence),min:known[0],max:known.at(-1)}};
 }

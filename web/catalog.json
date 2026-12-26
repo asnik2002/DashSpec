@@ -298,10 +298,13 @@
     "id": "c27",
     "label": "Box Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "box",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1014,10 +1017,13 @@
     "id": "c95",
     "label": "ECDF",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "ecdf",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

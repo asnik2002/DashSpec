@@ -102,3 +102,8 @@ M06-FR-002,docs/modules/M06.md,PASS,Fixture read-only keyset SELECT plan; real s
 M21-FR-001,docs/modules/M21.md,PASS,Fixture allowlisted versioned dimension import and cursor/replay; actual connector API/ACL/worker NOT RUN
 M22-FR-001,docs/modules/M22.md,PASS,Fixture strict controlled broker scoped read and draft/no action; actual model/voice/API/ACL NOT RUN
 M14-FR-003,docs/modules/M14.md,PASS,Fixture histogram bin model and config validation; browser runtime/full catalog NOT RUN
+M25-FR-003,docs/modules/M25.md,PASS,Fixture integrated poll-to-report negative and retry scenarios; full G1/G2 NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped as-of revision resolver on three sources and four channels; real reconciliation NOT RUN
+M24-FR-002,docs/modules/M24.md,PASS,Fixture batch/job recovery and fencing/health sequence; real SQL backup restore upgrade NOT RUN
+M25-FR-004,docs/modules/M25.md,PASS,Bounded local CPU-only benchmark 100k fixtures; SQL concurrent load and SLO NOT RUN
+M14-FR-004,docs/modules/M14.md,PASS,Fixture ECDF and Tukey box model; runtime and complete visual acceptance NOT RUN

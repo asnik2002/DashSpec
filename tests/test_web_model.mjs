@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,decodeHistory,parseFixtures,filterRows,summary,compare,paginate,histogram} from "../web/model.mjs";
+import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,decodeHistory,parseFixtures,filterRows,summary,compare,paginate,histogram,ecdf,boxSummary} from "../web/model.mjs";
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,9);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,11);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -33,3 +33,8 @@ test("lollipop and independent dot use actual series bindings",()=>{
 });
 
 test("histogram preserves zero, right edge and missing",()=>{assert.deepEqual(histogram([0,1,2,null],2),{bins:[{lower:0,upper:1,count:1},{lower:1,upper:2,count:2}],missing:1});assert.deepEqual(histogram([0,0,null],8),{bins:[{lower:0,upper:0,count:2}],missing:1});assert.deepEqual(histogram([null],8),{bins:[],missing:1});assert.throws(()=>histogram([NaN],8));assert.throws(()=>validateSettings({bins:33},catalog));assert.equal(validateSettings({chart:"c49",bins:5},catalog).bins,5)});
+
+test("ECDF ties, zero, missing and terminal fraction",()=>{assert.deepEqual(ecdf([2,0,2,null]),{points:[{x:0,fraction:1/3},{x:2,fraction:1}],known:3,missing:1});assert.deepEqual(ecdf([null]),{points:[],known:0,missing:1});assert.throws(()=>ecdf([Infinity]));assert.equal(validateSettings({chart:"c95"},catalog).chart,"c95")});
+test("Tukey box uses explicit quantile and observed whiskers",()=>{const r=boxSummary([0,1,2,3,100,null]);assert.deepEqual(r,{known:5,missing:1,summary:{q1:1,median:2,q3:3,lower:0,upper:3,outliers:[100],min:0,max:100}});assert.equal(boxSummary([null]).summary,null);assert.equal(boxSummary([5]).summary.median,5);assert.equal(validateSettings({chart:"c27"},catalog).chart,"c27")});
+
+test("comparison rejects unequal coverage or grain",()=>{const changed=structuredClone(data);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT")r.coverage=.5;assert.equal(compare(changed,f,"GUARD","SESS-COUNT").every(x=>x.delta===null),true);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT"){r.coverage=1;r.grain="day"}assert.equal(compare(changed,f,"GUARD","SESS-COUNT").every(x=>!x.compatible),true)});
