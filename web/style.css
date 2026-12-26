@@ -139,3 +139,9 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .panel-head>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1100px){.workspace{grid-template-columns:minmax(0,1fr)}.workspace>.config{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace>.config>h2,.workspace>.config>h3{grid-column:1/-1}}
 @media(max-width:650px){.workspace>.config{grid-template-columns:minmax(0,1fr)}}
+
+/* Match the program ranking to its neighboring chart without stretching other widgets. */
+@media(min-width:1001px){
+.report-grid>.program-ranking-match:not(.report-wide){align-self:stretch;display:flex;flex-direction:column;min-height:0}
+.report-grid>.program-ranking-match:not(.report-wide)>.rank-list{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+}
