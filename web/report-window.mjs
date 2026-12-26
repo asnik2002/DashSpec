@@ -1,10 +1,10 @@
 // Bounded presentation: exact filtering before paging, no truncation of underlying report totals.
 export function pageReportRows(rows,{page=0,size=50,match=()=>true}={}){
  if(!Array.isArray(rows)||!Number.isSafeInteger(page)||page<0||![25,50,100,200].includes(size)||typeof match!=="function")throw Error("Invalid report page");
- let count=0;const window=[];
- for(const r of rows){if(!match(r))continue;if(count>=page*size&&count<(page+1)*size)window.push(r);count++}
+ let count=0;const window=[],tail=new Array(size);
+ for(const r of rows){if(!match(r))continue;tail[count%size]=r;if(Math.floor(count/size)===page)window.push(r);count++}
  const pages=Math.max(1,Math.ceil(count/size)),index=Math.min(page,pages-1);
- if(index!==page)return pageReportRows(rows,{page:index,size,match});
+ if(index!==page){const length=count-index*size;for(let i=0;i<length;i++)window.push(tail[i])}
  return {rows:window,total:count,index,pages,sourceTotal:rows.length};
 }
 // Aggregate adjacent distinct numeric values into at most 'limit' bins, preserving frequency.
