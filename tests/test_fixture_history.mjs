@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createAgentFixture,createReportFixture} from "../web/report-model.mjs";
-import {createSourceFixture} from "../web/source-data.mjs";
+import {createSourceFixture,executiveSummary} from "../web/source-data.mjs";
 
 const day=value=>new Date(value).toISOString().slice(0,10);
 test("agent fixture spans 365 calendar days through its as-of date",()=>{
@@ -25,4 +25,12 @@ test("report fixture spans 365 days and keeps the current day provisional",()=>{
  const dates=new Set(report.metrics.map(r=>day(r.period.from)));
  assert.equal(dates.size,365);
  assert.ok(report.metrics.filter(r=>day(r.period.from)==="2026-12-26").every(r=>r.day_status==="provisional"));
+});
+
+test("license analytics reports utilization, underuse and near-capacity without inferring from POLL",()=>{
+ const report=createReportFixture(),source=createSourceFixture(),filters={channel:"POLL",product:"",user:"",device:"",from:"2025-12-27",to:"2026-12-26"};
+ const summary=executiveSummary(report,source,filters);
+ assert.ok(Number.isFinite(summary.cards[4]));assert.ok(Number.isFinite(summary.cards[8]));assert.ok(Number.isFinite(summary.licenseAverage));
+ assert.ok(summary.licenseRanking.length>0);assert.ok(Array.isArray(summary.licenseUnderused));assert.ok(Array.isArray(summary.licenseNearCapacity));
+ assert.ok(source.licenseSamples.some(r=>r.used===0));
 });
