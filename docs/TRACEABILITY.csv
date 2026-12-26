@@ -72,3 +72,6 @@ M00-FR-002,docs/modules/M00.md,PASS,Локальный узкий тестовы
 M00-FR-003,docs/modules/M00.md,PASS,Локальный узкий тестовый срез: settings validation prototype; не означает приёмку модуля
 M25-FR-001,docs/modules/M25.md,PASS,Локальный узкий тестовый срез: fail-closed gate; не означает приёмку модуля
 M25-FR-002,docs/modules/M25.md,PASS,Локальный узкий тестовый срез: synthetic fixtures and negative contract tests; не означает приёмку модуля
+M01-FR-001,docs/modules/M01.md,PASS,Только offline manifest/hash/guard tests; actual T-SQL NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Локальная нормализация пяти полей и сетка; read-only live NOT RUN
+M09-FR-001,docs/modules/M09.md,PASS,Только GCC fixture pagination и FlexLM count parser; live NOT RUN

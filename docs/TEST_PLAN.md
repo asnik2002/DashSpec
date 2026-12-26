@@ -10,3 +10,6 @@
 CI manual-only, не запускался: расход hosted runner не согласован. Не включать обязательный запуск до согласования квоты/runner. Статическая проверка Python syntax + тесты; независимый lint/type checker не установлен (NOT RUN).
 Отдельная матрица SQL: SERVERPROPERTY version/edition, compatibility, доступ к sys metadata, разрешённый DDL отдельной тестовой БД, transaction/UTC, идемпотентные миграции, auth/RBAC, backup/restore, нагрузка. Все NOT RUN — нет разрешённого SQL Server. Запросы не выполнялись. Проверки реальных Guardant/SRC-SESS/SRC-POLL отдельно NOT RUN.
 Полная приёмка §11–13 обязательна; TRACEABILITY.csv фиксирует требования и текущую фактическую обеспеченность, не угадывать PASS. G0–G5 BLOCKED, отрицательный тест FAIL/NOT RUN проверяет блокировку.
+
+### T03/T09/T19/T20 (локальный срез)
+26 unit/contract tests, включая сухую проверку checksum/DB guard, точную сетку 5 мин/DST, NULL/0, конфликт/повтор/позднее наблюдение, GCC complete/error и lmstat missing/0. SQL render — только текст, не исполнение. Источники: fixture JSON; фактический HTTP/lmutil/SQL NOT RUN. Проверки ACL/restore/upgrade/repeat на сервере обязательны. Никаких hosted CI запусков.

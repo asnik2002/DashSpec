@@ -2,7 +2,7 @@
   "project": "DashSpec / CAD Software Intelligence Professional Enterprise",
   "spec_revision": "2.0 + MS-01 + ADS-01 + ADS-02",
   "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-  "baseline_status": "Snapshot; recheck HEAD before implementation; no implementation performed",
+  "baseline_status": "Candidate ongoing; main baseline unchanged; candidate commits in PR #2.",
   "local_root": "N:\\ПО\\II\\DashSpec",
   "repository": "https://github.com/asnik2002/DashSpec",
   "target_db": "Microsoft SQL Server",
@@ -57,8 +57,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Обследование репозитория выполнено; инфраструктура и права владельцем не подтверждены.",
-      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "progress_note": "Уточнены 5 полей и разрешён выбор документированных read-only интерфейсов; SQL/agent schema/timezone/версии реальные NOT RUN.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T01",
@@ -100,8 +100,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Предлагаемые контракты и ownership; заморозка требует согласования G0.",
-      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "progress_note": "Контракты ещё не заморожены; ADR-002 уточняет кандидатный mapping и семантику, интеграция не утверждена.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T02",
@@ -143,8 +143,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Локальный harness; проверка CI и SQL в реальной среде не выполнена.",
-      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "progress_note": "26 локальных тестов PASS; SQL/реальные интерфейсы/CI NOT RUN.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T03",
@@ -178,9 +178,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "dbmeta",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t03",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -188,7 +188,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Кандидатные 3 T-SQL миграции, offline plan, checksum/transaction/DB guard; SQL execution/ACL/upgrade/restore NOT RUN; G0 блокирует внедрение.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T04",
@@ -422,9 +424,9 @@
         "docs/modules/M06.md"
       ],
       "proposed_owned_area": "agent (состояние адаптера)",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t09",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -432,7 +434,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Досрочная чистая нормализация 5 полей и synthetic test; без подключения, cursor и persistence не реализованы; зависимость T08 открыта.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T10",
@@ -830,9 +834,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "license",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t19",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -840,7 +844,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Документированы классический монитор и GCC GET; чистый разбор fixture, не production коннектор; T08/T18 и реальный endpoint открыты.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T20",
@@ -872,9 +878,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "license",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t20",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -882,7 +888,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Документированы lmstat feature totals; argv builder и parse fixture, не запуск; SESS-COUNT самостоятельный интерфейс неизвестен; T08/T18 открыты.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
     },
     {
       "task_id": "T21",
