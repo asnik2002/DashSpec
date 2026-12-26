@@ -90,7 +90,19 @@ export function utilitySummary(rows){
 }
 const max=arr=>arr.length?arr.reduce((a,b)=>Math.max(a,b),-Infinity):null,min=arr=>arr.length?arr.reduce((a,b)=>Math.min(a,b),Infinity):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
 const round=n=>n===null?null:Math.round(n*100)/100;
+const executiveCache=new WeakMap();
 export function executiveSummary(report,source,f){
+ if(report?.data_mode!=="fixture"||source?.data_mode!=="fixture")throw Error("Fixture only");
+ if(!Object.isFrozen(report.metrics)||!Object.isFrozen(source))return computeExecutiveSummary(report,source,f);
+ let sources=executiveCache.get(report);if(!sources){sources=new WeakMap();executiveCache.set(report,sources)}
+ let entries=sources.get(source);if(!entries){entries=new Map();sources.set(source,entries)}
+ const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??""]);
+ if(entries.has(key))return entries.get(key);
+ const result=computeExecutiveSummary(report,source,f);
+ if(entries.size>=40)entries.delete(entries.keys().next().value);
+ entries.set(key,result);return result;
+}
+function computeExecutiveSummary(report,source,f){
  if(report.data_mode!=="fixture"||source.data_mode!=="fixture")throw Error("Fixture only");
  const selected=filterRows(report,{...f,channel:"POLL"}),usage=estimatePollUsage(selected),rows=selected.filter(r=>r.value===1).map(r=>({product:r.dimensions.product_id,user:r.dimensions.user_id,device:r.dimensions.device_id,time:r.period.from,date:day(r.period.from)}));
  const daily=new Map(),slots=new Map(),byUser=new Map(),byUserSlot=new Map(),byProduct=new Map(),userTime=new Map(),userPeak=new Map();
