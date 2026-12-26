@@ -88,7 +88,7 @@ const countBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=key===
 export function utilitySummary(rows){
  return {total:rows.length,unique:new Set(rows.map(r=>r.utility)).size,users:new Set(rows.map(r=>r.user)).size,devices:new Set(rows.map(r=>r.device)).size,groups:Object.fromEntries(["location","project","product","user","utility","hour"].map(k=>[k,countBy(rows,k)]))};
 }
-const max=arr=>arr.length?Math.max(...arr):null,min=arr=>arr.length?Math.min(...arr):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
+const max=arr=>arr.length?arr.reduce((a,b)=>Math.max(a,b),-Infinity):null,min=arr=>arr.length?arr.reduce((a,b)=>Math.min(a,b),Infinity):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
 const round=n=>n===null?null:Math.round(n*100)/100;
 export function executiveSummary(report,source,f){
  if(report.data_mode!=="fixture"||source.data_mode!=="fixture")throw Error("Fixture only");
