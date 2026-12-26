@@ -216,7 +216,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const w=config.widgets[id],p=panels.get(id);
     p.style.fontSize=w.fontSize+"px";p.style.setProperty?.("--widget-font",w.fontSize+"px");p.style.setProperty?.("--widget-height",w.height+"px");
     const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;p.append(heading);
-    if(["trend","ranking","heat","quality","distribution"].includes(id))addFullscreenButton(p,lang,heading);
+    if(["trend","ranking","heat","quality","distribution","table","gantt"].includes(id))addFullscreenButton(p,lang,heading);
     if(onConfig&&w.visible){
       let suppressCtrlClick=false;const clear=()=>{if(ctrlGesture?.widget!==id)return;ctrlGesture=null;p.classList.remove?.("ctrl-dragging");ctrlTarget?.classList.remove?.("ctrl-drop-target");ctrlTarget=null};
       const targetAt=e=>{const hit=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-widget]");return hit&&grid.contains?.(hit)?hit:null};
@@ -394,14 +394,16 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     function draw(reset=false){
       if(reset){page=0;filtered=null}
       if(filtered===null)filtered=hasTableRecordFilter(view,scope)?source.filter(r=>tableRecordMatches(view,scope,values(r))):source;
-      const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages-1);
-      pageData={rows:filtered.slice(page*size,(page+1)*size),total:filtered.length,index:page,pages,sourceTotal:source.length};
+      const expanded=parent.classList.contains("chart-expanded"),effectiveSize=expanded?Math.max(size,200):size;
+      const pages=Math.max(1,Math.ceil(filtered.length/effectiveSize));page=Math.min(page,pages-1);
+      pageData={rows:filtered.slice(page*effectiveSize,(page+1)*effectiveSize),total:filtered.length,index:page,pages,sourceTotal:source.length};
       virtual=Boolean(viewport&&pageData.rows.length>80);
       if(viewport){viewport.classList.toggle("report-virtual-viewport",virtual);viewport.scrollTop=0}
       lastWindow="";paint();prev.disabled=page===0;next.disabled=page>=pageData.pages-1;
       status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+pageData.pages+" · "+pageData.total+"/"+pageData.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");
     }
     viewport?.addEventListener?.("scroll",()=>{if(virtual)paint()},{passive:true});
+    parent.addEventListener("dashspec-fullscreen",()=>{page=0;draw()});
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
   }
   const groupValues=g=>groupShown.map(([,,getter])=>{const v=getter(g);return typeof v==="number"?fmt(v):v===null?"—":String(v)});
