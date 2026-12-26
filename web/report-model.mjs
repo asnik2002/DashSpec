@@ -15,7 +15,7 @@ export function createAgentFixture(){
       if((weekday===0||weekday===6)&&seed%5!==0)continue;
       const first=96+(seed%48),length=4+seed%9,blocks=[[first,length],[first+length+3+(seed%9),3+seed%7]];
       for(const [start,len] of blocks)for(let i=0;i<len;i++){
-        const slot=start+i;if(d===59&&slot>120)continue; // explicit fixture as-of 10:00 UTC
+        const slot=start+i;if(d===364&&slot>120)continue; // explicit fixture as-of 10:00 UTC
         const common={user_name:"DEMO-U"+String(person+1).padStart(2,"0"),executable_name:executableNames[p],sample_time:iso(date+slot*POLL_STEP),cpu_percent:(seed+i*7)%101};
         rows.push({...common,computer_name:"DEMO-PC"+String(device+1).padStart(2,"0")});
         if(person%6===0&&i<3)rows.push({...common,computer_name:"DEMO-VDI"+String(person/6+1).padStart(2,"0")});
