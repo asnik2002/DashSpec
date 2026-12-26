@@ -45,10 +45,10 @@ export function createSourceFixture(){
  });
  // Independent examples of utility launch events. Never infer from process polling.
  const utilityNames=["Экспорт PDF","Проверка модели","Экспорт Excel","Проверка чертежа","Обновление спецификации","Отчёт по трубопроводам","Проверка коллизий","Экспорт Word"];
- const utilities=[];const start=Date.UTC(2026,9,28);
- for(let d=0;d<60;d++)for(let j=0;j<24;j++){
+ const utilities=[];const start=Date.UTC(2025,11,27);
+ for(let d=0;d<365;d++)for(let j=0;j<24;j++){
   const t=start+d*86400000+(8+(j%10))*3600000+((d*13+j*7)%60)*60000;
-  if(d===59&&new Date(t).getUTCHours()>=10)continue;
+  if(d===364&&new Date(t).getUTCHours()>=10)continue;
   const i=(d*3+j*5)%12;
   utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j)%utilityNames.length],device:"DEMO-PC"+pad(1+(d*11+j)%48),version:"DEMO-1"});
  }
@@ -56,7 +56,7 @@ export function createSourceFixture(){
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
  const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
  const licenseSamples=[];
- for(let d=0;d<60;d++)for(let h=8;h<18;h++){if(d===59&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*(15+(d*13+h*7+i*11)%81)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
+ for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*(15+(d*13+h*7+i*11)%81)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
  return Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
 }
 export function filterEvents(rows,f,local={}){
