@@ -12,7 +12,7 @@ const point=p=>Array.isArray(p)&&p.length===2&&p.every(finite)&&Math.abs(p[0])<=
 const must=(v,msg)=>{if(!v)throw Error(msg)};
 const extent=a=>{const l=Math.min(...a),h=Math.max(...a);return l===h?[l-1,h+1]:[l,h]};
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
-export function prepareSpecial(type,rows,{threshold=2}={}){
+export function prepareSpecial(type,rows,{threshold=2,reversalBoxes=3}={}){
  must(Object.hasOwn(specialFields,type)&&Array.isArray(rows)&&rows.length>0&&rows.length<=2000,"Typed dataset required (1–2000 rows)");
  for(const r of rows){must(r&&specialFields[type].every(k=>Object.hasOwn(r,k)),"Required field missing");
   for(const k of specialFields[type]){const v=r[k];must(["stage","source","target","region","entity","label","group"].includes(k)?label(v):k==="polygon"?Array.isArray(v)&&v.length>=3&&v.length<=200&&v.every(point):["origin","destination"].includes(k)?point(v):finite(v),"Invalid "+k)}
@@ -31,7 +31,27 @@ export function prepareSpecial(type,rows,{threshold=2}={}){
  if(type==="surface3d"){const xs=new Set(rows.map(r=>r.x)),ys=new Set(rows.map(r=>r.y));must(xs.size>1&&ys.size>1&&xs.size*ys.size===rows.length&&new Set(rows.map(r=>r.x+","+r.y)).size===rows.length,"Complete rectangular surface required")}
  if(type==="cohort"){const keys=new Set(),sizes=new Map();for(const r of rows){const k=JSON.stringify([r.group,r.age]);must(!keys.has(k)&&(!sizes.has(r.group)||sizes.get(r.group)===r.size),"Duplicate/inconsistent cohort");keys.add(k);sizes.set(r.group,r.size)}}
  if(type==="bland"){must(rows.length>=2,"Paired samples required");m.points=rows.map(r=>({x:(r.a+r.b)/2,y:r.a-r.b}));m.bias=mean(m.points.map(p=>p.y));m.sd=Math.sqrt(m.points.reduce((s,p)=>s+(p.y-m.bias)**2,0)/(rows.length-1));m.lower=m.bias-1.96*m.sd;m.upper=m.bias+1.96*m.sd;}
- if(["kagi","pointfigure"].includes(type)){must(finite(threshold)&&threshold>0,"Positive reversal threshold required");const cols=[{direction:0,from:rows[0].value,to:rows[0].value}];for(const r of rows.slice(1)){const c=cols.at(-1),v=r.value;if(!c.direction&&Math.abs(v-c.to)>=threshold){c.direction=Math.sign(v-c.to);c.to=v}else if(c.direction&&((v-c.to)*c.direction>=0)){c.to=v}else if(c.direction&&Math.abs(v-c.to)>=threshold){cols.push({direction:-c.direction,from:c.to,to:v})}}m.columns=cols;m.threshold=threshold;if(type==="pointfigure")must(cols.reduce((s,c)=>s+Math.floor(Math.abs(c.to-c.from)/threshold)+1,0)<=10000,"Too many boxes")}
+ if(type==="pointfigure"){
+  must(finite(threshold)&&threshold>0&&Number.isInteger(reversalBoxes)&&reversalBoxes>=1&&reversalBoxes<=10,"Invalid box size or reversal count");
+  // Fixed absolute box lattice (origin zero): up columns append X, down columns append O.
+  const level=v=>Math.floor(v/threshold+1e-9),anchor=level(rows[0].value),cols=[];must(Number.isSafeInteger(anchor),"Box lattice exceeds safe range");
+  for(const r of rows.slice(1)){
+   const v=level(r.value);must(Number.isSafeInteger(v),"Box lattice exceeds safe range");const c=cols.at(-1);
+   if(!c){if(v!==anchor){const direction=Math.sign(v-anchor);cols.push({direction,firstBox:anchor+direction,lastBox:v})}continue}
+   if((v-c.lastBox)*c.direction>0)c.lastBox=v;
+   else if((c.lastBox-v)*c.direction>=reversalBoxes){const direction=-c.direction;cols.push({direction,firstBox:c.lastBox+direction,lastBox:v})}
+  }
+  const count=cols.reduce((n,c)=>n+Math.abs(c.lastBox-c.firstBox)+1,0);must(count<=10000,"Too many boxes");
+  m.columns=cols.map(c=>({...c,from:c.firstBox*threshold,to:c.lastBox*threshold}));m.threshold=threshold;m.reversalBoxes=reversalBoxes;m.boxCount=count;
+ }
+ if(type==="kagi"){
+  must(finite(threshold)&&threshold>0,"Positive reversal threshold required");const cols=[{direction:0,from:rows[0].value,to:rows[0].value}];
+  for(const r of rows.slice(1)){const c=cols.at(-1),v=r.value;if(!c.direction&&Math.abs(v-c.to)>=threshold){c.direction=Math.sign(v-c.to);c.to=v}else if(c.direction&&((v-c.to)*c.direction>=0)){c.to=v}else if(c.direction&&Math.abs(v-c.to)>=threshold){cols.push({direction:-c.direction,from:c.to,to:v})}}
+  // Yang/yin thickness changes at the previous swing shoulders/waists, not simply on every reversal.
+  let high=null,low=null,thick=false;for(let i=0;i<cols.length;i++){const c=cols[i];if(i===0)thick=c.direction>0;if(i){const p=cols[i-1];if(p.direction>0)high=p.to;else if(p.direction<0)low=p.to}const pivot=c.direction>0?high:low,change=c.direction>0?!thick:thick;const crossed=pivot!==null&&change&&(c.direction>0?c.from<=pivot&&c.to>pivot:c.from>=pivot&&c.to<pivot);c.segments=crossed?[{from:c.from,to:pivot,thick},{from:pivot,to:c.to,thick:!thick}]:[{from:c.from,to:c.to,thick}];if(crossed)thick=!thick}
+  m.columns=cols;m.threshold=threshold;
+ }
+
  return m;
 }
 export function technicalFixture(type){
@@ -70,13 +90,22 @@ export function drawSpecial(ctx,m,w,h,s={}){
  if(type==="sankey"){const src=[...new Set(r.map(a=>a.source))],dst=[...new Set(r.map(a=>a.target))],total=r.reduce((n,a)=>n+a.weight,0),gap=Math.min(12,H/(2*Math.max(src.length,dst.length))),unit=(H-gap*Math.max(src.length,dst.length))/total;const nodes=(keys,k)=>{let y=T;return new Map(keys.map(key=>{const height=r.filter(a=>a[k]===key).reduce((n,a)=>n+a.weight,0)*unit;const o={y,offset:0,height};y+=height+gap;return [key,o]}))};const A=nodes(src,"source"),D=nodes(dst,"target");for(const a of r){const u=A.get(a.source),v=D.get(a.target),n=a.weight*unit,y=u.y+u.offset+n/2,z=v.y+v.offset+n/2;ctx.beginPath();ctx.moveTo(L+12,y);ctx.bezierCurveTo(L+W*.45,y,L+W*.55,z,R-12,z);ctx.strokeStyle=alpha(.5);ctx.lineWidth=n;ctx.stroke();ctx.lineWidth=1;u.offset+=n;v.offset+=n;val(a.weight,(L+R)/2,(y+z)/2)}for(const [k,o] of A){rect(L,o.y,12,o.height);txt(k,8,o.y+o.height/2)}for(const [k,o] of D){rect(R-12,o.y,12,o.height);txt(k,R-35,o.y+o.height/2)}return}
  if(["candlestick","ohlc"].includes(type)){const [X,Y,,,lo,hi]=scales(r.map(a=>a.time),r.flatMap(a=>[a.low,a.high]));seriesGrid([lo,hi],Y);axis("Time","Value");const bw=Math.max(2,Math.min(12,W/r.length/2));for(const a of r){const x=X(a.time),c=a.close>=a.open?accent:"#e27777";line(x,Y(a.low),x,Y(a.high),c);if(type==="candlestick")rect(x-bw/2,Math.min(Y(a.open),Y(a.close)),bw,Math.max(1,Math.abs(Y(a.open)-Y(a.close))),c);else{line(x-bw,Y(a.open),x,Y(a.open),c,2);line(x,Y(a.close),x+bw,Y(a.close),c,2)}val(a.close,x+3,Y(a.close)-7)}return}
  if(["gantt","project"].includes(type)){const [X]=scales(r.flatMap(a=>[a.start,a.end]),[0,1]),dy=H/r.length;axis("Time","");for(const [i,a] of r.entries()){const y=T+i*dy;txt(a.entity,5,y+dy/2);rect(X(a.start),y+dy*.22,X(a.end)-X(a.start),dy*.55,alpha(.45));if(type==="project")rect(X(a.start),y+dy*.22,(X(a.end)-X(a.start))*a.progress,dy*.55);val(a.end-a.start,X(a.start)+3,y+dy/2)}return}
- if(type==="forest"){const [X]=scales(r.flatMap(a=>[a.lower,a.upper,0]),[0,1]);axis("Estimate","");line(X(0),T,X(0),B);r.forEach((a,i)=>{const y=T+(i+.5)*H/r.length;txt(a.label,5,y);line(X(a.lower),y,X(a.upper),y,accent,2);rect(X(a.estimate)-4,y-4,8,8);val(a.estimate,X(a.estimate)+8,y)});return}
+ if(type==="forest"){const [X,,lo,hi]=scales(r.flatMap(a=>[a.lower,a.upper,0]),[0,1]);axis("Estimate","");line(X(0),T,X(0),B);if(s.showAxes!==false)for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;txt(Number(v.toFixed(2)),X(v),B+10)}r.forEach((a,i)=>{const y=T+(i+.5)*H/r.length;txt(a.label,5,y);line(X(a.lower),y,X(a.upper),y,accent,2);line(X(a.lower),y-4,X(a.lower),y+4,accent);line(X(a.upper),y-4,X(a.upper),y+4,accent);rect(X(a.estimate)-4,y-4,8,8);val(a.estimate,X(a.estimate)+8,y)});return}
  if(type==="cohort"){const groups=[...new Set(r.map(a=>a.group))],ages=[...new Set(r.map(a=>a.age))].sort((a,b)=>a-b),dx=W/ages.length,dy=H/groups.length;groups.forEach((g,i)=>txt(g,5,T+(i+.5)*dy));ages.forEach((a,i)=>txt(a,L+(i+.5)*dx,T-10));for(const a of r){const x=L+ages.indexOf(a.age)*dx,y=T+groups.indexOf(a.group)*dy;rect(x,y,dx-2,dy-2,alpha(a.retained/a.size));val(a.retained/a.size*100,x+5,y+dy/2)}return}
- if(["kagi","pointfigure"].includes(type)){const c=m.columns,[X,Y,,,lo,hi]=scales(c.map((_,i)=>i),c.flatMap(a=>[a.from,a.to]));seriesGrid([lo,hi],Y);axis("Reversal","Value");c.forEach((a,i)=>{const x=X(i),color=a.direction<0?"#e27777":accent;if(type==="kagi"){line(x,Y(a.from),x,Y(a.to),color,a.direction>0?4:2);if(i)line(X(i-1),Y(a.from),x,Y(a.from),color)}else for(let k=0;k<=Math.floor(Math.abs(a.to-a.from)/m.threshold);k++){const y=Y(a.from+a.direction*k*m.threshold);if(a.direction>0){line(x-3,y-3,x+3,y+3,color);line(x+3,y-3,x-3,y+3,color)}else circle(x,y,3,color,true)}val(a.to,x+4,Y(a.to))});return}
+ if(["kagi","pointfigure"].includes(type)){
+  const c=m.columns;if(!c.length){txt("No box movement",L,T);return}
+  const [X,Y,,,lo,hi]=scales(c.map((_,i)=>i),c.flatMap(a=>[a.from,a.to]));seriesGrid([lo,hi],Y);axis(type==="pointfigure"?"Box columns":"Reversal","Value");
+  c.forEach((a,i)=>{const x=X(i),color=a.direction<0?"#e27777":accent;
+   if(type==="kagi"){for(const seg of a.segments)line(x,Y(seg.from),x,Y(seg.to),seg.thick?accent:"#e27777",seg.thick?4:2);if(i)line(X(i-1),Y(a.from),x,Y(a.from),grid)}
+   else{const radius=Math.max(1,Math.min(5,W/Math.max(1,c.length*3),H/Math.max(1,(hi-lo)/m.threshold*3)));for(let v=a.firstBox;;v+=a.direction){const y=Y(v*m.threshold);if(a.direction>0){line(x-radius,y-radius,x+radius,y+radius,color,1.5);line(x-radius,y+radius,x+radius,y-radius,color,1.5)}else circle(x,y,radius,color,true);if(v===a.lastBox)break}}
+   val(a.to,x+4,Y(a.to))
+  });return
+ }
+
  if(["bar3d","scatter3d","surface3d"].includes(type)){
   const az=(s.rotation??35)*Math.PI/180,el=(s.elevation??28)*Math.PI/180,[xa,xb]=extent(r.map(a=>a.x)),[ya,yb]=extent(r.map(a=>a.y)),[za,zb]=extent(r.map(a=>a.z).concat(0));
   const norm=(x,y,z)=>[(x-xa)/(xb-xa)-.5,(y-ya)/(yb-ya)-.5,(z-za)/(zb-za)-.5];
-  const project=(x,y,z)=>{const [u,v,k]=norm(x,y,z),q=u*Math.cos(az)-v*Math.sin(az),d=u*Math.sin(az)+v*Math.cos(az);return {point:[L+W/2+q*W*.65,T+H/2+(d*Math.sin(el)-k*Math.cos(el))*H*.8],depth:d*Math.cos(el)+k*Math.sin(el)}};
+  const project=(x,y,z)=>{const [u,v,k]=norm(x,y,z),q=u*Math.cos(az)-v*Math.sin(az),d=u*Math.sin(az)+v*Math.cos(az);return {point:[L+W/2+q*W*.65,T+H/2+(d*Math.sin(el)-k*Math.cos(el)*(s.verticalScale??1))*H*.8],depth:d*Math.cos(el)+k*Math.sin(el)}};
   const P=(x,y,z)=>project(x,y,z).point;
   const segment=(a,b,c=grid,width=1)=>line(...a,...b,c,width);
   if(s.showGrid!==false)for(let i=0;i<=4;i++){const x=xa+(xb-xa)*i/4,y=ya+(yb-ya)*i/4;segment(P(x,ya,za),P(x,yb,za));segment(P(xa,y,za),P(xb,y,za))}
@@ -95,7 +124,7 @@ export function drawSpecial(ctx,m,w,h,s={}){
     const dx=(xb-xa)*.045,dy=(yb-ya)*.045,top=[[a.x-dx,a.y-dy],[a.x+dx,a.y-dy],[a.x+dx,a.y+dy],[a.x-dx,a.y+dy]],bottom=top.map(([x,y])=>P(x,y,0)),upper=top.map(([x,y])=>P(x,y,a.z)),faces=[];
     for(let i=0;i<4;i++){const j=(i+1)%4;faces.push({points:[bottom[i],bottom[j],upper[j],upper[i]],depth:mean([project(...top[i],0).depth,project(...top[j],0).depth,project(...top[i],a.z).depth,project(...top[j],a.z).depth])})}
     for(const f of faces.sort((a,b)=>a.depth-b.depth))poly(f.points,alpha(.55));poly(upper,alpha(.95));
-   }else circle(x,y,5);val(a.z,x+5,y)}
+   }else circle(x,y,s.markerSize??5);val(a.z,x+5,y)}
   }return}
 
  if(["map","cartogram","geoscatter","geolines","geoheat","flowmap","geohex"].includes(type)){const p=r.flatMap(a=>a.polygon??(a.origin?[a.origin,a.destination]:[[a.longitude,a.latitude]])),[X,Y]=scales(p.map(a=>a[0]),p.map(a=>a[1])),max=Math.max(1,...r.map(a=>a.value??a.weight??1));axis("Longitude","Latitude");if(type==="map"||type==="cartogram"){for(const a of r){let pts=a.polygon.map(([x,y])=>[X(x),Y(y)]),x=mean(pts.map(p=>p[0])),y=mean(pts.map(p=>p[1]));if(type==="cartogram"){let radius=Math.sqrt(a.value/max)*Math.min(W,H)*.22;circle(x,y,radius,alpha(.8))}else poly(pts,alpha(a.value/max));txt(a.region,x,y);val(a.value,x,y+14)}}else if(type==="geolines"||type==="flowmap"){for(const a of r){const x=X(a.origin[0]),y=Y(a.origin[1]),u=X(a.destination[0]),v=Y(a.destination[1]),bw=type==="flowmap"?1+6*a.weight/max:1;line(x,y,u,v,accent,bw);const z=Math.atan2(v-y,u-x);poly([[u,v],[u-9*Math.cos(z-.4),v-9*Math.sin(z-.4)],[u-9*Math.cos(z+.4),v-9*Math.sin(z+.4)]],accent);if(type==="flowmap")val(a.weight,(x+u)/2,(y+v)/2)}}else if(type==="geohex"){const bins=new Map(),size=22;for(const a of r){const row=Math.round(Y(a.latitude)/(size*1.5)),col=Math.round((X(a.longitude)-(row%2)*size*.866)/(size*1.732)),k=row+","+col;bins.set(k,(bins.get(k)||0)+a.value)}const peak=Math.max(1,...bins.values());for(const [k,v] of bins){const [row,col]=k.split(",").map(Number),x=col*size*1.732+(row%2)*size*.866,y=row*size*1.5;poly(Array.from({length:6},(_,i)=>[x+size*Math.cos((i+.5)*Math.PI/3),y+size*Math.sin((i+.5)*Math.PI/3)]),alpha(v/peak));val(v,x,y)}}else for(const a of r){const x=X(a.longitude),y=Y(a.latitude);if(type==="geoheat"){for(let i=3;i>=1;i--)circle(x,y,10+i*9,alpha(a.value/max/(i*2)))}else circle(x,y,3+Math.sqrt(a.value/max)*8);val(a.value,x+4,y)}return}

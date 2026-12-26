@@ -99,3 +99,10 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 
 /* Estimated POLL intervals: identity lanes with actual proportional widths and UTC scale. */
 .poll-gantt{margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:6px}.gantt-scroll{overflow:auto;max-height:620px}.gantt-grid{min-width:720px}.gantt-axis,.gantt-row{display:grid;grid-template-columns:minmax(170px,28%) minmax(330px,1fr);gap:6px;align-items:center}.gantt-axis{position:sticky;top:0;background:var(--surface);z-index:1;padding:5px 0}.gantt-ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}.gantt-name{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit}.gantt-track{position:relative;height:28px;background:repeating-linear-gradient(to right,transparent 0,transparent calc(16.666% - 1px),var(--line) calc(16.666% - 1px),var(--line) 16.666%);border-bottom:1px solid var(--line)}.gantt-interval{position:absolute;top:5px;height:18px;border-radius:2px;min-width:1px}.gantt-preliminary{background-image:repeating-linear-gradient(135deg,transparent 0,transparent 4px,#0005 4px,#0005 7px);outline:1px dashed var(--warning)}.gantt-interval:focus{outline:2px solid var(--text)}
+/* Individually configured report elements, responsive density. */
+.report-kpis{grid-template-columns:repeat(var(--kpi-cols,7),minmax(0,1fr))}
+.report-kpi-source{font-size:10px;color:var(--muted)}
+.report-element-card{min-width:0;margin:0;padding:8px;display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);border-radius:6px}
+.report-element-card label{display:flex;justify-content:space-between;align-items:center;gap:8px}.report-element-card input:not([type=checkbox]){max-width:58%;min-width:0}
+.gantt-interval{font-size:9px;text-align:center;color:#10252d;line-height:18px;overflow:hidden;white-space:nowrap}
+@media(max-width:1250px){.report-kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}

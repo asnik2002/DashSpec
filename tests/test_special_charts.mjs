@@ -51,3 +51,42 @@ test("3D rotation and elevation alter orthographic paths; values remain finite",
   assert.notDeepEqual(trace(35,28),trace(-60,65));assert.notDeepEqual(trace(35,28),trace(35,65))
  }
 });
+import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig} from "../web/report-settings.mjs";
+import {defaultReportElements,validateReportElements,reorderReportElement,reportKpiPresentation} from "../web/report-elements.mjs";
+import {saveTemplate,readTemplates,loadTemplate,removeTemplate,validateTemplates} from "../web/report-templates.mjs";
+import {pageReportRows,boundedFrequency} from "../web/report-window.mjs";
+import {sampleQuantiles} from "../web/report-model.mjs";
+test("legacy layout migrates independent Gantt and report elements without changing old widgets",()=>{
+ const old=defaultReportPage("programs");old.widgets.trend.height=420;delete old.widgets.gantt;old.order=old.order.filter(x=>x!=="gantt");delete old.elements;delete old.widgets.table.pageSize;delete old.widgets.table.sessionPageSize;
+ const next=validateReportPage(old,"programs");assert.equal(next.widgets.trend.height,420);assert.equal(next.widgets.table.pageSize,50);assert.equal(next.widgets.gantt.type,"gantt");assert.equal(next.widgets.gantt.pageSize,25);assert.deepEqual(next.elements,defaultReportElements());
+ next.widgets.table.visible=false;assert.equal(validateReportPage(next,"programs").widgets.gantt.visible,true);next.widgets.gantt.pageSize=13;assert.throws(()=>validateReportPage(next,"programs"));
+});
+test("KPI and zoom settings retain metric identity and mandatory status/reset",()=>{
+ const p=defaultReportElements(),pairs=[["A",1],["B",2],["Device h",3],["User h",4],["Sessions",5],["Received",6],["Preliminary",7]];
+ const q=reorderReportElement(p,"kpi","deviceHours","primary1");q.kpis.deviceHours.titleRu="Расчётное время";q.kpis.primary2.visible=false;
+ const a=reportKpiPresentation(q,pairs,true,"ru");assert.equal(a[0].id,"deviceHours");assert.equal(a[0].value,3);assert.equal(a[0].label,"Device h");assert.equal(a[0].title,"Расчётное время");assert.equal(a.some(x=>x.id==="primary2"),false);
+ const bad=structuredClone(q);bad.kpis.provisional.visible=false;assert.throws(()=>validateReportElements(bad));const bad2=structuredClone(q);bad2.zoom.reset.visible=false;assert.throws(()=>validateReportElements(bad2));
+ assert.deepEqual(reorderReportElement(p,"zoom","out","in").zoomOrder,["out","in","reset"]);assert.deepEqual(p.zoomOrder,["in","out","reset"]);
+});
+test("named layout templates are independent, validated and cannot contain observations or filters",()=>{
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)},c=defaultReportConfig();saveTemplate("Engineering",c,storage);c.pages.users.widgets.trend.height=400;saveTemplate("Management",c,storage);
+ assert.equal(loadTemplate("Engineering",storage).pages.users.widgets.trend.height,280);assert.equal(loadTemplate("Management",storage).pages.users.widgets.trend.height,400);
+ assert.throws(()=>saveTemplate("engineering",c,storage));assert.throws(()=>saveTemplate("bad\n",c,storage));assert.throws(()=>saveTemplate("Other",{...c,filters:{user:"confidential"}},storage));
+ assert.equal(readTemplates(storage).items.length,2);removeTemplate("Engineering",storage);assert.equal(readTemplates(storage).items.length,1);assert.throws(()=>loadTemplate("Engineering",storage));
+ assert.throws(()=>validateTemplates({schema:1,items:[{name:"X",config:c,rows:[1]}]}));assert.deepEqual(validateReportConfig(c),c);
+});
+test("bounded pages filter all rows before pagination and never silently drop matching records",()=>{
+ const rows=Array.from({length:500},(_,i)=>i),match=x=>x%3===0;
+ const a=pageReportRows(rows,{page:0,size:25,match});assert.equal(a.total,167);assert.equal(a.rows.length,25);assert.equal(a.pages,7);assert.equal(a.sourceTotal,500);
+ const b=pageReportRows(rows,{page:99,size:25,match});assert.equal(b.index,6);assert.equal(b.rows.at(-1),498);assert.equal(b.rows.length,17);
+ assert.equal(pageReportRows(rows,{size:50,match:()=>false}).total,0);assert.throws(()=>pageReportRows(rows,{size:1000}));
+});
+test("bounded frequency conserves count and nearest-rank quantiles above former 100k limit",()=>{
+ const a=Array.from({length:150000},(_,i)=>i%1000),f=boundedFrequency(a,48);
+ assert.equal(f.total,150000);assert.ok(f.bins.length<=48);assert.equal(f.bins.reduce((n,b)=>n+b.count,0),a.length);assert.equal(f.bins[0].min,0);assert.equal(f.bins.at(-1).max,999);assert.deepEqual(sampleQuantiles(a),{p50:499,p95:949});assert.throws(()=>boundedFrequency([null]));
+});
+test("P&F absolute box lattice, reversal count and Kagi swing crossing",()=>{
+ const r=[10,13,12,10,9,13].map((value,time)=>({time,value})),p=prepareSpecial("pointfigure",r,{threshold:1,reversalBoxes:3});
+ assert.deepEqual(p.columns.map(c=>[c.direction,c.firstBox,c.lastBox]),[[1,11,13],[-1,12,9],[1,10,13]]);assert.equal(p.boxCount,11);assert.throws(()=>prepareSpecial("pointfigure",r,{threshold:1,reversalBoxes:0}));
+ const k=prepareSpecial("kagi",[10,14,11,15,10].map((value,time)=>({time,value})),{threshold:2});assert.equal(k.columns.at(-1).segments.length,2);assert.equal(k.columns.at(-1).segments.at(-1).thick,false);
+});

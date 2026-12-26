@@ -11,16 +11,16 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
  const latest=sessions.reduce((v,s)=>s.end>v?s.end:v,"");date.value=latest?new Date(Date.parse(latest)-1).toISOString().slice(0,10):days.at(-1);
  if(!days.includes(date.value))date.value=days.at(-1);
  const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);toolbar.append(dateLabel,prev,next,status);panel.append(toolbar,body);host.append(panel);
- let page=0;
+ body.style.maxHeight=(style.height||380)+"px";let page=0;
  function draw(){
-  const m=ganttDay(sessions,date.value,{page});page=m.index;body.replaceChildren();
+  const m=ganttDay(sessions,date.value,{page,size:style.pageSize||25});page=m.index;body.replaceChildren();
   prev.disabled=page===0;next.disabled=page>=m.pages-1;status.textContent=L("Страница ","Page ")+(page+1)+"/"+m.pages+" · "+m.totalLanes+" "+L("связок, ","identities, ")+m.intervals+" "+L("интервалов","intervals");
   if(!m.lanes.length){body.append(el("p",L("Нет положительных интервалов; отсутствие данных не доказывает простой.","No positive intervals; missing data does not prove inactivity.")));return}
   const grid=el("div",undefined,"gantt-grid");grid.style.fontSize=(style.fontSize||12)+"px";
-  const axis=el("div",undefined,"gantt-axis"),title=el("span",L("ПО · пользователь · ПК","Software · user · device"));axis.append(title);const ticks=el("div",undefined,"gantt-ticks");for(let h=0;h<=24;h+=4)ticks.append(el("span",String(h).padStart(2,"0")+":00"));axis.append(ticks);grid.append(axis);
-  for(const lane of m.lanes){const row=el("div",undefined,"gantt-row"),name=el("button",lane.product+" · "+lane.user+" · "+lane.device,"gantt-name");name.title=L("Фильтр по связке","Filter identity");name.onclick=()=>onFilter({product:lane.product,user:lane.user,device:lane.device,from:date.value,to:date.value});const track=el("div",undefined,"gantt-track");
-   for(const s of lane.intervals){const bar=el("span",undefined,"gantt-interval"+(s.preliminary?" gantt-preliminary":""));bar.style.left=s.left+"%";bar.style.width=s.width+"%";bar.style.backgroundColor=style.color||"#39b7bd";bar.title=lane.product+" · ("+time(s.start)+"–"+(s.end.slice(0,10)!==date.value?"24:00":time(s.end))+"] UTC · "+s.minutes+" "+L("мин","min")+(s.preliminary?" · "+L("предварительно","provisional"):"")+(s.clippedStart||s.clippedEnd?" · "+L("обрезан границей дня","clipped at day boundary"):"");bar.setAttribute("aria-label",bar.title);bar.setAttribute("tabindex","0");track.append(bar)}
+  const axis=el("div",undefined,"gantt-axis"),title=el("span",L("ПО · пользователь · ПК","Software · user · device"));axis.append(title);const ticks=el("div",undefined,"gantt-ticks");for(let h=0;h<=24;h+=4)ticks.append(el("span",String(h).padStart(2,"0")+":00"));axis.append(ticks);if(style.showAxes!==false)grid.append(axis);
+  for(const lane of m.lanes){const row=el("div",undefined,"gantt-row"),name=el("button",lane.product+" · "+lane.user+" · "+lane.device,"gantt-name");name.title=L("Фильтр по связке","Filter identity");name.onclick=()=>onFilter({product:lane.product,user:lane.user,device:lane.device,from:date.value,to:date.value});const track=el("div",undefined,"gantt-track");if(style.showGrid===false)track.style.background="none";
+   for(const s of lane.intervals){const bar=el("span",undefined,"gantt-interval"+(s.preliminary?" gantt-preliminary":""));bar.style.left=s.left+"%";bar.style.width=s.width+"%";bar.style.backgroundColor=style.color||"#39b7bd";bar.title=lane.product+" · ("+time(s.start)+"–"+(s.end.slice(0,10)!==date.value?"24:00":time(s.end))+"] UTC · "+s.minutes+" "+L("мин","min")+(s.preliminary?" · "+L("предварительно","provisional"):"")+(s.clippedStart||s.clippedEnd?" · "+L("обрезан границей дня","clipped at day boundary"):"");bar.setAttribute("aria-label",bar.title);bar.setAttribute("tabindex","0");if(style.showValues&&s.width>=4)bar.textContent=String(s.minutes);track.append(bar)}
    row.append(name,track);grid.append(row)}body.append(grid);
  }
- prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};date.onchange=()=>{page=0;draw()};draw();return panel;
+ prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};date.onchange=()=>{page=0;draw()};if(style.showLegend!==false)panel.append(el("small",L("Штриховка: предварительная оценка · подписи: минуты","Hatching: provisional estimate · labels: minutes")));draw();return panel;
 }

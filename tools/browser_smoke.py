@@ -27,14 +27,20 @@ def main():
             page.goto(url);page.wait_for_selector(".report-trend canvas");page.click("[data-view=overview]")
             assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
             assert page.locator(".report-matrix button").count()==720
-            assert page.locator(".report-panel").count()==6
-            assert page.locator(".poll-gantt .gantt-interval").count()>0
+            assert page.locator(".report-panel").count()==7
+            assert page.locator("[data-widget=gantt] .gantt-interval").count()>0
+            assert page.locator("[data-widget=table] .poll-gantt").count()==0
+            assert page.locator("[data-widget=table] .paged-report").count()==2
             assert page.locator(".poll-gantt .gantt-name").count()>0
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
             assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="overview"
             page.click("#settingsNav [data-section=users]")
-            assert page.locator("#settingsBody .report-config-card").count()==6
+            assert page.locator("#settingsBody .report-config-card").count()==7
+            page.get_by_label("Имя нового шаблона").fill("Fixture QA")
+            page.get_by_role("button",name="Сохранить шаблон",exact=True).click()
+            assert "Fixture QA" in page.get_by_label("Сохранённые шаблоны").inner_text()
+            page.get_by_role("button",name="Предпросмотр шаблона",exact=True).click()
             card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
             card.get_by_label("Высота, px").fill("420")
             card.get_by_label("Высота, px").press("Tab")

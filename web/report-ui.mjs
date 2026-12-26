@@ -1,13 +1,15 @@
+import {pageReportRows,boundedFrequency} from "./report-window.mjs";
+import {kpiIds,kpiCaptions,zoomIds,validateReportElements,reorderReportElement,reportKpiPresentation} from "./report-elements.mjs";
 import {renderPollGantt} from "./poll-gantt-ui.mjs";
 import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
 import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
-import {ctrlDropTarget,installTableFilters,installButtonTips} from "./ui-controls.mjs";
+import {ctrlDropTarget,installTableFilters,installButtonTips,tableRecordMatches,hasTableRecordFilter} from "./ui-controls.mjs";
 // Render reports with local DOM/Canvas only; no external libraries.
 import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,sampleQuantiles,reportPresentation,heatMeasure} from "./report-model.mjs";
 import {defaultReportPage,validateReportPage,moveReportWidget,dropReportWidget,reportTypes,trendMetrics,resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth,reportGridPositions,setReportPosition} from "./report-settings.mjs";
 const dict={
-ru:{provisionalCount:"Предварительные наблюдения",observations:"Наблюдения",known:"Известные",products:"Программы",users:"Пользователи",computers:"Компьютеры",mean:"Среднее известных",peak:"Пик наблюдения",trend:"Динамика среднего",ranking:"Рейтинг по среднему",heat:"Тепловая карта активности",quality:"Полнота данных",distribution:"Распределение значений",sourceQuality:"Состояние источников — раздельно",channel:"Канал",unit:"Единица",table:"Детализация по группам",group:"Группа",count:"Наблюдения",missing:"Нет данных",prelim:"Известные, предварительные",closed:"Известные, закрытые",unknown:"Неизвестные",zoom:"Колесо — масштаб; протяните мышью — выделить период",reset:"Сброс масштаба",in:"Приблизить",out:"Отдалить",sample:"Для этого демонстрационного канала — одна запись за пятиминутный интервал в день; это не продолжительность работы и не ёмкость лицензий.",top:"Первые 12 групп по среднему",value:"Значение",date:"Дата UTC",empty:"Нет наблюдений",click:"Нажмите на группу или ячейку для фильтрации"},
-en:{provisionalCount:"Provisional observations",observations:"Observations",known:"Known",products:"Software",users:"Users",computers:"Computers",mean:"Mean of known",peak:"Peak observation",trend:"Mean trend",ranking:"Ranking by mean",heat:"Activity heatmap",quality:"Data completeness",distribution:"Value distribution",sourceQuality:"Source status — separately",channel:"Channel",unit:"Unit",table:"Grouped details",group:"Group",count:"Observations",missing:"No data",prelim:"Known, provisional",closed:"Known, closed",unknown:"Unknown",zoom:"Wheel to zoom; drag to select a period",reset:"Reset zoom",in:"Zoom in",out:"Zoom out",sample:"For this fixture channel: one observation per day over a five-minute interval; not duration or license capacity.",top:"Top 12 groups by mean",value:"Value",date:"UTC date",empty:"No observations",click:"Click a group or cell to filter"}
+ru:{provisionalCount:"Предварительные наблюдения",observations:"Наблюдения",known:"Известные",products:"Программы",users:"Пользователи",computers:"Компьютеры",mean:"Среднее известных",peak:"Пик наблюдения",trend:"Динамика среднего",ranking:"Рейтинг по среднему",heat:"Тепловая карта активности",quality:"Полнота данных",distribution:"Распределение значений",sourceQuality:"Состояние источников — раздельно",gantt:"Gantt · расчётные сеансы",channel:"Канал",unit:"Единица",table:"Детализация по группам",group:"Группа",count:"Наблюдения",missing:"Нет данных",prelim:"Известные, предварительные",closed:"Известные, закрытые",unknown:"Неизвестные",zoom:"Колесо — масштаб; протяните мышью — выделить период",reset:"Сброс масштаба",in:"Приблизить",out:"Отдалить",sample:"Для этого демонстрационного канала — одна запись за пятиминутный интервал в день; это не продолжительность работы и не ёмкость лицензий.",top:"Первые 12 групп по среднему",value:"Значение",date:"Дата UTC",empty:"Нет наблюдений",click:"Нажмите на группу или ячейку для фильтрации"},
+en:{provisionalCount:"Provisional observations",observations:"Observations",known:"Known",products:"Software",users:"Users",computers:"Computers",mean:"Mean of known",peak:"Peak observation",trend:"Mean trend",ranking:"Ranking by mean",heat:"Activity heatmap",quality:"Data completeness",distribution:"Value distribution",sourceQuality:"Source status — separately",gantt:"Gantt · estimated sessions",channel:"Channel",unit:"Unit",table:"Grouped details",group:"Group",count:"Observations",missing:"No data",prelim:"Known, provisional",closed:"Known, closed",unknown:"Unknown",zoom:"Wheel to zoom; drag to select a period",reset:"Reset zoom",in:"Zoom in",out:"Zoom out",sample:"For this fixture channel: one observation per day over a five-minute interval; not duration or license capacity.",top:"Top 12 groups by mean",value:"Value",date:"UTC date",empty:"No observations",click:"Click a group or cell to filter"}
 };
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const fmt=n=>n===null||n===undefined?"—":Number(n.toFixed(2)).toLocaleString();
@@ -38,6 +40,15 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
       file.onchange=()=>{const f=file.files?.[0];file.value="";if(f)session.import(f)};
       button(en?"Import profile":"Импорт профиля",()=>file.click());bar.append(file);details.append(bar);
+      if(session.templates){
+        const form=el("div",undefined,"report-toolbar"),name=el("input"),choose=el("select"),msg=el("span");name.maxLength=64;name.placeholder=en?"New template name":"Имя нового шаблона";name.setAttribute("aria-label",name.placeholder);choose.setAttribute("aria-label",en?"Saved templates":"Сохранённые шаблоны");msg.setAttribute("role","status");form.append(name,choose);
+        const refresh=()=>{choose.replaceChildren();for(const title of session.templates()){const o=el("option",title);o.value=title;choose.append(o)}};try{refresh()}catch(e){msg.textContent=e.message}
+        const action=(title,fn)=>{const b=el("button",title);b.onclick=()=>{try{fn();refresh()}catch(e){msg.textContent=e.message}};form.append(b)};
+        action(en?"Save named template":"Сохранить шаблон",()=>{session.saveTemplate(name.value.trim());name.value="";msg.textContent=en?"Saved locally":"Сохранён локально"});
+        action(en?"Preview template":"Предпросмотр шаблона",()=>session.loadTemplate(choose.value));
+        action(en?"Remove selected template":"Удалить выбранный шаблон",()=>{if(choose.value&&window.confirm(en?"Remove selected local template?":"Удалить выбранный локальный шаблон?"))session.removeTemplate(choose.value)});
+        details.append(el("h3",en?"Dashboard templates (local)":"Шаблоны дашбордов (локальные)"),form,msg);
+      }
     }
 
     const update=next=>{openSettings.add(view);onConfig(next)};
@@ -62,13 +73,16 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       };
       input("visible","show","checkbox");input("wide","wide","checkbox");
       const pos=reportGridPositions(config,view)[id];if(pos){const l=el("label",en?"Position":"Позиция"),i=el("input");i.type="number";i.min=1;i.max=Object.keys(reportGridPositions(config,view)).length;i.value=pos.position;i.onchange=()=>{try{update(setReportPosition(config,view,id,Number(i.value)))}catch(e){i.value=pos.position}};l.append(i);card.append(l,el("small",(en?"Row / column / span: ":"Строка / столбец / ширина: ")+pos.row+" / "+pos.column+" / "+pos.span))}
-      if(["trend","ranking","heat","quality","distribution"].includes(id))input("showValues",en?"Show values":"Показывать значения","checkbox");
-      if(["trend","distribution"].includes(id)){input("showAxes",en?"Show axes":"Отображать оси","checkbox");input("showGrid",en?"Show grid":"Сетка","checkbox")}
-      if(["trend","quality"].includes(id))input("showLegend",en?"Show legend":"Легенда","checkbox");
+      if(["trend","ranking","heat","quality","distribution","gantt"].includes(id))input("showValues",en?"Show values":"Показывать значения","checkbox");
+      if(["trend","distribution","gantt"].includes(id)){input("showAxes",en?"Show axes":"Отображать оси","checkbox");input("showGrid",en?"Show grid":"Сетка","checkbox")}
+      if(["trend","quality","gantt"].includes(id))input("showLegend",en?"Show legend":"Легенда","checkbox");
       if(id==="heat"){const l=el("label",en?"Heat measure":"Показатель тепловой карты"),select=el("select");for(const [v,name] of [["sessions",en?"Estimated session starts":"Начала расчётных сеансов"],["hours",en?"Estimated hours":"Расчётные часы"],["positive",en?"Positive observations":"Положительные наблюдения"]]){const o=el("option",name);o.value=v;select.append(o)}select.value=w.metric;select.onchange=()=>patch("metric",select.value);l.append(select);card.append(l)}
       if(reportTypes[id].length>1){const l=el("label",labels("type")),select=el("select");for(const type of reportTypes[id]){const o=el("option",labels(type));o.value=type;select.append(o)}select.value=w.type;select.onchange=()=>patch("type",select.value);l.append(select);card.append(l)}
-      if(["trend","ranking","heat","distribution"].includes(id))input("color","color","color");
+      if(["trend","ranking","heat","distribution","gantt"].includes(id))input("color","color","color");
       input("fontSize","font","number",10,24,1);input("height","height","number",160,720,20);
+      for(const [key,caption,options] of (id==="gantt"?[["pageSize",en?"Lanes per page":"Дорожек на странице",[10,25,50,100]]]:id==="table"?[["pageSize",en?"Groups per page":"Групп на странице",[25,50,100,200]],["sessionPageSize",en?"Sessions per page":"Сеансов на странице",[25,50,100,200]]]:[])){
+        const l=el("label",caption),sel=el("select");for(const n of options){const o=el("option",String(n));o.value=String(n);sel.append(o)}sel.value=String(w[key]);sel.onchange=()=>patch(key,Number(sel.value));l.append(sel);card.append(l)
+      }
       if(id==="trend"){const l=el("label",en?"Measure":"Показатель"),select=el("select",undefined,"report-measure");for(const metric of trendMetrics){const o=el("option",measureLabels[metric]);o.value=metric;select.append(o)}select.value=w.metric;select.onchange=()=>patch("metric",select.value);l.append(select);card.append(l)}
       if(["trend","distribution"].includes(id)){input("xLabel","x","text");input("yLabel","y","text")}
       input("annotation","note","text");
@@ -76,6 +90,20 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       card.append(actions);cards.append(card);
     }
     details.append(cards);
+    const elements=el("details",undefined,"report-elements-config");elements.open=false;elements.append(el("summary",en?"Individual KPI and zoom controls":"Отдельные KPI и кнопки масштаба"));
+    const ep=config.elements,changeElements=next=>update({...config,elements:validateReportElements(next)});
+    const cols=el("label",en?"KPI columns":"Столбцов KPI"),sel=el("select");for(const n of [2,3,4,5,6,7]){const o=el("option",String(n));o.value=String(n);sel.append(o)}sel.value=String(ep.columns);sel.onchange=()=>changeElements({...ep,columns:Number(sel.value)});cols.append(sel);elements.append(cols);
+    const elementGrid=el("div",undefined,"report-config-grid");
+    const orderTools=(card,kind,id,order)=>{const b=el("div",undefined,"report-toolbar");for(const [step,title] of [[-1,en?"Up":"Выше"],[1,en?"Down":"Ниже"]]){const target=order[order.indexOf(id)+step],btn=el("button",title);btn.disabled=!target;btn.onclick=()=>changeElements(reorderReportElement(ep,kind,id,target));b.append(btn)}card.append(b)};
+    for(const id of ep.kpiOrder){
+      const w=ep.kpis[id],card=el("fieldset",undefined,"report-element-card report-config-grid"),legend=el("legend",kpiCaptions[id][en?1:0]);card.append(legend);
+      for(const [k,caption,type] of [["visible",en?"Show":"Показать","checkbox"],["titleRu","RU","text"],["titleEn","EN","text"],["color",en?"Color":"Цвет","color"],["fontSize",en?"Font px":"Шрифт, px","number"]]){
+        const l=el("label",caption),i=el("input");i.type=type;if(type==="checkbox"){i.checked=w[k];i.disabled=["received","provisional"].includes(id)}else i.value=w[k];if(type==="number"){i.min=14;i.max=36;i.step=1}if(type==="text")i.maxLength=80;
+        i.onchange=()=>{const next=structuredClone(ep);next.kpis[id][k]=type==="checkbox"?i.checked:type==="number"?Number(i.value):i.value;try{changeElements(next)}catch(e){i.setCustomValidity?.(e.message);i.reportValidity?.()}};l.append(i);card.append(l)
+      }orderTools(card,"kpi",id,ep.kpiOrder);elementGrid.append(card)
+    }
+    for(const id of ep.zoomOrder){const card=el("fieldset",undefined,"report-element-card"),l=el("label",t(id)),i=el("input");i.type="checkbox";i.checked=ep.zoom[id].visible;i.disabled=id==="reset";i.onchange=()=>{const next=structuredClone(ep);next.zoom[id].visible=i.checked;changeElements(next)};l.append(i);card.append(l);orderTools(card,"zoom",id,ep.zoomOrder);elementGrid.append(card)}
+    elements.append(elementGrid);details.append(elements);
     if(view==="analytics"){
       const box=el("details",undefined,"executive-config");box.open=expanded;box.append(el("summary",en?"Executive KPI settings":"Настройки 24 KPI аналитики"));
       const current=config.executive,change=next=>update({...config,executive:validateExecutiveConfig(next)});
@@ -114,8 +142,16 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(onSummary)onSummary(container,f,config.executive);
   const kpis=el("div",undefined,"report-kpis");
   const content=reportPresentation(m,lang);
-  for(const [label,v] of content.kpis){
-    const a=el("article",undefined,"panel report-kpi");a.append(el("span",label),el("strong",fmt(v)));kpis.append(a);
+  const kp=reportKpiPresentation(config.elements,content.kpis,m.poll,lang);kpis.style.setProperty?.("--kpi-cols",String(Math.min(config.elements.columns,kp.length)));
+  let kpiGesture=null;
+  for(const item of kp){
+    const a=el("article",undefined,"panel report-kpi");a.setAttribute("data-kpi",item.id);const title=el("span",item.title),value=el("strong",fmt(item.value));value.style.fontSize=item.fontSize+"px";value.style.color=item.color;a.append(title,value);if(item.title!==item.label)a.append(el("small",item.label,"report-kpi-source"));
+    if(onConfig){
+      const clear=()=>{kpiGesture=null;a.classList.remove?.("ctrl-dragging")};
+      a.addEventListener("pointerdown",e=>{if(!e.ctrlKey||e.button!==0||e.target?.closest?.("button,input,select"))return;kpiGesture={widget:item.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY};a.setPointerCapture(e.pointerId);a.classList.add("ctrl-dragging");e.preventDefault()});
+      a.addEventListener("pointerup",e=>{if(kpiGesture?.widget!==item.id)return;const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-kpi]");const id=target&&kpis.contains?.(target)?ctrlDropTarget(kpiGesture,e,target.getAttribute("data-kpi")):null;clear();if(id)onConfig({...config,elements:reorderReportElement(config.elements,"kpi",item.id,id)})});
+      a.addEventListener("pointercancel",clear);a.addEventListener("lostpointercapture",clear);
+    }kpis.append(a);
   }
   container.append(kpis,el("p",content.description,"report-purpose"),el("p",m.poll?(en?"Estimate: record at T represents (T−5 min,T]; gaps separate estimated sessions, may also be missing uploads. Overlapping devices counted once in user hours. Today preliminary.":"Оценка: запись в 08:25 означает интервал 08:20:01–08:25. Пропуск разделяет расчётные сеансы, но может быть задержкой выгрузки. Часы пользователя без наложений ПК/VDI. Сегодня предварительно."):t("sample")+" · "+m.unit,"report-note"));
   if(onConfig){
@@ -196,7 +232,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   const trend=panel("trend",(hours?(view==="users"?(en?"Estimated user time without overlap":"Расчётное время пользователей без наложений"):(en?"Estimated software-device time":"Расчётное время ПО на ПК")):measureLabels[config.widgets.trend.metric])+" · "+(trendUnit??m.unit)),toolbar=el("div",undefined,"report-toolbar"),rangeText=el("span",f.from+" — "+f.to,"report-range");
   toolbar.append(rangeText);
-  for(const [label,action] of [["in",()=>redraw(zoomRange(base.days.length,range,.5,1))],["out",()=>redraw(zoomRange(base.days.length,range,.5,-1))],["reset",()=>redraw([0,base.days.length-1])]]){const b=el("button",t(label));b.onclick=action;toolbar.append(b)}
+  const zoomActions={in:()=>redraw(zoomRange(base.days.length,range,.5,1)),out:()=>redraw(zoomRange(base.days.length,range,.5,-1)),reset:()=>redraw([0,base.days.length-1])};for(const id of config.elements.zoomOrder){if(!config.elements.zoom[id].visible)continue;const b=el("button",t(id));b.onclick=zoomActions[id];toolbar.append(b)}
   trend.append(toolbar);const a=canvas(trend,t("trend"),"trend"),{c,ctx,width:w,height:h,fg,line,accent}=a;
   const trendStyle=config.widgets.trend,multiple=trendStyle.type==="multi-line",series=multiple?reportTrendSeries(base,range):[];
   const colors=[accent,"#e6a04c","#8b83e4","#58a778"];
@@ -268,9 +304,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   q.ctx.fillStyle=q.fg;q.ctx.textAlign="center";q.ctx.font="bold 18px system-ui";if(config.widgets.quality.type==="donut"&&config.widgets.quality.showValues)q.ctx.fillText(fmt(m.rows),cx,cy+5);q.ctx.textAlign="start";
   if(config.widgets.quality.showLegend)for(const [v,color,label] of parts){const legend=el("div",undefined,"quality-legend"),swatch=el("span",undefined,"quality-dot");swatch.style.background=color;legend.append(swatch,el("span",label));if(config.widgets.quality.showValues)legend.append(el("strong",fmt(v)));quality.append(legend)}
   const distributionValues=m.poll?m.usage.sessions.map(s=>s.minutes):m.values,distUnit=m.poll?(en?"min":"мин"):m.unit;
-  const dist=panel("distribution",(m.poll?(en?"Estimated session duration":"Длительность расчётных сеансов"):t("distribution"))+" · "+distUnit),counts=new Map();for(const v of distributionValues)counts.set(v,(counts.get(v)??0)+1);const bins=[...counts].sort((a,b)=>a[0]-b[0]),d=canvas(dist,t("distribution"),"distribution"),dmax=Math.max(1,...bins.map(b=>b[1])),bw=(d.width-50)/Math.max(1,bins.length);
-  d.ctx.fillStyle=d.fg;d.ctx.strokeStyle=d.line;if(config.widgets.distribution.showGrid)for(let i=1;i<=4;i++){const yy=d.height-42-(d.height-65)*i/4;d.ctx.beginPath();d.ctx.moveTo(34,yy);d.ctx.lineTo(d.width-16,yy);d.ctx.stroke()}if(config.widgets.distribution.showAxes)d.ctx.fillText(config.widgets.distribution.yLabel||t("count"),1,13);bins.forEach(([v,n],i)=>{const xx=34+i*bw,hh=(d.height-65)*n/dmax;d.ctx.fillStyle=config.widgets.distribution.color;if(config.widgets.distribution.type==="dot"){d.ctx.beginPath();d.ctx.arc(xx+bw/2,d.height-42-hh,4,0,Math.PI*2);d.ctx.fill()}else d.ctx.fillRect(xx,d.height-42-hh,Math.max(2,bw-4),hh);d.ctx.fillStyle=d.fg;if(config.widgets.distribution.showAxes)d.ctx.fillText(String(v),xx,d.height-24);if(config.widgets.distribution.showValues)d.ctx.fillText(String(n),xx,Math.max(12,d.height-47-hh))});
+  const dist=panel("distribution",(m.poll?(en?"Estimated session duration":"Длительность расчётных сеансов"):t("distribution"))+" · "+distUnit),frequency=boundedFrequency(distributionValues),bins=frequency.bins,d=canvas(dist,t("distribution"),"distribution"),dmax=Math.max(1,...bins.map(b=>b.count)),bw=(d.width-50)/Math.max(1,bins.length);
+  d.ctx.fillStyle=d.fg;d.ctx.strokeStyle=d.line;if(config.widgets.distribution.showGrid)for(let i=1;i<=4;i++){const yy=d.height-42-(d.height-65)*i/4;d.ctx.beginPath();d.ctx.moveTo(34,yy);d.ctx.lineTo(d.width-16,yy);d.ctx.stroke()}if(config.widgets.distribution.showAxes)d.ctx.fillText(config.widgets.distribution.yLabel||t("count"),1,13);bins.forEach(({min,max,count:n},i)=>{const xx=34+i*bw,hh=(d.height-65)*n/dmax;d.ctx.fillStyle=config.widgets.distribution.color;if(config.widgets.distribution.type==="dot"){d.ctx.beginPath();d.ctx.arc(xx+bw/2,d.height-42-hh,4,0,Math.PI*2);d.ctx.fill()}else d.ctx.fillRect(xx,d.height-42-hh,Math.max(2,bw-4),hh);d.ctx.fillStyle=d.fg;if(config.widgets.distribution.showAxes&&(i%Math.max(1,Math.ceil(bins.length/8))===0||i===bins.length-1))d.ctx.fillText(min===max?fmt(min):fmt(min)+"–"+fmt(max),xx,d.height-24);if(config.widgets.distribution.showValues)d.ctx.fillText(String(n),xx,Math.max(12,d.height-47-hh))});
   if(config.widgets.distribution.showAxes)d.ctx.fillText(config.widgets.distribution.xLabel||distUnit,34,d.height-4);
+  if(frequency.grouped)dist.append(el("small",en?"Adjacent distinct values grouped; total frequency preserved":"Соседние различные значения объединены; сумма частот сохранена"));
   const quantiles=sampleQuantiles(distributionValues);dist.append(el("small","P50: "+fmt(quantiles.p50)+" · P95: "+fmt(quantiles.p95)+" "+distUnit+" · "+(en?"nearest rank, known samples":"ближайший ранг, известные записи опроса")));
   dist.append(el("small",t("known")+" "+m.total.known+" · "+t("unknown")+" "+m.total.unknown+" · "+t("provisionalCount")+": "+m.total.provisional));
   if(view==="analytics"){
@@ -284,20 +321,28 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     }st.append(sb);tw.append(st);sourcePanel.append(tw);
   }
   const detail=panel("table",content.table),wrap=el("div",undefined,"table-wrap"),tt=el("table"),header=el("tr");tt.setAttribute("data-filter-scope","groups");for(const label of [content.group,...content.columns.map(c=>c[0]),...(m.poll?["count","known","unknown","provisionalCount"]:["count","known","unknown","provisionalCount","mean","peak"]).map(t)])header.append(el("th",label));const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
-  for(const g of m.groups){const row=el("tr"),td=el("td"),button=el("button",g.name);button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button);row.append(td);for(const v of [...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])])row.append(el("td",fmt(v)));bd.append(row)}tt.append(bd);wrap.append(tt);detail.append(wrap);
-  if(m.poll)renderPollGantt(detail,m.usage.sessions,m.days,lang,onFilter,config.widgets.table);
-  if(m.poll&&m.usage.sessions.length){
+  const tableFilters={};
+  function pagedRows(source,scope,body,parent,size,values,renderRow){
+    let page=0;const bar=el("div",undefined,"report-toolbar paged-report"),prev=el("button",en?"Previous":"Назад"),next=el("button",en?"Next":"Далее"),status=el("span");status.setAttribute("role","status");bar.append(prev,next,status);parent.append(bar);
+    function draw(reset=false){if(reset)page=0;const active=hasTableRecordFilter(view,scope),p=pageReportRows(source,{page,size,match:r=>!active||tableRecordMatches(view,scope,values(r))});page=p.index;body.replaceChildren(...p.rows.map(renderRow));prev.disabled=page===0;next.disabled=page>=p.pages-1;status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+p.pages+" · "+p.total+"/"+p.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");}
+    prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
+  }
+  const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(fmt)];
+  tt.append(bd);wrap.append(tt);detail.append(wrap);
+  if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr"),td=el("td"),button=el("button",g.name);button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button);row.append(td);for(const v of groupValues(g).slice(1))row.append(el("td",v));return row});
+  const gantt=panel("gantt",t("gantt"));
+  if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
+  if(config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
     st.setAttribute("data-filter-scope","sessions");for(const label of en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"])sr.append(el("th",label));
     sh.append(sr);st.append(sh);
     const time=t=>t.slice(0,19).replace("T"," ");
     const sorted=[...m.usage.sessions].sort((a,b)=>b.end.localeCompare(a.end)||a.identity.localeCompare(b.identity));
-    for(const session of sorted.slice(0,100)){
-      const [product,user,device]=JSON.parse(session.identity),r=el("tr");
-      for(const value of [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),String(session.minutes),session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")])r.append(el("td",value));sb.append(r)
-    }
-    st.append(sb);sw.append(st);detail.append(el("h3",en?"Estimated sessions (last 100)":"Расчётные сеансы (последние 100)"),sw,el("small",(en?"Displayed: ":"Показано: ")+Math.min(100,sorted.length)+" / "+sorted.length+" · "+(en?"within the selected time window; session boundaries clipped by filters":"в выбранном периоде; границы ограничены фильтрами")));
+    const sessionValues=session=>{const [product,user,device]=JSON.parse(session.identity);return [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),String(session.minutes),session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")]};
+    st.append(sb);sw.append(st);detail.append(el("h3",en?"Estimated sessions":"Расчётные сеансы"),sw,el("small",en?"Within selected window; boundaries clipped by filters":"В выбранном периоде; границы ограничены фильтрами"));
+    if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionValues,session=>{const r=el("tr");for(const value of sessionValues(session))r.append(el("td",value));return r});
+
   }
   for(const [id,control] of resizeControls)panels.get(id).append(control);
-  if(onChartFilter){installTableFilters(container,lang,view);installButtonTips(container,lang)}
+  if(onChartFilter){installTableFilters(container,lang,view,tableFilters);installButtonTips(container,lang)}
 }

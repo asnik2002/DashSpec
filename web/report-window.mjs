@@ -1,0 +1,17 @@
+// Bounded presentation: exact filtering before paging, no truncation of underlying report totals.
+export function pageReportRows(rows,{page=0,size=50,match=()=>true}={}){
+ if(!Array.isArray(rows)||!Number.isSafeInteger(page)||page<0||![25,50,100,200].includes(size)||typeof match!=="function")throw Error("Invalid report page");
+ let count=0;const window=[];
+ for(const r of rows){if(!match(r))continue;if(count>=page*size&&count<(page+1)*size)window.push(r);count++}
+ const pages=Math.max(1,Math.ceil(count/size)),index=Math.min(page,pages-1);
+ if(index!==page)return pageReportRows(rows,{page:index,size,match});
+ return {rows:window,total:count,index,pages,sourceTotal:rows.length};
+}
+// Aggregate adjacent distinct numeric values into at most 'limit' bins, preserving frequency.
+export function boundedFrequency(values,limit=48){
+ if(!Array.isArray(values)||!Number.isInteger(limit)||limit<1||limit>100)throw Error("Invalid distribution");
+ const counts=new Map();for(const v of values){if(!Number.isFinite(v)||v<0)throw Error("Invalid known value");counts.set(v,(counts.get(v)||0)+1)}
+ const distinct=[...counts].sort((a,b)=>a[0]-b[0]),step=Math.max(1,Math.ceil(distinct.length/limit)),bins=[];
+ for(let i=0;i<distinct.length;i+=step){const end=Math.min(i+step,distinct.length);let count=0;for(let j=i;j<end;j++)count+=distinct[j][1];bins.push({min:distinct[i][0],max:distinct[end-1][0],count})}
+ return {bins,distinct:distinct.length,total:values.length,grouped:distinct.length>limit}
+}

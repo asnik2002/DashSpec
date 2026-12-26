@@ -1,3 +1,4 @@
+import {readTemplates,saveTemplate,loadTemplate,removeTemplate} from "./report-templates.mjs";
 import {catalogStyle,readCatalogStyle,saveCatalogStyle,resetCatalogStyle} from "./catalog-style.mjs";
 import {applyFormLayout} from "./section-layout.mjs";
 import {prepareSpecial,drawSpecial,technicalFixture} from "./special-charts.mjs";
@@ -40,6 +41,7 @@ function saveReportPage(next){
 function reportSession(){
   return {
     version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
+    templates:()=>readTemplates().items.map(t=>t.name),saveTemplate:name=>saveTemplate(name,reportConfig),loadTemplate:name=>setReportDraft(loadTemplate(name)),removeTemplate:name=>removeTemplate(name),
     publish:()=>{try{
       // Optimistic stale-tab detection; localStorage is not a transactional CAS.
       if(localStorage.getItem(reportConfigKey)!==reportStoredRaw)throw Error("Report layout changed in another tab; reload before publishing");
@@ -304,7 +306,7 @@ function drawCatalogPreview(){
  try{
   if(entry.status==="technical-renderer"){
    const canvas=targets.chart,w=Math.max(280,canvas.clientWidth),h=candidate.chartHeight,ratio=window.devicePixelRatio||1;canvas.hidden=false;targets.matrix.hidden=true;targets.matrix.replaceChildren();canvas.style.height=h+"px";canvas.width=w*ratio;canvas.height=h*ratio;
-   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);drawSpecial(ctx,prepareSpecial(entry.renderer,scope.rows,{threshold:profile.threshold}),w,h,candidate);
+   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);drawSpecial(ctx,prepareSpecial(entry.renderer,scope.rows,{threshold:profile.threshold,reversalBoxes:profile.reversalBoxes}),w,h,candidate);
    targets.chartMeta.textContent=technicalNotice();targets.chartText.textContent=(profile.annotation?profile.annotation+" · ":"")+entry.label+" · "+scope.rows.length+" · "+(lang==="en"?"Explicit typed test input; approximate geometry / projection where applicable":"Явные тестовые поля; геометрические схемы / проекции приближённые");
   }else renderChart(scope.rows,candidate,scope.f,targets);
   const details=$("catalogPreviewValues");details.hidden=!$("catalogPreviewShowValues").checked;details.replaceChildren();
@@ -325,11 +327,11 @@ function previewCatalog(entry){
 }
 function syncCatalogStyleControls(){
  const {entry,profile:p}=catalogPreview;
- for(const [id,k] of [["Color","color"],["Height","chartHeight"],["Font","fontSize"],["X","xLabel"],["Y","yLabel"],["Target","bulletTarget"],["Rotation","rotation"],["Elevation","elevation"],["Threshold","threshold"],["Bins","bins"],["Bandwidth","densityBandwidth"],["CUSUM","cusumTarget"],["Annotation","annotation"]])$("catalogPreview"+id).value=p[k]??"";
+ for(const [id,k] of [["Color","color"],["Height","chartHeight"],["Font","fontSize"],["X","xLabel"],["Y","yLabel"],["Target","bulletTarget"],["Rotation","rotation"],["Elevation","elevation"],["Threshold","threshold"],["ReversalBoxes","reversalBoxes"],["VerticalScale","verticalScale"],["MarkerSize","markerSize"],["Bins","bins"],["Bandwidth","densityBandwidth"],["CUSUM","cusumTarget"],["Annotation","annotation"]])$("catalogPreview"+id).value=p[k]??"";
  for(const [id,k] of [["Legend","legend"],["ShowValues","showValues"],["Axes","showAxes"],["Grid","showGrid"]])$("catalogPreview"+id).checked=p[k];
  $("catalogPreviewTargetLabel").hidden=entry.renderer!=="bullet-share";
  $("catalogPreviewElevationLabel").hidden=!["bar3d","scatter3d","surface3d"].includes(entry.renderer);
- $("catalogPreviewThresholdLabel").hidden=!["kagi","pointfigure"].includes(entry.renderer);
+ $("catalogPreviewThresholdLabel").hidden=!["kagi","pointfigure"].includes(entry.renderer);$("catalogPreviewReversalBoxesLabel").hidden=entry.renderer!=="pointfigure";$("catalogPreviewVerticalScaleLabel").hidden=!["bar3d","scatter3d","surface3d"].includes(entry.renderer);$("catalogPreviewMarkerSizeLabel").hidden=entry.renderer!=="scatter3d";
  $("catalogPreviewBinsLabel").hidden=!["histogram","density","histogram-density"].includes(entry.renderer);
  $("catalogPreviewBandwidthLabel").hidden=entry.renderer!=="density";
  $("catalogPreviewCUSUMLabel").hidden=entry.id!=="c119";
@@ -338,7 +340,7 @@ function syncCatalogStyleControls(){
 function updateCatalogPreview(){
  if(!catalogPreview)return false;
  try{
-  const p={...catalogPreview.profile,color:$("catalogPreviewColor").value,chartHeight:Number($("catalogPreviewHeight").value),fontSize:Number($("catalogPreviewFont").value),xLabel:$("catalogPreviewX").value,yLabel:$("catalogPreviewY").value,legend:$("catalogPreviewLegend").checked,bulletTarget:optionalNumber("catalogPreviewTarget"),rotation:Number($("catalogPreviewRotation").value),elevation:Number($("catalogPreviewElevation").value),threshold:Number($("catalogPreviewThreshold").value),bins:Number($("catalogPreviewBins").value),densityBandwidth:optionalNumber("catalogPreviewBandwidth"),cusumTarget:optionalNumber("catalogPreviewCUSUM"),annotation:$("catalogPreviewAnnotation").value,showAxes:$("catalogPreviewAxes").checked,showGrid:$("catalogPreviewGrid").checked,showValues:$("catalogPreviewShowValues").checked};
+  const p={...catalogPreview.profile,color:$("catalogPreviewColor").value,chartHeight:Number($("catalogPreviewHeight").value),fontSize:Number($("catalogPreviewFont").value),xLabel:$("catalogPreviewX").value,yLabel:$("catalogPreviewY").value,legend:$("catalogPreviewLegend").checked,bulletTarget:optionalNumber("catalogPreviewTarget"),rotation:Number($("catalogPreviewRotation").value),elevation:Number($("catalogPreviewElevation").value),threshold:Number($("catalogPreviewThreshold").value),reversalBoxes:Number($("catalogPreviewReversalBoxes").value),verticalScale:Number($("catalogPreviewVerticalScale").value),markerSize:Number($("catalogPreviewMarkerSize").value),bins:Number($("catalogPreviewBins").value),densityBandwidth:optionalNumber("catalogPreviewBandwidth"),cusumTarget:optionalNumber("catalogPreviewCUSUM"),annotation:$("catalogPreviewAnnotation").value,showAxes:$("catalogPreviewAxes").checked,showGrid:$("catalogPreviewGrid").checked,showValues:$("catalogPreviewShowValues").checked};
   const valid=catalogStyle(catalogPreview.entry,p,catalog,settings.theme);Object.assign(catalogPreview,valid);return drawCatalogPreview();
  }catch(e){error(e);return false}
 }
@@ -471,7 +473,7 @@ async function boot(){
     const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){error(e)}};
-  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation","catalogPreviewElevation","catalogPreviewThreshold","catalogPreviewBins","catalogPreviewBandwidth","catalogPreviewCUSUM","catalogPreviewAnnotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewSaveStyle").onclick=()=>persistCatalogStyle();$("catalogPreviewResetStyle").onclick=()=>persistCatalogStyle(true);$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
+  $("search").oninput=renderCatalog;for(const id of ["catalogPreviewColor","catalogPreviewHeight","catalogPreviewLegend","catalogPreviewTarget","catalogPreviewFont","catalogPreviewX","catalogPreviewY","catalogPreviewShowValues","catalogPreviewAxes","catalogPreviewGrid","catalogPreviewRotation","catalogPreviewElevation","catalogPreviewThreshold","catalogPreviewReversalBoxes","catalogPreviewVerticalScale","catalogPreviewMarkerSize","catalogPreviewBins","catalogPreviewBandwidth","catalogPreviewCUSUM","catalogPreviewAnnotation"])$(id).onchange=updateCatalogPreview;$("catalogPreviewSaveStyle").onclick=()=>persistCatalogStyle();$("catalogPreviewResetStyle").onclick=()=>persistCatalogStyle(true);$("catalogPreviewClose").onclick=()=>{const expanded=$("catalogPreview").querySelector('.chart-fullscreen[aria-pressed="true"]');if(expanded)expanded.click();$("catalogPreview").hidden=true;catalogPreview=null};$("catalogPreviewDesigner").onclick=openPreviewInDesigner;addFullscreenButton($("catalogPreview"),lang,$("catalogPreviewHead"));$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
   $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
   $("preview").onclick=()=>{try{settings=validateView(draft(),filters());previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,validateView(draft(),filters()),history.at(-1).version,catalog))}catch(e){error(e)}};

@@ -31,11 +31,12 @@ export function openDimensionFilter(anchor,lang,column,options,current,apply){
 // Table state is separate by view and table index. Rebuilt tables receive the same predicates.
 const columnState=new Map();
 export function resetColumnFilters(){for(const state of columnState.values())state.clear()}
+export function hasTableRecordFilter(view,index){return (columnState.get(view+":"+index)?.size??0)>0}
 export function tableRecordMatches(view,index,values){return ![...(columnState.get(view+":"+index)??[])].some(([i,q])=>!matchesColumn(values[i],q))}
 export function installTableFilters(root,lang,view,onChange=null){
   const tables=[...root.querySelectorAll("table")].filter(t=>!t.closest("[hidden]")&&t.dataset.sourceTable!=="true");
   tables.forEach((table,index)=>{
-    const scope=table.dataset.filterScope??index,fullFilter=onChange&&["records","comparison","catalog"].includes(scope)?onChange:null;
+    const scope=table.dataset.filterScope??index,fullFilter=typeof onChange==="function"&&["records","comparison","catalog"].includes(scope)?onChange:typeof onChange?.[scope]==="function"?onChange[scope]:null;
     const key=view+":"+scope,headers=[...table.querySelectorAll("thead tr:first-child th")],body=table.tBodies[0];if(!body||!headers.length)return;
     if(!columnState.has(key)){if(columnState.size>=128)columnState.delete(columnState.keys().next().value);columnState.set(key,new Map())}const state=columnState.get(key);
     const apply=()=>{for(const row of body.rows){row.hidden=[...state].some(([i,q])=>!matchesColumn(row.cells[i]?.textContent,q))}for(const [i,th] of headers.entries()){const b=th.querySelector(".column-filter-button");if(b)b.dataset.filtered=String(Boolean(state.get(i)))}};

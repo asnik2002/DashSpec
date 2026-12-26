@@ -134,11 +134,12 @@ export function reportMeasure(point,metric){
   throw Error("Unknown report measure");
 }
 export function sampleQuantiles(values){
-  if(!Array.isArray(values)||values.length>100000||values.some(v=>!Number.isFinite(v)||v<0))throw Error("Invalid known samples");
-  const sorted=[...values].sort((a,b)=>a-b);
-  if(!sorted.length)return {p50:null,p95:null};
-  // Nearest rank: rank = ceil(p*n), not interpolation and not time weighted.
-  return {p50:sorted[Math.ceil(.5*sorted.length)-1],p95:sorted[Math.ceil(.95*sorted.length)-1]};
+  if(!Array.isArray(values))throw Error("Invalid known samples");
+  const counts=new Map();for(const v of values){if(!Number.isFinite(v)||v<0)throw Error("Invalid known samples");counts.set(v,(counts.get(v)||0)+1)}
+  if(!values.length)return {p50:null,p95:null};
+  let sum=0,p50=null,p95=null;const a=Math.ceil(.5*values.length),b=Math.ceil(.95*values.length);
+  for(const [v,n] of [...counts].sort((x,y)=>x[0]-y[0])){sum+=n;if(p50===null&&sum>=a)p50=v;if(sum>=b){p95=v;break}}
+  return {p50,p95};
 }
 
 

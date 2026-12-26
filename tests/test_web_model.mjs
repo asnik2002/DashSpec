@@ -337,7 +337,7 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
   try{
     resetReportZoom();const root=new E("main");let selected=null;
     renderReport(root,reportData,rf,"overview","ru",x=>selected=x,defaultSettings);
-    assert.equal(walk(root,"report-panel").length,6);assert.equal(walk(root,"heat-cell").length,720);
+    assert.equal(walk(root,"report-panel").length,7);assert.equal(walk(root,"heat-cell").length,720);
     const first=walk(root,"report-range")[0].textContent;
     walk(root,"report-canvas")[0].listeners.wheel({clientX:300,deltaY:-100,preventDefault(){}});
     assert.notEqual(walk(root,"report-range")[0].textContent,first);
@@ -353,15 +353,15 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     const select=trendCard.children.flatMap(c=>c.children).find(c=>c.tag==="select");select.value="area";select.onchange();
     assert.equal(central.widgets.trend.type,"area");
     resetReportZoom();renderReport(root,reportData,rf,"analytics","en",()=>{},defaultSettings);
-    assert.equal(walk(root,"report-panel").length,7);
+    assert.equal(walk(root,"report-panel").length,8);
     const p=defaultReportPage("overview");p.widgets.trend.type="area";p.widgets.quality.type="pie";
     p.widgets.ranking.type="dot";p.widgets.distribution.type="dot";p.widgets.heat.visible=false;
     p.widgets.trend.height=400;p.widgets.trend.xLabel="My X";p.widgets.trend.color="#ff0000";
     p.widgets.trend.annotation="Fixture comment";p.widgets.trend.wide=true;
-    p.order=["quality","trend","ranking","heat","distribution","table"];
+    p.order=["quality","trend","ranking","heat","distribution","table","gantt"];
     let edited=null;renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,p,config=>edited=config);
     const panels=walk(root,"report-panel"),ids=panels.map(n=>n.attrs["data-widget"]);
-    assert.deepEqual(ids,["quality","trend","ranking","distribution","table"]);
+    assert.deepEqual(ids,["quality","trend","ranking","distribution","table","gantt"]);
     assert.equal(walk(root,"heat-cell").length,0);
     const trend=walk(panels[1],"report-canvas")[0];
     assert.equal(trend.style.height,"400px");assert.ok(trend.canvasMock.calls.some(c=>c[0]==="closePath"));
@@ -369,7 +369,7 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     assert.equal(walk(root,"rank-dot").length,10);
     assert.ok(walk(panels[0],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="lineTo"));
     assert.ok(walk(panels[3],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="arc"));
-    const cards=walk(root,"report-config-card");assert.equal(cards.length,6);
+    const cards=walk(root,"report-config-card");assert.equal(cards.length,7);
     const controls=cards[1].children.flatMap(c=>c.children).filter(c=>c.tag==="select");
     assert.equal(controls[0].value,"area");controls[0].value="column";controls[0].onchange();
     assert.equal(edited.widgets.trend.type,"column");assert.equal(p.widgets.trend.type,"area");
@@ -394,7 +394,7 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     let layout=null;
     mp.widgets.trend.metric="positive-share";renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,mp,next=>layout=next,session);
     walk(root,"report-layout-toggle")[0].onclick();
-    let direct=walk(root,"report-direct-drag");assert.equal(direct.length,6);
+    let direct=walk(root,"report-direct-drag");assert.equal(direct.length,7);
     direct[0].listeners.dragstart({dataTransfer:{setData(){}}});walk(root,"report-panel")[1].listeners.drop({preventDefault(){}});
     assert.equal(layout.order[1],"trend");
     const resize=walk(root,"report-resize-handle")[0];
@@ -434,7 +434,7 @@ test("report reorder preserves all widgets and supports boundaries",()=>{
   assert.deepEqual(moveReportWidget(p,"analytics","quality",-1),p);
   assert.throws(()=>moveReportWidget(p,"analytics","missing",1));
   assert.throws(()=>moveReportWidget(p,"analytics","trend",2));
-  const moved=dropReportWidget(p,"analytics","trend","table");assert.equal(moved.order.at(-1),"trend");
+  const moved=dropReportWidget(p,"analytics","trend","table");assert.equal(moved.order.at(-2),"trend");
   assert.equal(p.order[0],"quality");assert.throws(()=>dropReportWidget(p,"analytics","trend","missing"));
 });
 test("report rejects mixed definitions, grains, mapping, rules, period durations and source IDs",()=>{
