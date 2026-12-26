@@ -50,6 +50,13 @@ export function createReportFixture(){
   return parseFixtures({data_mode:"fixture",business_day:day(last),metrics});
 }
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
+// Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
+const reportCache=new WeakMap();
+function cacheBucket(data){
+  if(!data||!Array.isArray(data.metrics)||!data.metrics.length||!Object.isFrozen(data.metrics[0])||!Object.isFrozen(data.metrics[0].period))return null;
+  let bucket=reportCache.get(data);if(!bucket){bucket=new Map();reportCache.set(data,bucket)}return bucket;
+}
+
 function acc(){return {count:0,known:0,mean:0,positive:0,unknown:0,provisional:0,peak:null}}
 function add(a,r,poll=false,slotKey=null){
   a.count++;if(r.day_status==="provisional")a.provisional++;
@@ -60,6 +67,8 @@ function result(a,poll=false){const {userSlots,...rest}=a;return {...rest,mean:a
 function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
+  const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
+  if(bucket?.has(cacheKey))return bucket.get(cacheKey);
   const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
@@ -103,7 +112,9 @@ export function buildReport(data,filters,view){
   const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>{const key=JSON.stringify([g.name,date]),c=result(heat.get(key)??acc(),poll);return {...c,sessionStarts:poll&&c.known?(sessionByDay.get(key)??0):null}})}));
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
   const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>{const key=JSON.stringify([g.name,c]),v=result(cross.get(key)??acc(),poll);return {...v,sessionStarts:poll&&v.known?(sessionByCross.get(key)??0):null}})}))}:null;
-  return {view,dimension,crossMatrix,poll,usage,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
+  const report={view,dimension,crossMatrix,poll,usage,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
+  if(bucket){if(bucket.size>=12)bucket.delete(bucket.keys().next().value);bucket.set(cacheKey,report)}
+  return report;
 }
 export function zoomRange(length,current,anchor,direction){
   if(!Number.isInteger(length)||length<1||!Array.isArray(current)||current.length!==2||!current.every(Number.isInteger)||current[0]<0||current[1]>=length||current[0]>current[1]||!Number.isFinite(anchor)||anchor<0||anchor>1||![1,-1].includes(direction))throw Error("Invalid zoom");
