@@ -225,10 +225,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     }
     function showUserHistory(user){
       userDetail.replaceChildren(el("h3",user+" · "+L("История использования ПО","Software usage history")));
-      const scoped={...f,user,product:"",device:""},period=buildReport(data,scoped,"programs"),all=buildReport(data,{...scoped,from:data.rows.reduce((a,r)=>r.period.from.slice(0,10)<a?r.period.from.slice(0,10):a,f.from),to:data.business_day},"programs");
+      const scoped={...f,user,product:"",device:""},period=buildReport(data,scoped,"programs"),all=buildReport(data,{...scoped,from:data.metrics.reduce((a,r)=>r.period.from.slice(0,10)<a?r.period.from.slice(0,10):a,f.from),to:data.business_day},"programs");
       const hours=new Map();for(const session of period.usage.sessions){const [product]=JSON.parse(session.identity);hours.set(product,(hours.get(product)??0)+session.minutes/60)}
       const products=new Set();for(const session of all.usage.sessions)products.add(JSON.parse(session.identity)[0]);
-      const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");hr.append(el("th",L("ПО за всю историю","Historical software")),el("th",L("Расчётные ПО×ПК часы за выбранный период","Estimated software-device hours in selected period")));head.append(hr);for(const name of [...products].sort()){const row=el("tr");row.append(el("td",name),el("td",fmt(hours.get(name)??0)));body.append(row)}table.append(head,body);userDetail.append(table);
+      const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");hr.append(el("th",L("ПО за всю историю","Historical software")),el("th",L("Расчётные ПО×ПК часы за выбранный период","Estimated software-device hours in selected period")));head.append(hr);for(const name of [...products].sort()){const row=el("tr");row.append(el("td",name),el("td",fmt(hours.get(name)??0)));body.append(row)}table.append(head,body);if(!products.size)userDetail.append(el("p",L("Исторических наблюдений по этому пользователю нет.","No historical observations for this user.")));userDetail.append(table);
     }
     const maxPeak=Math.max(1,...entries.map(x=>x.peak??0));
     for(const entry of entries){const th=el("th",entry.date.slice(8,10)+"."+entry.date.slice(5,7));th.dataset.noColumnFilter="true";hr.append(th);const td=el("td"),value=entry.peak,b=el("button",fmt(value),"heat-cell");
