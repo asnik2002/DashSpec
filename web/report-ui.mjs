@@ -379,7 +379,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     viewport?.addEventListener?.("scroll",()=>{if(virtual)paint()},{passive:true});
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
   }
-  const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(v=>typeof v==="number"?fmt(v):v===null?"—":String(v))];
+  const groupValues=g=>groupShown.map(([,,getter])=>{const v=getter(g);return typeof v==="number"?fmt(v):v===null?"—":String(v)});
   tt.append(bd);wrap.append(tt);detail.append(wrap);
   if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
@@ -395,7 +395,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const sorted=[...m.usage.sessions].sort((a,b)=>b.end.localeCompare(a.end)||a.identity.localeCompare(b.identity));
     const sessionValues=session=>{const [product,user,device]=JSON.parse(session.identity);return [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),String(session.minutes),session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")]};
     st.append(sb);sw.append(st);detail.append(el("h3",en?"Estimated sessions":"Расчётные сеансы"),sw,el("small",en?"Within selected window; boundaries clipped by filters":"В выбранном периоде; границы ограничены фильтрами"));
-    if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionValues,session=>{const r=el("tr"),values=sessionValues(session);for(const id of sessionShown)r.append(sessionCell("td",id,values[sessionIds.indexOf(id)]));return r});
+    const sessionVisibleValues=session=>{const values=sessionValues(session);return sessionShown.map(id=>values[sessionIds.indexOf(id)])};
+    if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionVisibleValues,session=>{const r=el("tr"),values=sessionValues(session);for(const id of sessionShown)r.append(sessionCell("td",id,values[sessionIds.indexOf(id)]));return r});
 
   }
   for(const [id,control] of resizeControls)panels.get(id).append(control);
