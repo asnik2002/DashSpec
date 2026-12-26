@@ -170,6 +170,18 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       a.addEventListener("pointerdown",e=>{if(!e.ctrlKey||e.button!==0||e.target?.closest?.("button,input,select"))return;kpiGesture={widget:item.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY};a.setPointerCapture(e.pointerId);a.classList.add("ctrl-dragging");e.preventDefault()});
       a.addEventListener("pointerup",e=>{if(kpiGesture?.widget!==item.id)return;const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-kpi]");const id=target&&kpis.contains?.(target)?ctrlDropTarget(kpiGesture,e,target.getAttribute("data-kpi")):null;clear();if(id)onConfig({...config,elements:reorderReportElement(config.elements,"kpi",item.id,id)})});
       a.addEventListener("pointercancel",clear);a.addEventListener("lostpointercapture",clear);
+      if(layoutEditing.has(view)){
+        const handle=el("button",en?"Resize KPI":"Размер KPI","report-resize-control");
+        handle.type="button";handle.style.touchAction="none";
+        handle.setAttribute("aria-label",en?"Resize KPI: arrows change width or height":"Размер KPI: стрелки меняют ширину или высоту");
+        let resize=null;
+        const apply=(span,height)=>{const next=validateReportElements(config.elements);const k=next.kpis[item.id];k.span=Math.max(1,Math.min(config.elements.columns,span));k.minHeight=Math.max(0,Math.min(320,height));if(k.span!==item.span||k.minHeight!==item.minHeight)onConfig({...config,elements:validateReportElements(next)})};
+        handle.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();const cols=Math.min(config.elements.columns,kp.length),width=kpis.getBoundingClientRect().width/cols;resize={id:e.pointerId,x:e.clientX,y:e.clientY,width:Math.max(1,width),height:a.getBoundingClientRect().height};handle.setPointerCapture(e.pointerId)});
+        handle.addEventListener("pointerup",e=>{if(!resize||resize.id!==e.pointerId)return;const g=resize;resize=null;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)<5&&Math.abs(dy)<5)return;apply(item.span+Math.round(dx/g.width),Math.abs(dy)<5?item.minHeight:Math.round(g.height+dy))});
+        const cancelResize=()=>{resize=null};handle.addEventListener("pointercancel",cancelResize);handle.addEventListener("lostpointercapture",cancelResize);
+        handle.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();apply(item.span+(e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0),e.key==="ArrowUp"||e.key==="ArrowDown"?Math.round((item.minHeight||a.getBoundingClientRect().height)+(e.key==="ArrowDown"?20:-20)):item.minHeight)});
+        a.append(handle);
+      }
     }kpis.append(a);
   }
   container.append(kpis,el("p",content.description,"report-purpose"),el("p",m.poll?(en?"Estimate: record at T represents (T−5 min,T]; gaps separate estimated sessions, may also be missing uploads. Overlapping devices counted once in user hours. Today preliminary.":"Оценка: запись в 08:25 означает интервал 08:20:01–08:25. Пропуск разделяет расчётные сеансы, но может быть задержкой выгрузки. Часы пользователя без наложений ПК/VDI. Сегодня предварительно."):t("sample")+" · "+m.unit,"report-note"));
