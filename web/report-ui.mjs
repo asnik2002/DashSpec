@@ -4,7 +4,7 @@ import {kpiIds,kpiCaptions,zoomIds,validateReportElements,reorderReportElement,r
 import {renderPollGantt} from "./poll-gantt-ui.mjs";
 import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
 import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
-import {ctrlDropTarget,installTableFilters,installButtonTips,tableRecordMatches,hasTableRecordFilter} from "./ui-controls.mjs";
+import {ctrlDropTarget,installTableFilters,installButtonTips,tableRecordMatches,hasTableRecordFilter,resetTableColumnFilterScope} from "./ui-controls.mjs";
 // Render reports with local DOM/Canvas only; no external libraries.
 import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,sampleQuantiles,reportPresentation,heatMeasure} from "./report-model.mjs";
 import {defaultReportPage,validateReportPage,moveReportWidget,dropReportWidget,reportTypes,trendMetrics,resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth,reportGridPositions,setReportPosition} from "./report-settings.mjs";
@@ -110,7 +110,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     for(const kind of ["groups","sessions"]){
       const columns=config.tables[kind],block=el("fieldset",undefined,"report-config-card");
       block.append(el("legend",kind==="groups"?(en?"Group table":"Таблица групп"):(en?"Session table":"Таблица сеансов"));
-      const patch=(next)=>update({...config,tables:{...config.tables,[kind]:next}});
+      const patch=(next)=>{resetTableColumnFilterScope(view,kind);update({...config,tables:{...config.tables,[kind]:next}})};
       for(const id of columns.order){
         const item=columns.items[id],line=el("div",undefined,"report-toolbar");line.append(el("strong",id));
         const checkbox=el("input");checkbox.type="checkbox";checkbox.checked=item.visible;checkbox.disabled=id===(kind==="groups"?"group":"product");
@@ -393,7 +393,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     sh.append(sr);st.append(sh);
     const time=t=>t.slice(0,19).replace("T"," ");
     const sorted=[...m.usage.sessions].sort((a,b)=>b.end.localeCompare(a.end)||a.identity.localeCompare(b.identity));
-    const sessionValues=session=>{const [product,user,device]=JSON.parse(session.identity);return [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),String(session.minutes),session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")]};
+    const sessionValues=session=>{const [product,user,device]=JSON.parse(session.identity);return [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),session.minutes,session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")]};
     st.append(sb);sw.append(st);detail.append(el("h3",en?"Estimated sessions":"Расчётные сеансы"),sw,el("small",en?"Within selected window; boundaries clipped by filters":"В выбранном периоде; границы ограничены фильтрами"));
     const sessionVisibleValues=session=>{const values=sessionValues(session);return sessionShown.map(id=>values[sessionIds.indexOf(id)])};
     if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionVisibleValues,session=>{const r=el("tr"),values=sessionValues(session);for(const id of sessionShown)r.append(sessionCell("td",id,values[sessionIds.indexOf(id)]));return r});
