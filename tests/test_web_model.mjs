@@ -897,3 +897,15 @@ test("indexed immutable fixture filtering equals traditional filtering in all ch
 });
 
 test("bullet target is explicit and portable; reject out of range target",()=>{const c=validateSettings({chart:"c23",bulletTarget:75},catalog);assert.equal(c.bulletTarget,75);for(const v of [-1,101,null,"80"])assert.throws(()=>validateSettings({chart:"c23",bulletTarget:v},catalog))});
+
+// T35: read-only indexed evidence shares exact session materialization across report views.
+test("immutable indexed reports share POLL sessions, mutable fixture bypasses cache",()=>{
+ const fixed=indexFixtureData(structuredClone(reportData));
+ const programs=buildReport(fixed,rf,"programs"),users=buildReport(fixed,rf,"users"),computers=buildReport(fixed,rf,"computers");
+ assert.strictEqual(programs.usage,users.usage);assert.strictEqual(users.usage,computers.usage);
+ assert.strictEqual(users,buildReport(fixed,rf,"users"));
+ assert.equal(programs.usage.userMinutes,users.usage.userMinutes);
+ assert.equal(users.usage.sessionCount,computers.usage.sessionCount);
+ const mutable=structuredClone(reportData),a=buildReport(mutable,rf,"users"),b=buildReport(mutable,rf,"users");
+ assert.notStrictEqual(a,b);assert.notStrictEqual(a.usage,b.usage);
+});
