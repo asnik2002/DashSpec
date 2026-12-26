@@ -4,6 +4,7 @@ import {virtualReportWindow,pageReportRows} from "../web/report-window.mjs";
 import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "../web/report-columns.mjs";
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
 import {defaultReportElements,validateReportElements,reportKpiPresentation} from "../web/report-elements.mjs";
+import {exportReportProfile,importReportProfile,encodeReportHistory,decodeReportHistory,previewReportRevision,reportViews} from "../web/report-settings.mjs";
 let checks=0;function check(f){f();checks++}
 for(const kind of ["groups","sessions"]){
  const p=defaultTableColumns(kind);
@@ -74,4 +75,15 @@ for(const value of ["","#abcdef","#ABCDEF"])check(()=>{const p=structuredClone(e
 for(const value of ["red","#abc","url(x)",null])check(()=>{const p=structuredClone(elements);p.zoom.in.color=value;assert.throws(()=>validateReportElements(p))});
 for(const value of [0,320])check(()=>{const p=structuredClone(elements);p.zoom.in.minWidth=value;assert.equal(validateReportElements(p).zoom.in.minWidth,value)});
 for(const value of [-1,321,1.5,null])check(()=>{const p=structuredClone(elements);p.zoom.in.minWidth=value;assert.throws(()=>validateReportElements(p))});
+// T14: expanded profile round trip across all report views.
+const roundTripConfig=defaultReportConfig(),roundTripHistory=initialReportHistory(roundTripConfig);
+check(()=>assert.deepEqual(importReportProfile(exportReportProfile(roundTripHistory)),roundTripConfig));
+for(const view of reportViews){
+ const draft=structuredClone(roundTripConfig);draft.pages[view].elements.kpis.primary1.span=3;draft.pages[view].elements.zoom.in.color="#abcdef";draft.pages[view].elements.zoom.in.minWidth=100;
+ const published=publishReportHistory(roundTripHistory,draft,1);
+ check(()=>assert.equal(published.revisions.length,2));
+ check(()=>assert.deepEqual(importReportProfile(exportReportProfile(published)),draft));
+ check(()=>assert.deepEqual(decodeReportHistory(encodeReportHistory(published)),published));
+ check(()=>assert.deepEqual(previewReportRevision(published,1),roundTripConfig));
+}
 console.log("PASS report columns + viewport: "+checks+" checks");
