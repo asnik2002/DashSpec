@@ -194,7 +194,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       }
     }kpis.append(a);
   }
-  container.append(kpis,el("p",content.description,"report-purpose"),el("p",m.poll?(en?"Estimate: record at T represents (T−5 min,T]; gaps separate estimated sessions, may also be missing uploads. Overlapping devices counted once in user hours. Today preliminary.":"Оценка: запись в 08:25 означает интервал 08:20:01–08:25. Пропуск разделяет расчётные сеансы, но может быть задержкой выгрузки. Часы пользователя без наложений ПК/VDI. Сегодня предварительно."):t("sample")+" · "+m.unit,"report-note"));
+  container.append(kpis,el("p",content.description,"report-purpose"));if(!m.poll)container.append(el("p",t("sample")+" · "+m.unit,"report-note"));
   if(onConfig){
     const bar=el("div",undefined,"report-toolbar"),toggle=el("button",layoutEditing.has(view)?(en?"Finish layout editing":"Завершить настройку расположения"):(en?"Edit layout on dashboard":"Настроить расположение на дашборде"),"report-layout-toggle");
     toggle.setAttribute("aria-pressed",String(layoutEditing.has(view)));
@@ -345,7 +345,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   if(view==="programs")rank.classList.add("program-ranking-match");
   if(!m.groups.length)rankList.append(el("p",t("empty")));rank.append(rankList,el("small",t("click")+" · "+t("provisionalCount")+": "+m.total.provisional));
-  const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);if(concurrentHeat){const th=el("th","Max");th.title=en?"Maximum observed concurrent presence in selected period, not confirmed license demand":"Максимум наблюдаемого одновременного присутствия за выбранный период; не подтверждённое число лицензий";hr.append(th)}hr.append(el("th",content.group));
+  const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);if(concurrentHeat){const th=el("th","Max","heat-max-header");table.classList.add("compact-program-heat");th.dataset.noColumnFilter="true";th.title=en?"Maximum observed concurrent presence in selected period, not confirmed license demand":"Максимум наблюдаемого одновременного присутствия за выбранный период; не подтверждённое число лицензий";hr.append(th)}hr.append(el("th",content.group));
   for(const d of m.days){const th=el("th",d.slice(8,10)+"."+d.slice(5,7));th.title=d;th.dataset.noColumnFilter="true";hr.append(th)}thead.append(hr);table.append(thead);
   const computerDetail=el("section",undefined,"concurrent-detail");
   function showComputer(device,product,date,button){
@@ -369,13 +369,13 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   function showConcurrent(product,date,button){
     for(const old of body.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");if(button)button.setAttribute("aria-pressed","true");
     const d=dailyConcurrentPresence(data,f,product,date);concurrentDetail.replaceChildren();
-    concurrentDetail.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)));
-    concurrentDetail.append(el("p",(en?"Observed peak: ":"Наблюдаемый пик: ")+fmt(d.peak)+" · "+(en?"Observed slots: ":"Интервалов с данными: ")+d.observed+"/288"));
-    concurrentDetail.append(el("small",en?"Presence per user/device, not process or license checkout count. Missing samples are unknown.":"Присутствие по связке пользователь/ПК, не число процессов или занятых лицензий. Пропуски — неизвестно."));
-    const detail=el("div",undefined,"concurrent-users-detail"),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot");
+    const heading=el("div",undefined,"program-peak-heading");heading.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)),el("span",(en?"Observed peak: ":"Наблюдаемый пик: ")+fmt(d.peak)+" · "+(en?"Observed slots: ":"Интервалов с данными: ")+d.observed+"/288")); 
+    const detail=el("div",undefined,"concurrent-users-detail program-concurrent-detail"),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot"),ganttDetail=el("section",undefined,"program-day-gantt");
+    left.append(heading);
+    function showProgramGantt(name){ganttDetail.replaceChildren(el("h3",name+" · "+date.slice(8,10)+"."+date.slice(5,7)));const sessions=m.usage.sessions.filter(s=>JSON.parse(s.identity)[0]===name);renderPollGantt(ganttDetail,sessions,[date],lang,()=>{},config.widgets.gantt);}
     const time=p=>p.time.slice(0,10)!==date?"24:00":p.time.slice(11,16);
-    function show(p){right.replaceChildren(el("h3",time(p)+" UTC · "+(en?"Observed software":"Наблюдаемое ПО")));if(p.software===null){right.append(el("p",en?"No observations":"Нет наблюдений"));return}const table=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody");hr.append(el("th",en?"Software":"Программа"),el("th",en?"Presences":"Одновременно"));head.append(hr);for(const [name,count] of p.software){const row=el("tr");row.append(el("td",name),el("td",fmt(count)));if(name===product)row.className="concurrent-peak";tb.append(row)}table.append(head,tb);right.append(table);if(!p.software.length)right.append(el("p",en?"No positive observations":"Нет положительных наблюдений"))}
-    renderConcurrentTimeline(left,plot,d.points,show,en);detail.append(left,right);concurrentDetail.append(detail);
+    function show(p){right.replaceChildren(el("h3",time(p)+" UTC · "+(en?"Observed software":"Наблюдаемое ПО")));if(p.software===null){right.append(el("p",en?"No observations":"Нет наблюдений"));return}const table=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody");hr.append(el("th",en?"Software":"Программа"),el("th",en?"Presences":"Одновременно"));head.append(hr);for(const [name,count] of p.software){const row=el("tr");const td=el("td"),link=el("button",name,"user-history-link");link.onclick=()=>showProgramGantt(name);td.append(link);row.append(td,el("td",fmt(count)));if(name===product)row.className="concurrent-peak";tb.append(row)}table.append(head,tb);right.append(table);if(!p.software.length)right.append(el("p",en?"No positive observations":"Нет положительных наблюдений"))}
+    renderConcurrentTimeline(left,plot,d.points,show,en);detail.append(left,right);concurrentDetail.append(detail,ganttDetail);
   }
   if(concurrentHeat){heat.append(concurrentDetail);if(m.matrix.length&&m.days.length){let best=null;for(const g of m.matrix)g.cells.forEach((cell,i)=>{const v=dailyHeatValue(cell);if(v!==null&&(!best||v>best.value))best={product:g.name,date:m.days[i],value:v}});if(best)showConcurrent(best.product,best.date,null)}}
   if(m.crossMatrix){
