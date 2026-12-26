@@ -6,7 +6,7 @@ import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs"
 import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 import {ctrlDropTarget,installTableFilters,installButtonTips,tableRecordMatches,hasTableRecordFilter,resetTableColumnFilterScope} from "./ui-controls.mjs";
 // Render reports with local DOM/Canvas only; no external libraries.
-import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,describeReportSamples,reportPresentation,heatMeasure} from "./report-model.mjs";
+import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,describeReportSamples,reportPresentation,heatMeasure,dailyConcurrentPresence} from "./report-model.mjs";
 import {defaultReportPage,validateReportPage,moveReportWidget,dropReportWidget,reportTypes,trendMetrics,resizeReportWidget,moveVisibleReportWidget,toggleReportWidgetWidth,reportGridPositions,setReportPosition} from "./report-settings.mjs";
 const dict={
 ru:{provisionalCount:"Предварительные наблюдения",observations:"Наблюдения",known:"Известные",products:"Программы",users:"Пользователи",computers:"Компьютеры",mean:"Среднее известных",peak:"Пик наблюдения",trend:"Динамика среднего",ranking:"Рейтинг по среднему",heat:"Тепловая карта активности",quality:"Полнота данных",distribution:"Распределение значений",sourceQuality:"Состояние источников — раздельно",gantt:"Gantt · расчётные сеансы",channel:"Канал",unit:"Единица",table:"Детализация по группам",group:"Группа",count:"Наблюдения",missing:"Нет данных",prelim:"Известные, предварительные",closed:"Известные, закрытые",unknown:"Неизвестные",zoom:"Ctrl + колесо — масштаб; протяните мышью — выделить период",reset:"Сброс масштаба",in:"Приблизить",out:"Отдалить",sample:"Для этого демонстрационного канала — одна запись за пятиминутный интервал в день; это не продолжительность работы и не ёмкость лицензий.",top:"Первые 12 групп по среднему",value:"Значение",date:"Дата UTC",empty:"Нет наблюдений",click:"Нажмите на группу или ячейку для фильтрации"},
@@ -161,7 +161,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const measure=point=>reportMeasure(point,effectiveMetric),trendUnit=hours?(en?"h":"ч"):effectiveMetric==="mean"?null:"%";
   const rankValue=g=>m.poll?reportMeasure(g,pollMetric):g.mean;
   const heatValue=g=>heatMeasure(g,m.poll,config.widgets.heat.metric,view==="users");
-  const heatLabel=m.poll&&config.widgets.heat.metric==="sessions"?(en?"Estimated session starts (count)":"Начала расчётных сеансов, шт."):m.poll&&config.widgets.heat.metric==="hours"?(en?"Estimated hours":"Расчётные часы"):(en?"Positive observations (count)":"Положительные наблюдения, шт.");
+  const concurrentHeat=m.poll&&m.dimension==="product_id",dailyHeatValue=g=>concurrentHeat?g.concurrentPeak:heatValue(g);
+  const heatLabel=concurrentHeat?(en?"Peak simultaneous observed presences":"Пик одновременного присутствия ПО, шт."):m.poll&&config.widgets.heat.metric==="sessions"?(en?"Estimated session starts (count)":"Начала расчётных сеансов, шт."):m.poll&&config.widgets.heat.metric==="hours"?(en?"Estimated hours":"Расчётные часы"):(en?"Positive observations (count)":"Положительные наблюдения, шт.");
   const displayUnit=m.poll?(en?"estimated h":"расч. ч"):m.unit;
 
   const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary)};
@@ -321,10 +322,21 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(!m.groups.length)rankList.append(el("p",t("empty")));rank.append(rankList,el("small",t("click")+" · "+t("provisionalCount")+": "+m.total.provisional));
   const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);hr.append(el("th",content.group));
   for(const d of m.days){const th=el("th",d.slice(8,10)+"."+d.slice(5,7));th.title=d;th.dataset.noColumnFilter="true";hr.append(th)}thead.append(hr);table.append(thead);
-  const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>heatValue(c)??0)));
-  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",heatValue(v)===null?"·":config.widgets.heat.showValues?fmt(heatValue(v)):"","heat-cell");if(heatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*heatValue(v)/heatMax).toString(16).padStart(2,"0");if(heatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
-    b.title=g.name+" · "+m.days[i]+" · "+fmt(heatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!v.count;b.onclick=()=>onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
+  const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>dailyHeatValue(c)??0)));
+  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",dailyHeatValue(v)===null?"·":config.widgets.heat.showValues?fmt(dailyHeatValue(v)):"","heat-cell");if(dailyHeatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*dailyHeatValue(v)/heatMax).toString(16).padStart(2,"0");if(dailyHeatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
+    b.title=g.name+" · "+m.days[i]+" · "+fmt(dailyHeatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!concurrentHeat&&!v.count;b.onclick=()=>concurrentHeat?showConcurrent(g.name,m.days[i],b):onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
   table.append(body);scroll.append(table);heat.append(scroll,el("small",t("top")+" · "+t("click")+" · "+t("missing")+": ·"+" · "+t("provisionalCount")+": ◇ · "+(en?"Sessions clipped to selected period":"Сеансы ограничены выбранным периодом")));
+  const concurrentDetail=el("section",undefined,"concurrent-detail");
+  function showConcurrent(product,date,button){
+    for(const old of body.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");if(button)button.setAttribute("aria-pressed","true");
+    const d=dailyConcurrentPresence(data,f,product,date);concurrentDetail.replaceChildren();
+    concurrentDetail.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)+" · "+(en?"5-minute concurrent presence":"Одновременное присутствие, шаг 5 минут")));
+    concurrentDetail.append(el("p",(en?"Observed peak: ":"Наблюдаемый пик: ")+fmt(d.peak)+" · "+(en?"Observed slots: ":"Интервалов с данными: ")+d.observed+"/288"));
+    concurrentDetail.append(el("small",en?"Presence per user/device, not process or license checkout count. Missing samples are unknown.":"Присутствие по связке пользователь/ПК, не число процессов или занятых лицензий. Пропуски — неизвестно."));
+    const wrap=el("div",undefined,"table-wrap"),tbl=el("table"),thead=el("thead"),tr=el("tr");for(const label of [en?"Sample UTC":"Опрос UTC",en?"Concurrent presences":"Одновременно",en?"Status":"Статус"])tr.append(el("th",label));thead.append(tr);tbl.append(thead);const tb=el("tbody");
+    for(const p of d.points){const row=el("tr");row.append(el("td",p.time.slice(0,10)!==date?"24:00":p.time.slice(11,16)),el("td",fmt(p.value)),el("td",p.value===null?(en?"Unknown":"Нет наблюдений"):p.value===d.peak?(en?"Peak":"Пик"):""));if(p.value!==null&&p.value===d.peak)row.className="concurrent-peak";tb.append(row)}tbl.append(tb);wrap.append(tbl);concurrentDetail.append(wrap);
+  }
+  if(concurrentHeat){heat.append(concurrentDetail);if(m.matrix.length&&m.days.length)showConcurrent(m.matrix[0].name,m.days.at(-1),null)}
   if(m.crossMatrix){
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
