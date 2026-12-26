@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {describeReportSamples} from "../web/report-model.mjs";
-import {virtualReportWindow} from "../web/report-window.mjs";
+import {virtualReportWindow,pageReportRows} from "../web/report-window.mjs";
 import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "../web/report-columns.mjs";
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
 let checks=0;function check(f){f();checks++}
@@ -41,4 +41,14 @@ check(()=>{const v=describeReportSamples([1,2,3,4]);assert.equal(v.mean,2.5);ass
 check(()=>assert.equal(describeReportSamples([]).sampleStd,null));
 check(()=>assert.equal(describeReportSamples([5,5,5]).sampleStd,0));
 check(()=>assert.throws(()=>describeReportSamples([1,NaN])));
+// T35: out-of-range pages must not re-evaluate the filter.
+for(const n of [0,1,24,25,26,49,50,51,1000]){
+ const rows=Array.from({length:n},(_,i)=>i);
+ for(const page of [0,1,99,Number.MAX_SAFE_INTEGER]){
+  check(()=>{let calls=0;const expected=rows.filter(x=>x%2===0),pages=Math.max(1,Math.ceil(expected.length/25)),index=Math.min(page,pages-1);
+   const actual=pageReportRows(rows,{page,size:25,match:x=>{calls++;return x%2===0}});
+   assert.deepEqual(actual,{rows:expected.slice(index*25,(index+1)*25),total:expected.length,index,pages,sourceTotal:n});assert.equal(calls,n);
+  });
+ }
+}
 console.log("PASS report columns + viewport: "+checks+" checks");
