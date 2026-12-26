@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {describeReportSamples} from "../web/report-model.mjs";
 import {virtualReportWindow} from "../web/report-window.mjs";
 import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "../web/report-columns.mjs";
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
@@ -36,4 +37,8 @@ check(()=>{const w=virtualReportWindow(1000,3400,34,340,5);assert.equal(w.end-w.
 check(()=>assert.deepEqual(virtualReportWindow(0,0,34,340,5),{start:0,end:0,top:0,bottom:0,total:0}));
 check(()=>assert.throws(()=>virtualReportWindow(10,-1)));
 
+check(()=>{const v=describeReportSamples([1,2,3,4]);assert.equal(v.mean,2.5);assert.equal(v.p25,1);assert.equal(v.p50,2);assert.equal(v.p75,3);assert.equal(v.p95,4);assert.equal(v.iqr,2);assert.ok(Math.abs(v.sampleStd-Math.sqrt(5/3))<1e-12)});
+check(()=>assert.equal(describeReportSamples([]).sampleStd,null));
+check(()=>assert.equal(describeReportSamples([5,5,5]).sampleStd,0));
+check(()=>assert.throws(()=>describeReportSamples([1,NaN])));
 console.log("PASS report columns + viewport: "+checks+" checks");
