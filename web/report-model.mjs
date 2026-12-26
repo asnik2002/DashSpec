@@ -220,6 +220,9 @@ export function dailyConcurrentPresence(data,filters,product,date){
  const rows=filterRows(data,{...filters,channel:"POLL",product,from:date,to:date}),slots=new Map();
  for(const r of rows){if(r.definition_version!=="fixture-poll-presence-v2")throw Error("Unsupported presence evidence");if(r.value===null)continue;const t=Date.parse(r.period.from);slots.set(t,(slots.get(t)??0)+(r.value>0?1:0))}
  const start=Date.parse(date),points=Array.from({length:288},(_,i)=>{const t=start+i*POLL_STEP;return {time:iso(t+POLL_STEP),value:slots.get(t)??null}});
+ const software=new Map();
+ for(const r of filterRows(data,{...filters,channel:"POLL",product:"",from:date,to:date})){if(r.definition_version!=="fixture-poll-presence-v2"||r.value===null)continue;const t=Date.parse(r.period.from);let counts=software.get(t);if(!counts){counts=new Map();software.set(t,counts)}if(r.value>0){const name=r.dimensions.product_id;counts.set(name,(counts.get(name)??0)+1)}}
+ for(const p of points){const counts=software.get(Date.parse(p.time)-POLL_STEP);p.software=counts?[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])):null}
  const peak=slots.size?[...slots.values()].reduce((a,b)=>Math.max(a,b),0):null;return {points,peak,observed:slots.size};
 }
 
