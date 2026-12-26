@@ -1,3 +1,4 @@
+import {updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "./report-columns.mjs";
 import {pageReportRows,boundedFrequency} from "./report-window.mjs";
 import {kpiIds,kpiCaptions,zoomIds,validateReportElements,reorderReportElement,reportKpiPresentation} from "./report-elements.mjs";
 import {renderPollGantt} from "./poll-gantt-ui.mjs";
@@ -104,6 +105,24 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     }
     for(const id of ep.zoomOrder){const card=el("fieldset",undefined,"report-element-card"),l=el("label",t(id)),i=el("input");i.type="checkbox";i.checked=ep.zoom[id].visible;i.disabled=id==="reset";i.onchange=()=>{const next=structuredClone(ep);next.zoom[id].visible=i.checked;changeElements(next)};l.append(i);card.append(l);orderTools(card,"zoom",id,ep.zoomOrder);elementGrid.append(card)}
     elements.append(elementGrid);details.append(elements);
+    // Column profiles share the existing report draft/history rather than a second storage path.
+    const tableDetails=el("details",undefined,"report-elements-config");tableDetails.append(el("summary",en?"Table columns: order, width, pinning, formats":"Колонки таблиц: порядок, ширина, закрепление, формат");
+    for(const kind of ["groups","sessions"]){
+      const columns=config.tables[kind],block=el("fieldset",undefined,"report-config-card");
+      block.append(el("legend",kind==="groups"?(en?"Group table":"Таблица групп"):(en?"Session table":"Таблица сеансов"));
+      const patch=(next)=>update({...config,tables:{...config.tables,[kind]:next}});
+      for(const id of columns.order){
+        const item=columns.items[id],line=el("div",undefined,"report-toolbar");line.append(el("strong",id));
+        const checkbox=el("input");checkbox.type="checkbox";checkbox.checked=item.visible;checkbox.disabled=id===(kind==="groups"?"group":"product");
+        checkbox.setAttribute("aria-label",(en?"Show ":"Показать ")+id);checkbox.onchange=()=>patch(updateTableColumn(columns,kind,id,{visible:checkbox.checked}));line.append(checkbox);
+        const width=el("input");width.type="number";width.min=64;width.max=600;width.step=4;width.value=String(item.width);width.setAttribute("aria-label",(en?"Width ":"Ширина ")+id);
+        width.onchange=()=>{try{patch(updateTableColumn(columns,kind,id,{width:Number(width.value)}))}catch(e){width.setCustomValidity(e.message);width.reportValidity()}};line.append(width);
+        const pin=el("input");pin.type="checkbox";pin.checked=item.pinned;pin.setAttribute("aria-label",(en?"Pin ":"Закрепить ")+id);pin.onchange=()=>patch(updateTableColumn(columns,kind,id,{pinned:pin.checked}));line.append(pin);
+        for(const field of ["format","highlight"]){const select=el("select");select.setAttribute("aria-label",field+" "+id);for(const value of field==="format"?["text","integer","decimal","percent","hours"]:["none","positive","negative","missing"]){const o=el("option",value);o.value=value;select.append(o)}select.value=item[field];select.onchange=()=>patch(updateTableColumn(columns,kind,id,{[field]:select.value}));line.append(select)}
+        for(const delta of [-1,1]){const b=el("button",delta<0?"↑":"↓");b.setAttribute("aria-label",(delta<0?(en?"Move left ":"Левее "):(en?"Move right ":"Правее "))+id);b.disabled=columns.order.indexOf(id)+(delta)<0||columns.order.indexOf(id)+delta>=columns.order.length;b.onclick=()=>patch(moveTableColumn(columns,kind,id,delta));line.append(b)}
+        block.append(line);
+      }tableDetails.append(block)
+    }details.append(tableDetails);
     if(view==="analytics"){
       const box=el("details",undefined,"executive-config");box.open=expanded;box.append(el("summary",en?"Executive KPI settings":"Настройки 24 KPI аналитики"));
       const current=config.executive,change=next=>update({...config,executive:validateExecutiveConfig(next)});
@@ -320,7 +339,18 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       sb.append(r);
     }st.append(sb);tw.append(st);sourcePanel.append(tw);
   }
-  const detail=panel("table",content.table),wrap=el("div",undefined,"table-wrap"),tt=el("table"),header=el("tr");tt.setAttribute("data-filter-scope","groups");for(const label of [content.group,...content.columns.map(c=>c[0]),...(m.poll?["count","known","unknown","provisionalCount"]:["count","known","unknown","provisionalCount","mean","peak"]).map(t)])header.append(el("th",label));const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
+  const detail=panel("table",content.table),wrap=el("div",undefined,"table-wrap"),tt=el("table"),header=el("tr");tt.setAttribute("data-filter-scope","groups");
+  const groupProfile=config.tables.groups;
+  const groupDescriptors=[
+    ["group",content.group,g=>g.name],
+    ...content.columns.map(([label,fn],i)=>[view==="analytics"?["knownShare","positiveShare"][i]:view==="overview"?["users","computers"][i]:view==="programs"?["users","computers","days","positiveDays"][i]:["products",view==="users"?"computers":"users","days","positiveDays"][i],label,fn]),
+    ...([[ "count","count"],["known","known"],["unknown","unknown"],["provisional","provisionalCount"],...(m.poll?[]:[["mean","mean"],["peak","peak"]])].map(([id,label])=>[id,t(label),g=>g[id]]))
+  ];
+  const groupDescriptorsPoll=m.poll?[...groupDescriptors.slice(0,-4),...groupDescriptors.slice(-4)]:groupDescriptors;
+  const groupShown=groupProfile.order.flatMap(id=>{const descriptor=groupDescriptorsPoll.find(d=>d[0]===id);return descriptor&&groupProfile.items[id].visible?[descriptor]:[]});
+  const setCell=(cell,id,value)=>{const cfg=groupProfile.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";cell.style.overflowWrap="anywhere";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;return cell};
+  for(const [id,label] of groupShown)header.append(setCell(el("th",label),id,label));
+  const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
   const tableFilters={};
   function pagedRows(source,scope,body,parent,size,values,renderRow){
     let page=0;const bar=el("div",undefined,"report-toolbar paged-report"),prev=el("button",en?"Previous":"Назад"),next=el("button",en?"Next":"Далее"),status=el("span");status.setAttribute("role","status");bar.append(prev,next,status);parent.append(bar);
@@ -329,18 +359,20 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(fmt)];
   tt.append(bd);wrap.append(tt);detail.append(wrap);
-  if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr"),td=el("td"),button=el("button",g.name);button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button);row.append(td);for(const v of groupValues(g).slice(1))row.append(el("td",v));return row});
+  if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
   if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
   if(config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
-    st.setAttribute("data-filter-scope","sessions");for(const label of en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"])sr.append(el("th",label));
+    st.setAttribute("data-filter-scope","sessions");const sessionCols=config.tables.sessions,sessionIds=["product","user","device","start","end","minutes","status"],sessionLabels=en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"];
+    const sessionShown=sessionCols.order.filter(id=>sessionCols.items[id].visible),sessionCell=(tag,id,value)=>{const cell=el(tag),cfg=sessionCols.items[id];cell.style.width=cfg.width+"px";cell.style.minWidth=cfg.width+"px";cell.style.maxWidth=cfg.width+"px";if(cfg.pinned)cell.classList.add("report-column-pinned");const h=tableColumnHighlight(value,cfg);if(h)cell.dataset.highlight=h;cell.textContent=tag==="th"?sessionLabels[sessionIds.indexOf(id)]:tableColumnValue(value,cfg,lang);return cell};
+    for(const id of sessionShown)sr.append(sessionCell("th",id));
     sh.append(sr);st.append(sh);
     const time=t=>t.slice(0,19).replace("T"," ");
     const sorted=[...m.usage.sessions].sort((a,b)=>b.end.localeCompare(a.end)||a.identity.localeCompare(b.identity));
     const sessionValues=session=>{const [product,user,device]=JSON.parse(session.identity);return [product,user,device,time(new Date(Date.parse(session.start)+1000).toISOString()),time(session.end),String(session.minutes),session.preliminary?(en?"Provisional estimate":"Предварительная оценка"):(en?"Estimate":"Оценка")]};
     st.append(sb);sw.append(st);detail.append(el("h3",en?"Estimated sessions":"Расчётные сеансы"),sw,el("small",en?"Within selected window; boundaries clipped by filters":"В выбранном периоде; границы ограничены фильтрами"));
-    if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionValues,session=>{const r=el("tr");for(const value of sessionValues(session))r.append(el("td",value));return r});
+    if(config.widgets.table.visible)pagedRows(sorted,"sessions",sb,detail,config.widgets.table.sessionPageSize,sessionValues,session=>{const r=el("tr"),values=sessionValues(session);for(const id of sessionShown)r.append(sessionCell("td",id,values[sessionIds.indexOf(id)]));return r});
 
   }
   for(const [id,control] of resizeControls)panels.get(id).append(control);
