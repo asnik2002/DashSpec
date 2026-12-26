@@ -91,10 +91,15 @@ export function utilitySummary(rows){
 }
 const max=arr=>arr.length?arr.reduce((a,b)=>Math.max(a,b),-Infinity):null,min=arr=>arr.length?arr.reduce((a,b)=>Math.min(a,b),Infinity):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
 const round=n=>n===null?null:Math.round(n*100)/100;
-const executiveCache=new WeakMap();
+const executiveCache=new WeakMap(), verifiedExecutiveSources=new WeakSet();
+function immutableExecutiveSource(source){
+ if(verifiedExecutiveSources.has(source))return true;
+ if(!Object.isFrozen(source)||![source.products,source.directory,source.licenseSamples].every(list=>Array.isArray(list)&&Object.isFrozen(list)&&list.every(Object.isFrozen)))return false;
+ verifiedExecutiveSources.add(source);return true;
+}
 export function executiveSummary(report,source,f){
  if(report?.data_mode!=="fixture"||source?.data_mode!=="fixture")throw Error("Fixture only");
- if(!Object.isFrozen(report.metrics)||!Object.isFrozen(source)||![source.products,source.directory,source.licenseSamples].every(list=>Array.isArray(list)&&Object.isFrozen(list)&&list.every(Object.isFrozen)))return computeExecutiveSummary(report,source,f);
+ if(!Object.isFrozen(report.metrics)||!immutableExecutiveSource(source))return computeExecutiveSummary(report,source,f);
  let sources=executiveCache.get(report);if(!sources){sources=new WeakMap();executiveCache.set(report,sources)}
  let entries=sources.get(source);if(!entries){entries=new Map();sources.set(source,entries)}
  const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??""]);
