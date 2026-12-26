@@ -41,6 +41,20 @@ class ContractTests(unittest.TestCase):
                 with self.subTest(key=key,field=field):
                     bad=copy.deepcopy(obj); del bad[field]
                     with self.assertRaises(ValidationError): self.validate(key,bad)
+    def test_openapi_refs_candidate(self):
+        api=read("contracts/openapi.json")
+        self.assertEqual(api["x-status"],"PROPOSED_NOT_FROZEN")
+        def walk(node):
+            if isinstance(node,dict):
+                for k,v in node.items():
+                    if k=="$ref":
+                        file, fragment=v.split("#",1)
+                        target=self.schemas if file=="contracts.schema.json" else api
+                        for part in fragment.strip("/").split("/"):target=target[part]
+                    else:walk(v)
+            elif isinstance(node,list):
+                for item in node:walk(item)
+        walk(api)
     def test_invalid_timestamp_and_schema(self):
         sample=self.examples["contracts"]["C-02"]
         for k,v in (("event_time_utc","not-time"),("event_time_utc","2026-12-25T08:00:00+01:00"),("schema_version","9")):
@@ -73,6 +87,17 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ContractError):navigation(rows,{"M01"},"test")
         with self.assertRaises(ContractError):navigation(rows,set(),"production")
         with self.assertRaises(ContractError):require_version("9")
+    def test_offline_boot_and_production_rejection(self):
+        executable=[sys.executable,"-m","dashspec"]
+        for profile, code in (("test",0),("demo",0),("production",1)):
+            env=__import__("os").environ.copy();env["PYTHONPATH"]=str(ROOT/"src")
+            run=subprocess.run(executable+["--profile",profile],cwd=ROOT,env=env,capture_output=True,text=True)
+            self.assertEqual(run.returncode,code,run.stderr)
+            obj=json.loads(run.stdout)
+            if code==0:
+                self.assertEqual(obj["registered_modules"],27);self.assertEqual(obj["navigation"],[])
+                self.assertFalse(obj["production_enabled"])
+            else:self.assertEqual(obj["status"],"BLOCKED")
     def test_settings_inherit(self):
         d=read("contracts/settings.json")["definitions"]
         resolved=effective_settings(d,[{"ui.font_size":14},{"ui.font_size":18}])

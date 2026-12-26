@@ -58,7 +58,7 @@
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
       "progress_note": "Обследование репозитория выполнено; инфраструктура и права владельцем не подтверждены.",
-      "local_evidence": "13 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
     },
     {
       "task_id": "T01",
@@ -101,7 +101,7 @@
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
       "progress_note": "Предлагаемые контракты и ownership; заморозка требует согласования G0.",
-      "local_evidence": "13 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
     },
     {
       "task_id": "T02",
@@ -144,7 +144,7 @@
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
       "progress_note": "Локальный harness; проверка CI и SQL в реальной среде не выполнена.",
-      "local_evidence": "13 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
+      "local_evidence": "15 unit/contract/repository tests PASS; SQL/real sources/CI NOT RUN"
     },
     {
       "task_id": "T03",

@@ -38,3 +38,5 @@ git clone https://github.com/asnik2002/DashSpec.git "N:\ПО\II\DashSpec"
 ## Проверка фундамента (кандидат)
 
 Python 3.12 и утверждённая dev-зависимость requirements-dev.txt: `python -m unittest discover -s tests -v`. Контракты не заморожены; fixture-режим не разрешён для production.
+
+Офлайн-проверка запуска, не сервер: Linux `PYTHONPATH=src python -m dashspec --profile test`; Windows CMD: `set PYTHONPATH=src`, затем `python -m dashspec --profile test`. Production запрещён.
