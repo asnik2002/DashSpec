@@ -1,9 +1,6 @@
-name: Foundation candidate checks
+name: Foundation candidate checks (manual)
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - candidate/M00-T00-T02-foundation
 permissions:
   contents: read
 jobs:
