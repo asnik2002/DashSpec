@@ -1,3 +1,4 @@
+import {defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 // Versioned, local-only presentation settings. No observations or authorization.
 export const reportViews=Object.freeze(["overview","programs","users","computers","analytics"]);
 const baseOrder=["trend","ranking","heat","quality","distribution","table"];
@@ -21,13 +22,14 @@ export function defaultReportPage(view){
   if(view==="users"){widgets.ranking.type="dot";widgets.trend.type="area"}
   if(view==="computers")widgets.trend.type="column";
   if(view==="analytics")widgets.quality.type="pie";
-  return {order,widgets};
+  return view==="analytics"?{order,widgets,executive:defaultExecutiveConfig()}:{order,widgets};
 }
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const label=(x,max)=>typeof x==="string"&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
 export function validateReportPage(page,view){
   const d=defaultReportPage(view),ids=d.order;
-  if(!exact(page,["order","widgets"])||!Array.isArray(page.order)||page.order.length!==ids.length||
+  if(view==="analytics"&&exact(page,["order","widgets"]))page={...page,executive:defaultExecutiveConfig()};
+  if(!exact(page,Object.keys(d))||!Array.isArray(page.order)||page.order.length!==ids.length||
     new Set(page.order).size!==ids.length||!page.order.every(i=>ids.includes(i))||!exact(page.widgets,ids))throw Error("Invalid report layout");
   const widgets={};
   for(const id of ids){
@@ -42,7 +44,7 @@ export function validateReportPage(page,view){
       !label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
     widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
-  return {order:[...page.order],widgets};
+  return view==="analytics"?{order:[...page.order],widgets,executive:validateExecutiveConfig(page.executive)}:{order:[...page.order],widgets};
 }
 export function defaultReportConfig(){return {schema:1,pages:Object.fromEntries(reportViews.map(v=>[v,defaultReportPage(v)]))}}
 export function validateReportConfig(config){

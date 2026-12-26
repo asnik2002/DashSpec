@@ -149,3 +149,5 @@ M14-FR-005,docs/modules/M14.md,PASS,c57 pairwise Pearson on compatible fixture r
 M12-FR-001,docs/modules/M12.md,PASS,Fixture executive 24 indicator calculations including unknown license and coverage; real data/API NOT RUN
 M13-FR-001,docs/modules/M13.md,PASS,Fixture source tables and utility events with table scope and pagination; browser and SQL ACL NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,Fixture four-by-six analytic summary and independent utility group counts; actual browser NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture versioned executive KPI presentation and saved source table visibility sort and search; remaining table configuration and browser/ACL NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Fixture full filtered visible-column source CSV metadata and formula defense; real download/ACL/SQL NOT RUN

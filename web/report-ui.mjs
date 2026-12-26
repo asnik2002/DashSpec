@@ -1,3 +1,4 @@
+import {executiveIds,executiveLabels,moveExecutiveCard,defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settings.mjs";
 import {ctrlDropTarget,installTableFilters,installButtonTips} from "./ui-controls.mjs";
 // Render reports with local DOM/Canvas only; no external libraries.
 import {buildReport,zoomRange,brushedRange,reportTrendSeries,reportMeasure,sampleQuantiles,reportPresentation} from "./report-model.mjs";
@@ -67,7 +68,24 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       const actions=el("div",undefined,"report-toolbar");for(const [offset,caption] of [[-1,"up"],[1,"down"]]){const b=el("button",labels(caption));b.disabled=config.order.indexOf(id)+offset<0||config.order.indexOf(id)+offset>=config.order.length;b.onclick=()=>update(moveReportWidget(config,view,id,offset));actions.append(b)}
       card.append(actions);cards.append(card);
     }
-    details.append(cards);return details;
+    details.append(cards);
+    if(view==="analytics"){
+      const box=el("details",undefined,"executive-config");box.open=expanded;box.append(el("summary",en?"Executive KPI settings":"Настройки 24 KPI аналитики"));
+      const current=config.executive,change=next=>update({...config,executive:validateExecutiveConfig(next)});
+      const cols=el("label",en?"Columns":"Столбцов"),select=el("select");for(const n of [2,3,4,6]){const o=el("option",String(n));o.value=String(n);select.append(o)}select.value=String(current.columns);select.onchange=()=>change({...current,columns:Number(select.value)});cols.append(select);box.append(cols);
+      const resetKpi=el("button",en?"Reset KPI layout":"Сбросить настройки KPI");resetKpi.onclick=()=>change(defaultExecutiveConfig());box.append(resetKpi);
+      const list=el("div",undefined,"report-config-grid");
+      for(const id of current.order){
+        const w=current.cards[id],i=executiveIds.indexOf(id),card=el("fieldset",undefined,"report-config-card");card.append(el("legend",executiveLabels[i][en?1:0]));
+        const patch=(k,v)=>{const next=structuredClone(current);next.cards[id][k]=v;change(next)};
+        for(const [k,title,type] of [["visible",en?"Show":"Показывать","checkbox"],["titleRu","RU","text"],["titleEn","EN","text"],["fontSize",en?"Font px":"Шрифт, px","number"],["color",en?"Accent color (optional #RRGGBB)":"Цвет акцента (необязательно #RRGGBB)","text"]]){
+          const l=el("label",title),input=el("input");input.type=type;if(type==="checkbox"){input.checked=w[k];input.disabled=w.visible&&Object.values(current.cards).filter(c=>c.visible).length===1}else input.value=w[k];if(k==="fontSize"){input.min=14;input.max=36;input.step=1}else if(type==="text")input.maxLength=k==="color"?7:100;
+          input.onchange=()=>{try{patch(k,type==="checkbox"?input.checked:type==="number"?Number(input.value):input.value);input.setCustomValidity("")}catch(e){input.setCustomValidity(e.message);input.reportValidity()}};l.append(input);card.append(l)
+        }
+        const actions=el("div",undefined,"report-toolbar");for(const [offset,caption] of [[-1,"up"],[1,"down"]]){const b=el("button",labels(caption));b.disabled=current.order.indexOf(id)+offset<0||current.order.indexOf(id)+offset>=current.order.length;b.onclick=()=>change(moveExecutiveCard(current,id,offset));actions.append(b)}card.append(actions);list.append(card);
+      }box.append(list);details.append(box)
+    }
+    return details;
 }
 export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null){
   const config=validateReportPage(pageConfig,view);
@@ -85,7 +103,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
 
   const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary)};
   container.replaceChildren();
-  if(onSummary)onSummary(container,f);
+  if(onSummary)onSummary(container,f,config.executive);
   const kpis=el("div",undefined,"report-kpis");
   const content=reportPresentation(m,lang);
   for(const [label,v] of content.kpis){

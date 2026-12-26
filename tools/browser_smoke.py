@@ -158,12 +158,28 @@ def main():
             page.click("[data-view=analytics]")
             page.click("#resetFilters")
             assert page.locator(".executive-grid").first.locator(".executive-card").count()==24
+            page.click("#openSettings")
+            kpi_config=page.locator("#settingsBody .executive-config")
+            assert kpi_config.is_visible()
+            kpi_config.locator("select").first.select_option("3")
+            assert page.locator(".executive-grid").first.evaluate("(e)=>e.style.getPropertyValue('--kpi-columns')")=="3"
+            kpi_config.locator("input[type=checkbox]").first.uncheck()
+            assert page.locator(".executive-grid").first.locator(".executive-card").count()==23
+            page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
+            page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             page.click("[data-view=sources]")
             assert page.locator(".source-tabs button").count()==11
             assert page.locator(".source-table thead tr").first.locator("th").count()==20
             page.locator(".source-table input[aria-label='Фильтр: Продукт']").fill("AutoCAD")
             assert page.locator(".source-table tbody tr").count()>0
             assert all("AutoCAD" in x for x in page.locator(".source-table tbody tr").all_inner_texts())
+            page.get_by_role("button",name="Сохранить вид таблицы").click()
+            page.get_by_role("button",name="Сброс колонок и поиска").click()
+            page.get_by_role("button",name="Загрузить сохранённый вид").click()
+            assert page.locator(".source-table input[aria-label='Фильтр: Продукт']").input_value()=="AutoCAD"
+            with page.expect_download() as download:
+                page.get_by_role("button",name="CSV: все найденные строки").click()
+            assert download.value.suggested_filename=="DashSpec_fixture_processes.csv"
             page.click("[data-view=utilities]")
             assert page.locator(".source-chart").count()==6
             assert page.locator(".source-table thead tr").first.locator("th").count()==8

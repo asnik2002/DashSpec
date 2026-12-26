@@ -69,13 +69,17 @@ export function selectSourceRows(source,report,key,f,local={}){
  if(def.reference)return source[key]; // Reference snapshot, not period events; explicitly labelled in UI.
  return filterEvents(source[key],f,local);
 }
-export function tablePage(rows,cols,query,sort,offset,size){
- if(!Array.isArray(rows)||!Array.isArray(cols)||!Number.isInteger(offset)||offset<0||![25,50,100,200].includes(size))throw Error("Invalid table page");
+export function sortedSourceRows(rows,cols,query,sort){
+ if(!Array.isArray(rows)||!Array.isArray(cols)||!query||typeof query!=="object"||Array.isArray(query)||!sort||typeof sort!=="object")throw Error("Invalid table controls");
  const keys=new Set(cols.map(c=>c.key));if(!keys.has(sort.key)||![1,-1].includes(sort.direction)||Object.keys(query).some(k=>!keys.has(k)||typeof query[k]!=="string"||query[k].length>200))throw Error("Invalid table controls");
  const predicates=Object.entries(query).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim().toLocaleLowerCase()]);
  const found=rows.filter(r=>predicates.every(([k,v])=>String(r[k]??"").toLocaleLowerCase().includes(v)));
  const compare=(a,b)=>{const x=a[sort.key],y=b[sort.key];if(x==null)return y==null?0:1;if(y==null)return -1;return sort.direction*(typeof x==="number"&&typeof y==="number"?x-y:(sort.key==="time"||sort.key==="date"||sort.key==="received"||sort.key==="end"?String(x)<String(y)?-1:String(x)>String(y)?1:0:String(x).localeCompare(String(y))))};
- found.sort(compare);const last=Math.max(0,Math.ceil(found.length/size)-1),page=Math.min(offset,last);
+ return found.sort(compare);
+}
+export function tablePage(rows,cols,query,sort,offset,size){
+ if(!Number.isSafeInteger(offset)||offset<0||![25,50,100,200].includes(size))throw Error("Invalid table page");
+ const found=sortedSourceRows(rows,cols,query,sort);const last=Math.max(0,Math.ceil(found.length/size)-1),page=Math.min(offset,last);
  return {rows:found.slice(page*size,(page+1)*size),total:found.length,page,last};
 }
 const countBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=key==="hour"?r.time.slice(11,13):r[key];m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};

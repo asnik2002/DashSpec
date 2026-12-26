@@ -770,3 +770,51 @@ test("executive concurrency deduplicates user across devices and programs",()=>{
   const s=executiveSummary({...reportData,metrics:rows},sourceFixture,rf);
   assert.equal(s.deviceMinutes,20);assert.equal(s.cards[16],2);assert.equal(s.cards[17],1);assert.equal(s.cards[20],2);assert.equal(s.short[3],4);
 });
+
+import {defaultExecutiveConfig,validateExecutiveConfig,moveExecutiveCard,executivePresentation} from "../web/executive-settings.mjs";
+import {defaultSourceProfile,validateSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv} from "../web/source-profile.mjs";
+test("executive legacy page migration and versioned publication preserves original configuration",()=>{
+ const config=defaultReportConfig();delete config.pages.analytics.executive;config.pages.analytics.widgets.trend.height=480;
+ const h=decodeReportHistory(JSON.stringify(config)),p=reportPublished(h).config;assert.equal(p.pages.analytics.widgets.trend.height,480);assert.deepEqual(p.pages.analytics.executive,defaultExecutiveConfig());
+ const draft=structuredClone(p);draft.pages.analytics.executive.columns=3;draft.pages.analytics.executive.cards["kpi-1"].titleRu="Портфель";
+ const n=publishReportHistory(h,draft,1);assert.equal(reportPublished(h).config.pages.analytics.executive.columns,4);assert.equal(reportPublished(n).config.pages.analytics.executive.columns,3);
+ assert.deepEqual(importReportProfile(exportReportProfile(n)),reportPublished(n).config);
+ assert.deepEqual(previewReportRevision(n,1),p);
+});
+test("executive visible order and localized captions retain metric identity and null",()=>{
+ let c=defaultExecutiveConfig();c.cards["kpi-1"].visible=false;c.cards["kpi-5"].titleRu="Лицензии";c.cards["kpi-5"].color="#112233";c.cards["kpi-5"].fontSize=30;c=moveExecutiveCard(c,"kpi-5",-1);
+ const v=Array.from({length:24},(_,i)=>i);v[4]=null;
+ const p=executivePresentation(c,v,"ru"),k=p.find(x=>x.id==="kpi-5");
+ assert.equal(p.length,23);assert.equal(k.index,4);assert.equal(k.value,null);assert.equal(k.title,"Лицензии");assert.equal(k.color,"#112233");assert.equal(k.fontSize,30);assert.notEqual(k.label,k.title);assert.equal(p[2].id,"kpi-5");
+ assert.notEqual(executivePresentation(c,v,"en").find(x=>x.id==="kpi-5").title,"Лицензии");
+});
+test("executive rejects unsafe or malformed configuration and invalid metric bindings",()=>{
+ for(const patch of [{columns:5},{order:Array(24).fill("kpi-1")},{extra:true}])assert.throws(()=>validateExecutiveConfig({...defaultExecutiveConfig(),...patch}));
+ for(const patch of [{color:"url(https://example.invalid)"},{fontSize:100},{titleRu:"x\n"},{metric:"licenses"},{visible:"yes"}]){const c=defaultExecutiveConfig();Object.assign(c.cards["kpi-1"],patch);assert.throws(()=>validateExecutiveConfig(c))}
+ const c=defaultExecutiveConfig();for(const w of Object.values(c.cards))w.visible=false;assert.throws(()=>validateExecutiveConfig(c));
+ assert.throws(()=>moveExecutiveCard(defaultExecutiveConfig(),"missing",1));assert.throws(()=>executivePresentation(defaultExecutiveConfig(),[],"ru"));
+});
+test("source table profile roundtrip and independent table/namespace compatibility",()=>{
+ const p=defaultSourceProfile("processes");p.visible=["cpu","product"];p.sort={key:"cpu",direction:1};p.query={product:"AutoCAD"};p.size=100;
+ assert.deepEqual(decodeSourceProfile("processes",encodeSourceProfile("processes",p)),p);
+ assert.throws(()=>decodeSourceProfile("utilities",encodeSourceProfile("processes",p)));
+ for(const patch of [{visible:[]},{visible:["cpu","cpu"]},{query:{account:"x"}},{size:500},{sort:{key:"device",direction:1}},{live:true}])assert.throws(()=>validateSourceProfile("processes",{...p,...patch}));
+ assert.throws(()=>decodeSourceProfile("processes"," ".repeat(16385)));
+});
+test("source CSV matches full filtered and sorted rows before pagination, with metadata",()=>{
+ const p=defaultSourceProfile("processes");p.visible=["cpu","product","eventId"];p.sort={key:"cpu",direction:1};p.query={product:"AutoCAD"};p.size=25;
+ const rows=selectSourceRows(sourceFixture,reportData,"processes",rf),matches=rows.filter(r=>r.product.includes("AutoCAD"));
+ const csv=exportSourceCsv(sourceFixture,reportData,"processes",rf,{},p),lines=csv.trimEnd().split("\r\n");
+ assert.equal(lines.length,matches.length+1);assert.ok(matches.length>25);assert.match(lines[0],/"data_mode","table","source_scope"/);assert.match(lines[0],/"cpu","product","eventId"$/);
+ assert.ok(lines.slice(1).every(r=>r.includes('"fixture","processes","POLL"')&&r.includes('"AutoCAD"')));
+ assert.match(lines[1],/,"0","AutoCAD"/);assert.match(csv,/"provisional"/);assert.doesNotMatch(lines[0],/"account"/);
+});
+test("source CSV scope isolation, null values and formula defense; no real export",()=>{
+ let p=defaultSourceProfile("utilities");p.visible=["utility","location"];p.sort={key:"utility",direction:1};
+ const scope={location:"DEMO-LOC-01"};const csv=exportSourceCsv(sourceFixture,reportData,"utilities",rf,scope,p);assert.ok(csv.trimEnd().split("\r\n").slice(1).every(r=>r.endsWith('"DEMO-LOC-01"')));
+ const synthetic={...sourceFixture,utilities:[{...sourceFixture.utilities[0],utility:'  =1+1',location:null}]};
+ const safe=exportSourceCsv(synthetic,reportData,"utilities",rf,{},p);assert.match(safe,/"'  =1\+1",""/);
+ assert.throws(()=>exportSourceCsv({...sourceFixture,data_mode:"observed"},reportData,"utilities",rf,{},p));
+ assert.throws(()=>exportSourceCsv(sourceFixture,reportData,"logs",rf,{},defaultSourceProfile("logs")));
+ const guard=exportSourceCsv(sourceFixture,reportData,"guard",rf,{},defaultSourceProfile("guard"));assert.match(guard,/"fixture","guard","GUARD"/);assert.doesNotMatch(guard,/"SESS-FLEX"/);
+});
