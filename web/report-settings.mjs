@@ -5,7 +5,7 @@ import {defaultExecutiveConfig,validateExecutiveConfig} from "./executive-settin
 export const reportViews=Object.freeze(["overview","programs","users","computers","analytics"]);
 const baseOrder=["trend","ranking","heat","quality","distribution","table"];
 export const reportTypes=Object.freeze({
-  trend:Object.freeze(["line","area","column","multi-line"]),ranking:Object.freeze(["bar","dot"]),
+  userPeak:Object.freeze(["heatmap"]),trend:Object.freeze(["line","area","column","multi-line"]),ranking:Object.freeze(["bar","dot"]),
   heat:Object.freeze(["heatmap"]),quality:Object.freeze(["donut","pie"]),
   distribution:Object.freeze(["column","dot"]),sourceQuality:Object.freeze(["table"]),table:Object.freeze(["table"]),gantt:Object.freeze(["gantt"])
 });
@@ -14,12 +14,12 @@ export function defaultReportPage(view){
   if(!reportViews.includes(view))throw Error("Unknown report page");
   const order=({
     overview:[...baseOrder],programs:["ranking","trend","heat","table","quality","distribution"],
-    users:["ranking","table","heat","trend","quality","distribution"],
+    users:["userPeak","ranking","table","heat","trend","quality","distribution"],
     computers:["heat","ranking","table","trend","distribution","quality"],
     analytics:["quality","distribution","sourceQuality","trend","ranking","heat","table"]
   })[view];
   order.push("gantt");
-  const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["heat","table","sourceQuality","gantt"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
+  const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["userPeak","heat","table","sourceQuality","gantt"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
   widgets.heat.metric="sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
   for(const id of order){widgets[id].showValues=id!=="trend";widgets[id].showAxes=true;widgets[id].showGrid=true;widgets[id].showLegend=true}
   widgets.trend.metric=view==="analytics"?"known-share":"mean";
@@ -38,7 +38,8 @@ export function validateReportPage(page,view){
     if(view==="analytics"&&!Object.hasOwn(page,"executive"))page.executive=defaultExecutiveConfig();
     if(!Object.hasOwn(page,"elements"))page.elements=defaultReportElements();
     if(!Object.hasOwn(page,"tables"))page.tables={groups:defaultTableColumns("groups"),sessions:defaultTableColumns("sessions")};
-    if(Array.isArray(page.order)&&page.widgets&&typeof page.widgets==="object"&&!Object.hasOwn(page.widgets,"gantt")&&!page.order.includes("gantt")&&page.order.length===ids.length-1){page.order=[...page.order,"gantt"];page.widgets={...page.widgets,gantt:d.widgets.gantt}}
+    if(Array.isArray(page.order)&&page.widgets&&typeof page.widgets==="object"&&!Object.hasOwn(page.widgets,"gantt")&&!page.order.includes("gantt")&&page.order.length<=ids.length-1){page.order=[...page.order,"gantt"];page.widgets={...page.widgets,gantt:d.widgets.gantt}}
+    if(view==="users"&&Array.isArray(page.order)&&page.widgets&&!Object.hasOwn(page.widgets,"userPeak")&&!page.order.includes("userPeak")){page.order=["userPeak",...page.order];page.widgets={...page.widgets,userPeak:d.widgets.userPeak}}
   }
   if(!exact(page,Object.keys(d))||!Array.isArray(page.order)||page.order.length!==ids.length||
     new Set(page.order).size!==ids.length||!page.order.every(i=>ids.includes(i))||!exact(page.widgets,ids))throw Error("Invalid report layout");
