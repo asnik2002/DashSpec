@@ -105,7 +105,7 @@ export function drawSpecial(ctx,m,w,h,s={}){
  if(["bar3d","scatter3d","surface3d"].includes(type)){
   const az=(s.rotation??35)*Math.PI/180,el=(s.elevation??28)*Math.PI/180,[xa,xb]=extent(r.map(a=>a.x)),[ya,yb]=extent(r.map(a=>a.y)),[za,zb]=extent(r.map(a=>a.z).concat(0));
   const norm=(x,y,z)=>[(x-xa)/(xb-xa)-.5,(y-ya)/(yb-ya)-.5,(z-za)/(zb-za)-.5];
-  const project=(x,y,z)=>{const [u,v,k]=norm(x,y,z),q=u*Math.cos(az)-v*Math.sin(az),d=u*Math.sin(az)+v*Math.cos(az);return {point:[L+W/2+q*W*.65,T+H/2+(d*Math.sin(el)-k*Math.cos(el)*(s.verticalScale??1))*H*.8],depth:d*Math.cos(el)+k*Math.sin(el)}};
+  const project=(x,y,z)=>{const [u,v,k]=norm(x,y,z),q=u*Math.cos(az)-v*Math.sin(az),d=u*Math.sin(az)+v*Math.cos(az),depth=d*Math.cos(el)+k*Math.sin(el),perspective=s.perspective??0,scale=1/(1+perspective*(depth+1.5)/3);return {point:[L+W/2+q*W*.65*scale,T+H/2+(d*Math.sin(el)-k*Math.cos(el)*(s.verticalScale??1))*H*.8*scale],depth}};
   const P=(x,y,z)=>project(x,y,z).point;
   const segment=(a,b,c=grid,width=1)=>line(...a,...b,c,width);
   if(s.showGrid!==false)for(let i=0;i<=4;i++){const x=xa+(xb-xa)*i/4,y=ya+(yb-ya)*i/4;segment(P(x,ya,za),P(x,yb,za));segment(P(xa,y,za),P(xb,y,za))}
