@@ -210,10 +210,9 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const wrap=el("div",undefined,"heat-scroll"),tbl=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody"),tr=el("tr"),detail=el("div",undefined,"concurrent-users-detail");hr.append(el("th",L("Дата UTC","UTC date")));tr.append(el("th",L("Пользователи","Users")));
     function showDay(entry){
       detail.replaceChildren();const points=concurrentUserDayPoints(entry),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot");
-      left.append(el("h3",entry.date+" · "+L("Динамика, 5 мин","Five-minute trend")),el("p",L("Пик: ","Peak: ")+fmt(entry.peak)+" · "+entry.observed+"/288"),plot);
+      left.append(el("h3",entry.date),el("p",L("Пик: ","Peak: ")+fmt(entry.peak)+" · "+entry.observed+"/288"),plot);
       function showPoint(point){right.replaceChildren(el("h3",point.time.slice(0,10)!==entry.date?"24:00 UTC":point.time.slice(11,16)+" UTC"),el("p",point.count===null?L("Нет наблюдений","No observations"):L("Пользователей: ","Users: ")+point.count));const t=el("table"),h=el("thead"),r=el("tr"),b=el("tbody");r.append(el("th",L("Пользователь","User")));h.append(r);for(const user of point.users){const row=el("tr");row.append(el("td",user));b.append(row)}t.append(h,b);right.append(t)}
-      for(const point of points){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((point.count??0)/Math.max(1,entry.peak??0)*100)+"%");b.title=point.time.slice(11,16)+" UTC · "+fmt(point.count);b.setAttribute("aria-label",b.title);if(point.count===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");showPoint(point)};plot.append(b)}
-      const axis=el("div",undefined,"concurrent-user-axis");for(let h=0;h<=24;h+=2)axis.append(el("span",String(h).padStart(2,"0")+":00"));left.append(axis,el("small",L("Пропуски — неизвестно; пользователь учитывается один раз независимо от ПО и ПК.","Missing polls are unknown; each user is counted once across software and devices.")));detail.append(left,right);showPoint(points.find(x=>x.count!==null&&x.count===entry.peak)??points[0]);
+      renderConcurrentTimeline(left,plot,points,showPoint,en);detail.append(left,right);
     }
     const maxPeak=Math.max(1,...entries.map(x=>x.peak??0));
     for(const entry of entries){const th=el("th",entry.date.slice(8,10)+"."+entry.date.slice(5,7));th.dataset.noColumnFilter="true";hr.append(th);const td=el("td"),value=entry.peak,b=el("button",fmt(value),"heat-cell");
@@ -349,8 +348,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     function draw(){detail.replaceChildren();const entry=entries.find(x=>x.date===select.value);if(!entry)return;const left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot"),points=concurrentUserDayPoints(entry);
       left.append(el("p",L("Пик пользователей: ","Peak users: ")+fmt(entry.peak)),plot);
       function show(point){right.replaceChildren(el("h3",(point.time.slice(0,10)!==entry.date?"24:00":point.time.slice(11,16))+" UTC"),el("p",point.count===null?L("Нет наблюдений","No observations"):L("Пользователей: ","Users: ")+point.count));const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");hr.append(el("th",L("Пользователь","User")));head.append(hr);for(const user of point.users){const row=el("tr");row.append(el("td",user));body.append(row)}table.append(head,body);right.append(table)}
-      for(const point of points){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((point.count??0)/Math.max(1,entry.peak??0)*100)+"%");b.title=(point.time.slice(0,10)!==entry.date?"24:00":point.time.slice(11,16))+" UTC · "+fmt(point.count);b.setAttribute("aria-label",b.title);if(point.count===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(point)};plot.append(b)}
-      const axis=el("div",undefined,"concurrent-user-axis");for(let h=0;h<=24;h+=2)axis.append(el("span",String(h).padStart(2,"0")+":00"));left.append(axis,el("small",L("Шаг 5 минут. Пропуски — неизвестно.","Five-minute polls. Missing observations are unknown.")));detail.append(left,right);show(points.find(x=>x.count!==null&&x.count===entry.peak)??points[0]);
+      renderConcurrentTimeline(left,plot,points,show,en);detail.append(left,right);
     }select.onchange=draw;draw();
   }
   const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>dailyHeatValue(c)??0)));
@@ -361,14 +359,13 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   function showConcurrent(product,date,button){
     for(const old of body.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");if(button)button.setAttribute("aria-pressed","true");
     const d=dailyConcurrentPresence(data,f,product,date);concurrentDetail.replaceChildren();
-    concurrentDetail.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)+" · "+(en?"5-minute concurrent presence":"Одновременное присутствие, шаг 5 минут")));
+    concurrentDetail.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)));
     concurrentDetail.append(el("p",(en?"Observed peak: ":"Наблюдаемый пик: ")+fmt(d.peak)+" · "+(en?"Observed slots: ":"Интервалов с данными: ")+d.observed+"/288"));
     concurrentDetail.append(el("small",en?"Presence per user/device, not process or license checkout count. Missing samples are unknown.":"Присутствие по связке пользователь/ПК, не число процессов или занятых лицензий. Пропуски — неизвестно."));
     const detail=el("div",undefined,"concurrent-users-detail"),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot");
     const time=p=>p.time.slice(0,10)!==date?"24:00":p.time.slice(11,16);
     function show(p){right.replaceChildren(el("h3",time(p)+" UTC · "+(en?"Observed software":"Наблюдаемое ПО")));if(p.software===null){right.append(el("p",en?"No observations":"Нет наблюдений"));return}const table=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody");hr.append(el("th",en?"Software":"Программа"),el("th",en?"Presences":"Одновременно"));head.append(hr);for(const [name,count] of p.software){const row=el("tr");row.append(el("td",name),el("td",fmt(count)));if(name===product)row.className="concurrent-peak";tb.append(row)}table.append(head,tb);right.append(table);if(!p.software.length)right.append(el("p",en?"No positive observations":"Нет положительных наблюдений"))}
-    const buttons=[];for(const p of d.points){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((p.value??0)/Math.max(1,d.peak??0)*100)+"%");b.title=time(p)+" UTC · "+fmt(p.value);b.setAttribute("aria-label",b.title);if(p.value===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(p)};buttons.push(b);plot.append(b)}
-    const axis=el("div",undefined,"concurrent-user-axis");for(let h=0;h<=24;h+=2)axis.append(el("span",String(h).padStart(2,"0")+":00"));left.append(plot,axis);detail.append(left,right);concurrentDetail.append(detail);const initial=d.points.findIndex(p=>p.value!==null&&p.value===d.peak);buttons[Math.max(0,initial)]?.click();
+    renderConcurrentTimeline(left,plot,d.points,show,en);detail.append(left,right);concurrentDetail.append(detail);
   }
   if(concurrentHeat){heat.append(concurrentDetail);if(m.matrix.length&&m.days.length)showConcurrent(m.matrix[0].name,m.days.at(-1),null)}
   if(m.crossMatrix){
@@ -479,4 +476,27 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   for(const [id,control] of resizeControls)panels.get(id).append(control);
   if(onChartFilter){installTableFilters(container,lang,view,tableFilters);installButtonTips(container,lang)}
+}
+
+// Shared timeline settings for software, users and computers.
+function renderConcurrentTimeline(left,plot,points,show,en){
+ const L=(ru,eng)=>en?eng:ru,key="dashspec.concurrent.timeline.v1";
+ let prefs={start:6,end:21,step:5};try{const x=JSON.parse(localStorage.getItem(key));if(x&&Number.isInteger(x.start)&&Number.isInteger(x.end)&&x.start>=0&&x.end<=24&&x.start<x.end&&[5,60].includes(x.step))prefs=x}catch{}
+ const title=el("button",undefined,"chart-title-filter"),settings=el("button",L("Настройки шкалы","Timeline settings")),form=el("div",undefined,"concurrent-time-settings"),axis=el("div",undefined,"concurrent-user-axis");
+ const start=el("select"),end=el("select"),step=el("select");
+ for(let h=0;h<=24;h++){for(const select of [start,end]){const o=el("option",String(h).padStart(2,"0")+":00");o.value=String(h);select.append(o)}}
+ for(const n of [5,60]){const o=el("option",n===5?L("5 мин","5 min"):L("1 час","1 hour"));o.value=String(n);step.append(o)}
+ for(const [label,control] of [[L("Начало UTC","Start UTC"),start],[L("Конец UTC","End UTC"),end],[L("Интервал","Interval"),step]]){const l=el("label",label);l.append(control);form.append(l)}
+ start.value=String(prefs.start);end.value=String(prefs.end);step.value=String(prefs.step);form.hidden=true;
+ const save=el("button",L("Применить","Apply"));form.append(save);
+ const toggle=()=>{form.hidden=!form.hidden};title.onclick=toggle;settings.onclick=toggle;
+ left.insertBefore(title,plot);left.insertBefore(settings,plot);left.insertBefore(form,plot);left.append(axis);
+ const value=p=>p.count===undefined?p.value:p.count;
+ function draw(){title.textContent=L("Динамика, ","Trend, ")+(prefs.step===5?L("5 мин","5 min"):L("1 час","1 hour"));plot.replaceChildren();axis.replaceChildren();
+ const bins=[];for(let i=prefs.start*12;i<prefs.end*12;i+=prefs.step/5){const group=points.slice(i,i+prefs.step/5),known=group.filter(p=>value(p)!==null);const p=known.reduce((best,x)=>!best||value(x)>value(best)?x:best,null)??group[0];if(p)bins.push(p)}
+ plot.style.gridTemplateColumns="repeat("+Math.max(1,bins.length)+",minmax(2px,1fr))";axis.style.minWidth="0";const max=bins.reduce((a,p)=>Math.max(a,value(p)??0),1);let best=null;
+ for(const p of bins){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((value(p)??0)/max*100)+"%");b.title=p.time.slice(11,16)+" UTC · "+(value(p)??"—");b.setAttribute("aria-label",b.title);if(value(p)===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(p)};plot.append(b);if(!best||(value(p)??-1)>best.value)best={b,value:value(p)??-1}}
+ for(let h=prefs.start;h<=prefs.end;h++)axis.append(el("span",String(h).padStart(2,"0")+":00"));best?.b.click();
+ }
+ save.onclick=()=>{if(+start.value>=+end.value){end.setCustomValidity(L("Конец должен быть позже начала","End must follow start"));end.reportValidity();return}end.setCustomValidity("");prefs={start:+start.value,end:+end.value,step:+step.value};try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}form.hidden=true;draw()};draw();
 }
