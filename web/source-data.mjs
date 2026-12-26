@@ -56,7 +56,7 @@ export function createSourceFixture(){
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
  const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
  const licenseSamples=[];
- for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*(15+(d*13+h*7+i*11)%81)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
+ for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*((d*13+h*7+i*11)%96)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
  return Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
 }
 export function filterEvents(rows,f,local={}){
@@ -113,6 +113,8 @@ export function executiveSummary(report,source,f){
   const product=licenseProducts.get(sample.product)??[0,0];product[0]+=sample.used;product[1]+=sample.capacity;licenseProducts.set(sample.product,product)}
  const utilization=[...licenseSlots.values()].filter(x=>x[1]>0).map(x=>round(100*x[0]/x[1]));
  const licenseRanking=[...licenseProducts].map(([name,x])=>[name,round(100*x[0]/x[1])]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ const licenseUnderused=licenseRanking.filter(([,value])=>value<20).slice().sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
+ const licenseNearCapacity=licenseRanking.filter(([,value])=>value>=85);
  const cards=[catalog.length+" / "+new Set(catalog.map(p=>p.productId+"|"+p.version)).size,rows.length?unique(rows,"user"):null,rows.length?unique(rows,"device"):null,round(usage.deviceMinutes===null?null:usage.deviceMinutes/60),
  max(utilization),max(days.map(r=>unique(r,"user"))),max(days.map(r=>unique(r,"device"))),round(max(days.map(r=>r.length/12))),
  min(utilization),min(workdays.map(r=>unique(r,"user"))),min(workdays.map(r=>unique(r,"device"))),round(min(workdays.map(r=>r.length/12))),
@@ -126,5 +128,5 @@ export function executiveSummary(report,source,f){
  const entitlementRows=catalog.filter(p=>observedProducts.has(p.product));
  const purchased=entitlementRows.length&&entitlementRows.every(p=>p.status==="fixture-synthetic-entitlement"&&Number.isInteger(p.purchased)&&p.purchased>0&&p.effective<=f.from)?entitlementRows.reduce((sum,p)=>sum+p.purchased,0):null;
  const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),purchased,unique(directory,"department")];
- return {cards,licenseRanking,licenseAverage:utilization.length?round(utilization.reduce((a,b)=>a+b,0)/utilization.length):null,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length};
+ return {cards,licenseRanking,licenseUnderused,licenseNearCapacity,licenseAverage:utilization.length?round(utilization.reduce((a,b)=>a+b,0)/utilization.length):null,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length};
 }
