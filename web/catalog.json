@@ -78,10 +78,17 @@
     "id": "c7",
     "label": "Grouped Bar",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "grouped-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -636,10 +643,17 @@
     "id": "c54",
     "label": "Range Area",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "product-range",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1020,10 +1034,17 @@
     "id": "c90",
     "label": "Combo Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "product-combo",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

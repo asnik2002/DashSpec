@@ -43,6 +43,9 @@ def main():
             card.locator("input[type=number]").nth(1).fill("400")
             card.locator("input[type=number]").nth(1).press("Tab")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
+            assert page.locator(".report-draft").is_visible()
+            page.get_by_role("button",name="Опубликовать изменения").click()
+            assert not page.locator(".report-draft").count()
             page.reload();page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             page.click("[data-view=users]")
@@ -56,6 +59,12 @@ def main():
             page.locator("#rows tr").first.get_by_role("button",name="Детализация дня").click()
             assert page.locator("#count").inner_text()=="1"
             page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
+            page.select_option("#product","")
+            for cid in ("c7","c54","c90"):
+                page.select_option("#chartType",cid);page.click("#preview")
+                assert page.locator("#chartText").inner_text().find("fixture-CAD-A")>=0
+            page.select_option("#product","fixture-CAD-A")
+            page.select_option("#chartType","c1");page.click("#preview")
             page.select_option("#chartType","c5");page.fill("#xlabel","Fixture X");page.fill("#chartHeight","480");page.fill("#annotation","Fixture note");page.click("#publish")
             assert page.locator("#chart").evaluate("(e)=>e.style.height")=="480px"
             assert "Fixture note" in page.locator("#annotationText").inner_text()

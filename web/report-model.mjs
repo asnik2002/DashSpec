@@ -66,3 +66,11 @@ export function brushedRange(current,start,end){
   const n=current[1]-current[0],a=current[0]+Math.floor(Math.min(start,end)*n),b=current[0]+Math.ceil(Math.max(start,end)*n);
   return [a,b];
 }
+
+// Stable cohort selection from the unzoomed report; zoom only slices the selected series.
+export function reportTrendSeries(base,range,limit=4){
+  if(!base||!Array.isArray(base.days)||!Array.isArray(base.matrix)||!Array.isArray(range)||range.length!==2||
+    !range.every(Number.isInteger)||range[0]<0||range[0]>range[1]||range[1]>=base.days.length||!Number.isInteger(limit)||limit<1||limit>8)throw Error("Invalid trend series range");
+  return base.matrix.filter(g=>g.cells.some(c=>c.known>0)).slice(0,limit)
+    .map(g=>({name:g.name,points:g.cells.slice(range[0],range[1]+1).map((c,i)=>({date:base.days[range[0]+i],...c}))}));
+}

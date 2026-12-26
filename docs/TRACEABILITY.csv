@@ -129,3 +129,7 @@ ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture compatible report renderer optio
 ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture page layout and drag/drop callback and keyboard reorder and local profile validation; real browser NOT RUN
 M13-FR-001,docs/modules/M13.md,PASS,Separate report scope and explicit provisional counts and heat marking; real browser NOT RUN
 M10-FR-003,docs/modules/M10.md,PASS,Fixture mixed semantics and incompatible version rejection; actual upstream contracts NOT RUN
+ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture aligned product chart bindings and stable top-four report series; real API NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture multiseries zoom and legend click narrowing callback; browser NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture profile migration and preview publish rollback and typed profile import export; real storage ACL and browser NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c7 c54 c90 model and Canvas calls; actual visual acceptance NOT RUN

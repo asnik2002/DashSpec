@@ -2,7 +2,7 @@
 export const reportViews=Object.freeze(["overview","programs","users","computers","analytics"]);
 const baseOrder=["trend","ranking","heat","quality","distribution","table"];
 export const reportTypes=Object.freeze({
-  trend:Object.freeze(["line","area","column"]),ranking:Object.freeze(["bar","dot"]),
+  trend:Object.freeze(["line","area","column","multi-line"]),ranking:Object.freeze(["bar","dot"]),
   heat:Object.freeze(["heatmap"]),quality:Object.freeze(["donut","pie"]),
   distribution:Object.freeze(["column","dot"]),sourceQuality:Object.freeze(["table"]),table:Object.freeze(["table"])
 });
@@ -52,4 +52,59 @@ export function dropReportWidget(page,view,id,target){
   if(i<0||j<0)throw Error("Invalid widget drop");
   if(i!==j){p.order.splice(i,1);p.order.splice(j,0,id)}
   return p;
+}
+
+// Fixture-only history envelope. Preserve the former schema-1 layout as version 1.
+export const reportHistoryLimit=30;
+const reportHistoryMax=1024*1024;
+export function initialReportHistory(config=defaultReportConfig()){
+  return {schema:2,revisions:[{version:1,config:validateReportConfig(config)}]};
+}
+export function validateReportHistory(history){
+  if(!exact(history,["schema","revisions"])||history.schema!==2||!Array.isArray(history.revisions)||
+    history.revisions.length<1||history.revisions.length>reportHistoryLimit)throw Error("Invalid report history");
+  const revisions=history.revisions.map((r,i)=>{
+    if(!exact(r,["version","config"])||r.version!==i+1)throw Error("Invalid report revision");
+    return {version:r.version,config:validateReportConfig(r.config)};
+  });
+  return {schema:2,revisions};
+}
+export function decodeReportHistory(text){
+  if(typeof text!=="string"||text.length>reportHistoryMax)throw Error("Invalid report history size");
+  const raw=JSON.parse(text);
+  if(raw?.schema===1)return initialReportHistory(decodeReportConfig(text));
+  return validateReportHistory(raw);
+}
+export function encodeReportHistory(history){
+  const text=JSON.stringify(validateReportHistory(history));
+  if(text.length>reportHistoryMax)throw Error("Report history size limit");
+  return text;
+}
+export function reportPublished(history){
+  return validateReportHistory(history).revisions.at(-1);
+}
+export function previewReportRevision(history,version){
+  const target=validateReportHistory(history).revisions.find(r=>r.version===version);
+  if(!target)throw Error("Unknown report revision");
+  return target.config;
+}
+export function publishReportHistory(history,draft,expectedVersion){
+  const next=validateReportHistory(history),current=next.revisions.at(-1),config=validateReportConfig(draft);
+  if(current.version!==expectedVersion)throw Error("Report revision conflict");
+  if(JSON.stringify(config)===JSON.stringify(current.config))return next;
+  if(next.revisions.length>=reportHistoryLimit)throw Error("Report history limit reached; export the published profile before any manual reset");
+  next.revisions.push({version:current.version+1,config});
+  encodeReportHistory(next);
+  return next;
+}
+export function exportReportProfile(history){
+  const r=reportPublished(history);
+  return JSON.stringify({kind:"dashspec-fixture-report-profile",schema:1,sourceVersion:r.version,config:r.config},null,2);
+}
+export function importReportProfile(text){
+  if(typeof text!=="string"||text.length>65536)throw Error("Invalid report profile size");
+  const p=JSON.parse(text);
+  if(!exact(p,["kind","schema","sourceVersion","config"])||p.kind!=="dashspec-fixture-report-profile"||p.schema!==1||
+    !Number.isSafeInteger(p.sourceVersion)||p.sourceVersion<1)throw Error("Invalid report profile");
+  return validateReportConfig(p.config);
 }

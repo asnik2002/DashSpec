@@ -143,8 +143,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "157 Python + 89 Node PASS; added report profile, semantic guard, comparison regression and expanded DOM/Canvas call mock. Browser/CI NOT RUN.",
-      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "157 Python + 99 Node PASS; 10 regression/model/Canvas tests for report profile history and aligned multi-series charts. Browser runtime/CI NOT RUN.",
+      "local_evidence": "157 Python + 99 Node PASS (256); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T03",
@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Five fixture report pages with independent layout settings, explicit provisional counts; report model rejects mixed semantic versions and invalid known evidence. Browser/server/API/ACL NOT RUN.",
-      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "Five report profiles now draft/explicit publish, version restore and JSON import/export. Multi-line top-four stable through zoom; legend drill. Browser/API/ACL NOT RUN.",
+      "local_evidence": "157 Python + 99 Node PASS (256); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture report widget config schema v1: per-page local storage, validated compatible types, size/color/caption/comment, drag plus button reorder, required status panels. No multi-user/versioned report layout history or browser acceptance.",
-      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "Fixture history schema 2 migrates old layouts; bounded versions, preview/rollback via append, state-only import/export. Stale localStorage check (not atomic), no server scopes/ACL.",
+      "local_evidence": "157 Python + 99 Node PASS (256); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "40/119 fixture-renderer positions unchanged; compatible per-widget visual switches, layout/reorder and local page profile. 79 NOT IMPLEMENTED; 0 accepted.",
-      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
+      "progress_note": "43/119 fixture-renderer positions (+3 c7/c54/c90 aligned product charts); 76 NOT IMPLEMENTED, 0 accepted. Multi-line trend and profile preview/history. Browser and production acceptance NOT RUN.",
+      "local_evidence": "157 Python + 99 Node PASS (256); DOM/Canvas calls only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T29",

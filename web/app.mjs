@@ -1,4 +1,5 @@
-import {defaultReportConfig,decodeReportConfig,updateReportPage} from "./report-settings.mjs";
+import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
+import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile} from "./report-settings.mjs";
 import {createReportFixture} from "./report-model.mjs";
 import {renderReport,resetReportZoom} from "./report-ui.mjs";
 import {advancedTypes,prepareAdvanced,drawAdvanced,layoutBeeswarm} from "./advanced-charts.mjs";
@@ -9,15 +10,39 @@ const en={reportsLabel:"Reports",toolsLabel:"Tools",programs:"By software",users
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
 let reportFilters=null,editorFilters=null;
-let reportConfig=defaultReportConfig(),reportConfigWarning=false;
+let reportConfig=defaultReportConfig(),reportConfigWarning=false,reportHistory=initialReportHistory(),reportStoredRaw=null,reportDraft=false;
 const reportConfigKey="dashspec.fixture.report-layout.v1";
+function setReportDraft(config){
+  reportConfig=config;reportDraft=JSON.stringify(config)!==JSON.stringify(reportPublished(reportHistory).config);render();
+}
 function saveReportPage(next){
-  try{
-    const config=updateReportPage(reportConfig,view,next);
-    // Do not overwrite corrupt persisted settings implicitly; a valid explicit user action replaces them.
-    localStorage.setItem(reportConfigKey,JSON.stringify(config));
-    reportConfig=config;reportConfigWarning=false;render();
-  }catch(e){error(e)}
+  try{setReportDraft(updateReportPage(reportConfig,view,next))}catch(e){error(e)}
+}
+function reportSession(){
+  return {
+    version:reportPublished(reportHistory).version,draft:reportDraft,versions:reportHistory.revisions.map(r=>r.version),
+    publish:()=>{try{
+      // Optimistic stale-tab detection; localStorage is not a transactional CAS.
+      if(localStorage.getItem(reportConfigKey)!==reportStoredRaw)throw Error("Report layout changed in another tab; reload before publishing");
+      const next=publishReportHistory(reportHistory,reportConfig,reportPublished(reportHistory).version),raw=encodeReportHistory(next);
+      localStorage.setItem(reportConfigKey,raw);
+      reportStoredRaw=raw;reportHistory=next;reportConfigWarning=false;setReportDraft(reportPublished(next).config);
+    }catch(e){error(e)}},
+    discard:()=>{try{setReportDraft(reportPublished(reportHistory).config)}catch(e){error(e)}},
+    restore:version=>{try{setReportDraft(previewReportRevision(reportHistory,version))}catch(e){error(e)}},
+    export:()=>{try{
+      if(reportDraft)throw Error("Publish or discard report draft before export");
+      const url=URL.createObjectURL(new Blob([exportReportProfile(reportHistory)],{type:"application/json"})),link=el("a");
+      link.href=url;link.download="DashSpec_fixture_report_profile.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){error(e)}},
+    import:async file=>{try{
+      if(!file||file.size>65536)throw Error("Invalid report profile size");
+      const expected=reportConfig;
+      const next=importReportProfile(await file.text());
+      if(reportConfig!==expected)throw Error("Report draft changed while reading the file");
+      setReportDraft(next);
+    }catch(e){error(e)}}
+  };
 }
 const tr=k=>(lang==="en"?en:ru)[k]??k;
 const fmt=v=>v===null||v===undefined?"—":String(v);
@@ -79,7 +104,8 @@ function persistBookmarks(items){
 }
 function validateView(candidate,f){
   const entry=catalog.find(x=>x.id===candidate.chart),rows=filterRows(data,f);
-  assertCompatibleChartRows(rows,{matrix:entry.dataset_shape==="matrix"});
+  assertCompatibleChartRows(rows,{matrix:["matrix","multi-series"].includes(entry.dataset_shape)});
+  if(multiTypes.includes(entry.renderer))prepareMulti(entry.renderer,rows);
   if(rows.some(r=>r.value!==null)&&Object.hasOwn(advancedTypes,entry.renderer)){
     const model=prepareAdvanced(entry.renderer,rows,candidate);
     if(entry.renderer==="beeswarm")layoutBeeswarm(model.points,Math.max(280,$("chart").clientWidth)-80,candidate.chartHeight-77);
@@ -118,7 +144,7 @@ function chart(rows){
   const entry=catalog.find(x=>x.id===settings.chart);
   $("chartMeta").textContent=entry.label+" · "+channels[filters().channel].metric+" · "+tr("fixture");
   $("chartText").textContent="";
-  const matrix=entry.dataset_shape==="matrix";$("chart").hidden=matrix;$("matrix").hidden=!matrix;$("matrix").replaceChildren();$("chart").width=$("chart").width;assertCompatibleChartRows(rows,{matrix});
+  const matrix=entry.dataset_shape==="matrix",multi=multiTypes.includes(entry.renderer);$("chart").hidden=matrix;$("matrix").hidden=!matrix;$("matrix").replaceChildren();$("chart").width=$("chart").width;assertCompatibleChartRows(rows,{matrix:matrix||multi});
   if(matrix){
     const days=[...new Set(rows.map(r=>r.period.from))].sort(),products=[...new Set(rows.map(r=>r.dimensions.product_id))].sort();
     const lookup=new Map(rows.map(r=>[r.dimensions.product_id+"|"+r.period.from,r]));
@@ -134,6 +160,12 @@ function chart(rows){
   const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);
   const css=getComputedStyle(document.documentElement),fg=css.getPropertyValue("--muted").trim(),line=css.getPropertyValue("--line").trim();
   ctx.font=settings.fontSize+"px system-ui";ctx.fillStyle=fg;ctx.strokeStyle=line;
+  if(multi){
+    const model=prepareMulti(entry.renderer,rows),result=drawMulti(ctx,width,height,model,settings,{fg,line,unit:channels[filters().channel].unit,tr});
+    $("chartText").textContent=result.text;
+    if(result.legend.length){const legend=el("span",undefined,"report-toolbar");for(const item of result.legend){const swatch=el("span",undefined,"quality-dot");swatch.style.background=item.color;legend.append(swatch,el("span",item.name))}$("chartText").append(legend)}
+    return;
+  }
   if(!rows.length||!filters().product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
   const known=rows.filter(x=>x.value!==null);if(!known.length){$("chartText").textContent=tr("unknown");return}
   if(Object.hasOwn(advancedTypes,entry.renderer)){
@@ -224,7 +256,7 @@ function render(){
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
-  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Изменение настроек явно заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Saving a setting explicitly replaces it."))}
+  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession());if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
@@ -248,7 +280,7 @@ async function boot(){
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
   settings=history.at(-1).settings;
-  try{const raw=localStorage.getItem(reportConfigKey);if(raw!==null)reportConfig=decodeReportConfig(raw)}catch{reportConfigWarning=true}
+  try{reportStoredRaw=localStorage.getItem(reportConfigKey);if(reportStoredRaw!==null){reportHistory=decodeReportHistory(reportStoredRaw);reportConfig=reportPublished(reportHistory).config}}catch{reportConfigWarning=true}
   replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
   fillFilters();syncControls();setLanguage();showView("overview");
   try{bookmarks=readBookmarks();refreshBookmarks()}catch(e){refreshBookmarks();error(e)}

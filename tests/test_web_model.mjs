@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,40);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,43);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -369,6 +369,18 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     controls[0].onchange();
     renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,edited);
     assert.ok(walk(walk(root,"report-panel")[1],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="fillRect"));
+    resetReportZoom();const mp=defaultReportPage("overview");mp.widgets.trend.type="multi-line";let action="";
+    const session={draft:true,version:2,versions:[1,2],publish:()=>action="publish",discard:()=>action="discard",restore:v=>action="restore "+v,export:()=>action="export",import:()=>{}};
+    renderReport(root,reportData,rf,"overview","en",x=>selected=x,defaultSettings,mp,()=>{},session);
+    assert.equal(walk(root,"report-series").length,4);assert.equal(walk(root,"report-draft").length,1);
+    const names=walk(root,"report-series").map(x=>x.textContent);
+    walk(root,"report-canvas")[0].listeners.wheel({clientX:300,deltaY:-100,preventDefault(){}});
+    assert.deepEqual(walk(root,"report-series").map(x=>x.textContent),names);
+    walk(root,"report-series")[0].onclick();assert.equal(selected.product,names[0]);assert.ok(selected.from!==rf.from||selected.to!==rf.to);
+    const all=n=>[n,...n.children.flatMap(all)];
+    all(root).find(n=>n.textContent==="Publish changes").onclick();assert.equal(action,"publish");
+    assert.equal(all(root).find(n=>n.textContent==="Export profile").disabled,true);
+    all(root).find(n=>n.textContent==="Preview revision").onclick();assert.equal(action,"restore 2");
   }finally{Object.assign(globalThis,previous);resetReportZoom()}
 });
 
@@ -418,4 +430,80 @@ test("comparison preserves both evidence rows but no delta across incompatible v
     const pairs=compare(changed,f,"GUARD","SESS-COUNT");
     assert.ok(pairs.length&&pairs.every(x=>x.left&&x.right&&!x.compatible&&x.delta===null));
   }
+});
+
+import {initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile,reportHistoryLimit} from "../web/report-settings.mjs";
+test("legacy report layout migrates without losing per-page settings",()=>{
+  const p=defaultReportPage("programs");p.widgets.trend.height=480;
+  const legacy=updateReportPage(defaultReportConfig(),"programs",p);
+  const h=decodeReportHistory(JSON.stringify(legacy));
+  assert.deepEqual(reportPublished(h),{version:1,config:legacy});
+  assert.deepEqual(decodeReportHistory(encodeReportHistory(h)),h);
+});
+test("report preview and rollback append revisions without overwriting published state",()=>{
+  const h=initialReportHistory(),p=defaultReportPage("overview");p.widgets.trend.type="column";
+  const draft=updateReportPage(reportPublished(h).config,"overview",p);
+  assert.equal(reportPublished(h).config.pages.overview.widgets.trend.type,"line");
+  const next=publishReportHistory(h,draft,1);assert.equal(reportPublished(next).version,2);
+  assert.equal(reportPublished(next).config.pages.overview.widgets.trend.type,"column");
+  const restored=publishReportHistory(next,previewReportRevision(next,1),2);assert.equal(reportPublished(restored).version,3);
+  assert.deepEqual(reportPublished(restored).config,reportPublished(h).config);
+  assert.equal(next.revisions.length,2);assert.throws(()=>publishReportHistory(next,draft,1));
+  assert.deepEqual(publishReportHistory(next,draft,2),next);
+});
+test("report history rejects invalid sequences, protected widget and size",()=>{
+  const h=initialReportHistory();
+  for(const x of [{...h,schema:9},{...h,revisions:[]},{...h,revisions:[{...h.revisions[0],version:2}]},{...h,revisions:[...h.revisions,...h.revisions]}])assert.throws(()=>decodeReportHistory(JSON.stringify(x)));
+  const bad=structuredClone(h);bad.revisions[0].config.pages.overview.widgets.quality.visible=false;
+  assert.throws(()=>encodeReportHistory(bad));
+  assert.throws(()=>decodeReportHistory(" ".repeat(1024*1024+1)));
+  assert.throws(()=>previewReportRevision(h,99));
+  const full={schema:2,revisions:Array.from({length:reportHistoryLimit},(_,i)=>({version:i+1,config:defaultReportConfig()}))},draft=defaultReportConfig();draft.pages.overview.widgets.trend.height=400;
+  assert.throws(()=>publishReportHistory(full,draft,reportHistoryLimit));
+});
+test("report profile export/import is presentation only and preview until published",()=>{
+  const h=initialReportHistory(),raw=exportReportProfile(h),profile=importReportProfile(raw);
+  assert.deepEqual(profile,reportPublished(h).config);
+  const imported=JSON.parse(raw);imported.sourceVersion=100;imported.config.pages.users.widgets.trend.height=500;
+  const draft=importReportProfile(JSON.stringify(imported));assert.equal(reportPublished(h).config.pages.users.widgets.trend.height,280);
+  assert.equal(reportPublished(publishReportHistory(h,draft,1)).version,2);
+  for(const bad of [{...imported,kind:"production"},{...imported,sourceVersion:0},{...imported,data:[]},{...imported,config:{schema:1,pages:{}}}])assert.throws(()=>importReportProfile(JSON.stringify(bad)));
+  assert.throws(()=>importReportProfile(" ".repeat(65537)));
+});
+import {prepareMulti,drawMulti} from "../web/multi-charts.mjs";
+const multiRows=filterRows(data,{...f,product:""});
+for(const [id,type] of [["c7","grouped-bar"],["c54","product-range"],["c90","product-combo"]])test(id+" aligned fixture product series and Canvas calls",()=>{
+  const c=catalog.find(r=>r.id===id);assert.equal(c.status,"fixture-renderer");assert.equal(c.renderer,type);assert.equal(validateSettings({chart:id},catalog).chart,id);
+  const m=prepareMulti(type,multiRows),{ctx,calls}=fakeCanvas();
+  assert.equal(m.series.length,3);assert.equal(m.times.length,6);assert.equal(m.known+m.unknown,multiRows.length);
+  assert.equal(m.absent,0);assert.equal(m.provisional,3);
+  const r=drawMulti(ctx,640,300,m,defaultSettings,{fg:"#fff",line:"#aaa",unit:"process",tr:k=>k});
+  assert.ok(calls.length>20);assert.match(r.text,/fixture-CAD-A/);
+  if(type==="product-range")assert.ok(m.ranges.some(r=>r.min===null));else assert.equal(r.legend.length,3);
+});
+test("aligned multi-series never fills missing values or treats range as complete",()=>{
+  const m=prepareMulti("product-range",multiRows);
+  for(let i=0;i<m.times.length;i++){
+    const v=m.series.map(s=>s.points[i].value);
+    if(v.some(n=>n===null))assert.equal(m.ranges[i].min,null);else assert.deepEqual([m.ranges[i].min,m.ranges[i].max],[Math.min(...v),Math.max(...v)]);
+  }
+  const reduced=prepareMulti("grouped-bar",multiRows.slice(1));assert.equal(reduced.absent,1);
+  assert.ok(reduced.series.some(s=>s.points.some(p=>!p.present&&p.value===null)));
+});
+test("multi-series rejects duplicates, mixed scope, source, duration and definitions",()=>{
+  for(const change of [r=>r.source.source_id="SRC-GUARD",r=>r.dimensions.device_id="foreign",r=>r.definition_version="v2",r=>r.period.to=new Date(Date.parse(r.period.to)+60000).toISOString(),r=>r.authorization_context="live"]){
+    const rows=structuredClone(multiRows);change(rows[0]);assert.throws(()=>prepareMulti("grouped-bar",rows));
+  }
+  assert.throws(()=>prepareMulti("grouped-bar",[...multiRows,multiRows[0]]));
+  assert.throws(()=>prepareMulti("product-combo",filterRows(data,f)));
+});
+
+import {reportTrendSeries} from "../web/report-model.mjs";
+test("report top-four multi-series preserve original selection through zoom and exact sample means",()=>{
+  const full=buildReport(reportData,rf,"users"),a=reportTrendSeries(full,[0,59]),b=reportTrendSeries(full,[40,59]);
+  assert.equal(a.length,4);assert.deepEqual(a.map(s=>s.name),b.map(s=>s.name));
+  for(let i=0;i<a.length;i++)assert.deepEqual(a[i].points.slice(40),b[i].points);
+  assert.ok(a.every(s=>s.points.length===60));
+  assert.throws(()=>reportTrendSeries(full,[0,60]));assert.throws(()=>reportTrendSeries(full,[0,1],9));
+  const empty=buildReport(reportData,{...rf,product:"nonexistent"},"overview");assert.deepEqual(reportTrendSeries(empty,[0,59]),[]);
 });
