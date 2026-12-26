@@ -210,7 +210,7 @@ function renderChart(rows,settings,scope,targets,onDrill=null){
     const days=[...new Set(rows.map(r=>r.period.from))].sort(),products=[...new Set(rows.map(r=>r.dimensions.product_id))].sort();
     const lookup=new Map(rows.map(r=>[r.dimensions.product_id+"|"+r.period.from,r]));
     const max=Math.max(1,...rows.filter(r=>r.value!==null).map(r=>r.value));
-    const t=el("table"),head=el("tr");head.append(el("th",tr("product")));days.forEach(d=>head.append(el("th",d.slice(5,10))));
+    const t=el("table"),head=el("tr");head.append(el("th",tr("product")));days.forEach(d=>head.append(el("th",d.slice(8,10)+"."+d.slice(5,7))));
     const thead=el("thead");thead.append(head);t.append(thead);const body=el("tbody");
     products.forEach(p=>{const r=el("tr");cell(r,p);days.forEach(d=>{
       const x=lookup.get(p+"|"+d);const c=el("td",fmt(x?.value),"matrix-cell");if(x?.value!==null&&x?.value!==undefined){c.style.backgroundColor=settings.color+Math.round(35+220*x.value/max).toString(16).padStart(2,"0");c.title=tr("dayStatus")+": "+tr(x.day_status)}if(x&&onDrill){const b=el("button",fmt(x.value));b.className="matrix-drill";b.setAttribute("aria-label",tr("drill")+" "+p+" "+d);b.onclick=()=>onDrill(x);c.replaceChildren(b)}r.append(c)});body.append(r)});
@@ -284,7 +284,7 @@ function renderChart(rows,settings,scope,targets,onDrill=null){
   const x=i=>left+w*(i+.5)/n,y=v=>bottom-h*v/max;
   const horiz=entry.renderer==="horizontal-bar";
   if(horiz){
-    rows.forEach((r,i)=>{const yy=top+h*(i+.5)/n;ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(5,10),3,yy+4);if(r.value!==null){ctx.fillStyle=settings.color;ctx.fillRect(left,yy-h/n*.28,w*r.value/max,h/n*.56);ctx.fillStyle=fg;ctx.fillText(String(r.value),Math.min(right-20,left+w*r.value/max+4),yy+4)}});
+    rows.forEach((r,i)=>{const yy=top+h*(i+.5)/n;ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(8,10)+"."+r.period.from.slice(5,7),3,yy+4);if(r.value!==null){ctx.fillStyle=settings.color;ctx.fillRect(left,yy-h/n*.28,w*r.value/max,h/n*.56);ctx.fillStyle=fg;ctx.fillText(String(r.value),Math.min(right-20,left+w*r.value/max+4),yy+4)}});
   } else {
     for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle=fg;ctx.fillText(Number(v.toFixed(1)),4,yy+4)}
     if(entry.renderer==="bar")rows.forEach((r,i)=>{if(r.value!==null){ctx.fillStyle=settings.color;ctx.fillRect(x(i)-w/n*.28,y(r.value),w/n*.56,bottom-y(r.value))}});
@@ -293,7 +293,7 @@ function renderChart(rows,settings,scope,targets,onDrill=null){
       if(entry.renderer==="area"){ctx.lineTo(part.at(-1)[0],bottom);ctx.lineTo(part[0][0],bottom);ctx.closePath();ctx.fillStyle=settings.color+"44";ctx.fill()}
       for(const [xx,yy] of part){ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fillStyle=settings.color;ctx.fill()}part=[]};
       rows.forEach((r,i)=>{if(r.value===null)draw();else part.push([x(i),y(r.value)])});draw()}
-    rows.forEach((r,i)=>{if(i%Math.max(1,Math.ceil(n/7))===0){ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(5,10),x(i)-16,bottom+18)}});
+    rows.forEach((r,i)=>{if(i%Math.max(1,Math.ceil(n/7))===0){ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(8,10)+"."+r.period.from.slice(5,7),x(i)-16,bottom+18)}});
   }
   ctx.fillStyle=fg;ctx.fillText(settings.xLabel||tr("date"),left,height-5);ctx.fillText(settings.yLabel||channels[scope.channel].unit,left,16);
   if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("value"),right-90,16)}
