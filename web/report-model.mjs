@@ -53,7 +53,7 @@ const dimensions={overview:"product_id",programs:"product_id",users:"user_id",co
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
 const reportCache=new WeakMap();
 function cacheBucket(data){
-  if(!data||!Array.isArray(data.metrics)||!data.metrics.length||!Object.isFrozen(data.metrics[0])||!Object.isFrozen(data.metrics[0].period))return null;
+  if(!data||!Array.isArray(data.metrics)||!Object.isFrozen(data.metrics)||!data.metrics.length||!Object.isFrozen(data.metrics[0])||!Object.isFrozen(data.metrics[0].period))return null;
   let bucket=reportCache.get(data);if(!bucket){bucket=new Map();reportCache.set(data,bucket)}return bucket;
 }
 
