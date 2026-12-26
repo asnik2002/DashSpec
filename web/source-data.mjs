@@ -115,12 +115,20 @@ export function executiveSummary(report,source,f){
  const licenseRanking=[...licenseProducts].map(([name,x])=>[name,round(100*x[0]/x[1])]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const licenseUnderused=licenseRanking.filter(([,value])=>value<20).slice().sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
  const licenseNearCapacity=licenseRanking.filter(([,value])=>value>=85);
+ // Fixture-only observed activity; no inference of actual absence outside observed closed days.
+ const closedDays=new Set(selected.filter(r=>r.day_status==="closed"&&r.value!==null).map(r=>day(r.period.from)));
+ const activeDays=new Map();for(const r of rows){if(!closedDays.has(r.date))continue;const set=activeDays.get(r.user)??new Set();set.add(r.date);activeDays.set(r.user,set)}
+ const eligible=source.directory.filter(r=>!f.user||r.user===f.user);
+ const inactivityAvailable=closedDays.size>0&&!f.device;
+ const inactive=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)/closedDays.size<0.2).length:null;
+ const everyday=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)===closedDays.size).length:null;
+ const neverLaunched=selected.length&&!f.user&&!f.device?catalog.filter(p=>!byProduct.has(p.product)).length:null;
  const cards=[catalog.length+" / "+new Set(catalog.map(p=>p.productId+"|"+p.version)).size,rows.length?unique(rows,"user"):null,rows.length?unique(rows,"device"):null,round(usage.deviceMinutes===null?null:usage.deviceMinutes/60),
  max(utilization),max(days.map(r=>unique(r,"user"))),max(days.map(r=>unique(r,"device"))),round(max(days.map(r=>r.length/12))),
  min(utilization),min(workdays.map(r=>unique(r,"user"))),min(workdays.map(r=>unique(r,"device"))),round(min(workdays.map(r=>r.length/12))),
- null,null,cad,cadHours,
+ neverLaunched,inactive,cad,cadHours,
  max([...slots.values()].map(r=>unique(r,"product"))),max([...slots.values()].map(r=>unique(r,"user"))),spi,spiHours,
- max([...byUserSlot.values()].map(s=>s.size)),null,rnd,rndHours];
+ max([...byUserSlot.values()].map(s=>s.size)),everyday,rnd,rndHours];
  for(const [k,v] of byUserSlot){const [user]=JSON.parse(k);userPeak.set(user,Math.max(userPeak.get(user)??0,v.size))}
  const rank=items=>items.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const rankingUsers=rank([...userPeak]),rankingProducts=rank([...byProduct].map(([k,v])=>[k,v.size])),rankingHours=rank([...userTime].map(([k,v])=>[k,round(v.size/12)]));
