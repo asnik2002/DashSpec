@@ -15,3 +15,12 @@ export function boundedFrequency(values,limit=48){
  for(let i=0;i<distinct.length;i+=step){const end=Math.min(i+step,distinct.length);let count=0;for(let j=i;j<end;j++)count+=distinct[j][1];bins.push({min:distinct[i][0],max:distinct[end-1][0],count})}
  return {bins,distinct:distinct.length,total:values.length,grouped:distinct.length>limit}
 }
+
+// Bounded DOM window for an already filtered/paged table. Does not alter data totals or export.
+export function virtualReportWindow(total,scrollTop,rowHeight=34,viewportHeight=420,overscan=6){
+ if(!Number.isSafeInteger(total)||total<0||!Number.isFinite(scrollTop)||scrollTop<0||!Number.isInteger(rowHeight)||rowHeight<16||rowHeight>100||!Number.isFinite(viewportHeight)||viewportHeight<=0||!Number.isSafeInteger(overscan)||overscan<0||overscan>32)throw Error("Invalid virtual table viewport");
+ const maxVisible=Math.ceil(viewportHeight/rowHeight)+2*overscan;
+ const start=Math.min(Math.max(0,total-maxVisible),Math.max(0,Math.floor(scrollTop/rowHeight)-overscan));
+ const end=Math.min(total,start+maxVisible);
+ return {start,end,top:start*rowHeight,bottom:(total-end)*rowHeight,total};
+}
