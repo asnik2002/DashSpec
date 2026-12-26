@@ -379,9 +379,9 @@
         "docs/modules/M05.md"
       ],
       "proposed_owned_area": "ingest",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t08",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -389,7 +389,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Pure fixture batch planning, per-channel cursor, idempotent replay, quarantine/preview and revision evidence. No SQL transaction, retries scheduler, file adapters or authoritative key validation.",
+      "local_evidence": "51 unit/contract tests PASS (including 25 new fixture tests); mandatory SQL/API/CI NOT RUN"
     },
     {
       "task_id": "T09",
@@ -467,9 +469,9 @@
         "docs/modules/M07.md"
       ],
       "proposed_owned_area": "session",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t10",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -477,7 +479,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Pure fixture confirmed intervals, clipped union/peak/unknown, poll point duration unknown; day maturity and late evidence revisions. No real reconstruction, SQL persistence or background invalidation.",
+      "local_evidence": "51 unit/contract tests PASS (including 25 new fixture tests); mandatory SQL/API/CI NOT RUN"
     },
     {
       "task_id": "T11",
@@ -511,9 +515,9 @@
         "docs/modules/M10.md"
       ],
       "proposed_owned_area": "quality",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t11",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -521,7 +525,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Pure exact-scope source policy, strict/fallback/compare, zero/unknown, version and as-of visibility, compatible deltas. No tolerance alignment, stored profiles, API/ACL, mapping or SQL.",
+      "local_evidence": "51 unit/contract tests PASS (including 25 new fixture tests); mandatory SQL/API/CI NOT RUN"
     },
     {
       "task_id": "T12",
@@ -551,9 +557,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "metrics",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t12",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -561,7 +567,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture runtime/union/average/peak, nearest-rank sample percentile candidate, utilization integral over provided intervals; no persisted versioned SQL/API, grain/cache, actual coverage or production acceptance.",
+      "local_evidence": "51 unit/contract tests PASS (including 25 new fixture tests); mandatory SQL/API/CI NOT RUN"
     },
     {
       "task_id": "T13",

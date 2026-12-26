@@ -75,3 +75,7 @@ M25-FR-002,docs/modules/M25.md,PASS,Локальный узкий тестовы
 M01-FR-001,docs/modules/M01.md,PASS,Только offline manifest/hash/guard tests; actual T-SQL NOT RUN
 M06-FR-001,docs/modules/M06.md,PASS,Локальная нормализация пяти полей и сетка; read-only live NOT RUN
 M09-FR-001,docs/modules/M09.md,PASS,Только GCC fixture pagination и FlexLM count parser; live NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Синтетический batch replay/cursor/evidence/quarantine; SQL NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Чистые интервалы и unknown; реальные сеансы NOT RUN
+M10-FR-001,docs/modules/M10.md,PASS,Fixture day maturity/late revision и exact scope priority; API/SQL NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture interval metrics/rank sample/utilization; SQL/KPI/export NOT RUN
