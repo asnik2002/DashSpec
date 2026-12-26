@@ -8,7 +8,7 @@ const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldw
 // Synthetic rows of the existing agent's five logical fields. No actual database or PC access.
 export function createAgentFixture(){
   const last=Date.UTC(2026,11,26),rows=[];
-  for(let d=0;d<60;d++){
+  for(let d=0;d<365;d++){
     const date=last-(59-d)*DAY,weekday=new Date(date).getUTCDay();
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
       const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48,seed=(d*17+p*23+u*11)%97;
@@ -36,8 +36,8 @@ export function createReportFixture(){
     metrics.push(row("POLL",channels.POLL,{product_id:demoProducts[p],user_id:r.user_name,device_id:r.computer_name},t,1,"fixture-agent-"+i,"fixture-poll-presence-v2"));
   }
   // Other channels retain independent examples. Never infer their runtime from POLL.
-  for(let d=0;d<60;d++){
-    const t=last-(59-d)*DAY+8*3600000;
+  for(let d=0;d<365;d++){
+    const t=last-(364-d)*DAY+8*3600000;
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
       const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48;
       for(const [k,[channel,c]] of Object.entries(channels).entries()){
