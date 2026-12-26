@@ -317,17 +317,18 @@ test("expanded scope identity permits distinct users but rejects duplicate snaps
   assert.throws(()=>parseFixtures({data_mode:"fixture",business_day:reportData.business_day,metrics:[first,first]}));
 });
 
+import {defaultReportConfig,defaultReportPage,validateReportConfig,validateReportPage,decodeReportConfig,updateReportPage,moveReportWidget,dropReportWidget} from "../web/report-settings.mjs";
 import {renderReport,resetReportZoom} from "../web/report-ui.mjs";
 test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter callbacks",()=>{
   // Local call-level mock, not browser/visual acceptance.
   class E{
-    constructor(tag){this.tag=tag;this.children=[];this.style={};this.listeners={};this.clientWidth=640;this.classList={add(){}}}
+    constructor(tag){this.tag=tag;this.children=[];this.style={};this.listeners={};this.clientWidth=640;this.classList={add:(name)=>{this.className=((this.className??"")+" "+name).trim()}}}
     append(...nodes){for(const n of nodes){this.children.push(n);n.parent=this}}
     replaceChildren(...nodes){this.children=[];this.append(...nodes)}
     replaceWith(n){const i=this.parent.children.indexOf(this);this.parent.children[i]=n;n.parent=this.parent}
-    setAttribute(){} addEventListener(k,cb){this.listeners[k]=cb} setPointerCapture(){}
+    setAttribute(k,v){(this.attrs??={})[k]=v} addEventListener(k,cb){this.listeners[k]=cb} setPointerCapture(){}
     getBoundingClientRect(){return {left:0}}
-    getContext(){return fakeCanvas().ctx}
+    getContext(){this.canvasMock=fakeCanvas();return this.canvasMock.ctx}
   }
   const previous={document:globalThis.document,window:globalThis.window,getComputedStyle:globalThis.getComputedStyle};
   globalThis.document={createElement:t=>new E(t),documentElement:new E("html")};globalThis.window={devicePixelRatio:1};
@@ -343,5 +344,78 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     walk(root,"rank-row")[0].onclick();assert.ok(selected.product);
     resetReportZoom();renderReport(root,reportData,rf,"analytics","en",()=>{},defaultSettings);
     assert.equal(walk(root,"report-panel").length,7);
+    const p=defaultReportPage("overview");p.widgets.trend.type="area";p.widgets.quality.type="pie";
+    p.widgets.ranking.type="dot";p.widgets.distribution.type="dot";p.widgets.heat.visible=false;
+    p.widgets.trend.height=400;p.widgets.trend.xLabel="My X";p.widgets.trend.color="#ff0000";
+    p.widgets.trend.annotation="Fixture comment";p.widgets.trend.wide=true;
+    p.order=["quality","trend","ranking","heat","distribution","table"];
+    let edited=null;renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,p,config=>edited=config);
+    const panels=walk(root,"report-panel"),ids=panels.map(n=>n.attrs["data-widget"]);
+    assert.deepEqual(ids,["quality","trend","ranking","distribution","table"]);
+    assert.equal(walk(root,"heat-cell").length,0);
+    const trend=walk(panels[1],"report-canvas")[0];
+    assert.equal(trend.style.height,"400px");assert.ok(trend.canvasMock.calls.some(c=>c[0]==="closePath"));
+    assert.ok(trend.canvasMock.calls.some(c=>c[0]==="fillText"&&c[1]==="My X"));
+    assert.equal(walk(root,"rank-dot").length,10);
+    assert.ok(walk(panels[0],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="lineTo"));
+    assert.ok(walk(panels[3],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="arc"));
+    const cards=walk(root,"report-config-card");assert.equal(cards.length,6);
+    const controls=cards[1].children.flatMap(c=>c.children).filter(c=>c.tag==="select");
+    assert.equal(controls[0].value,"area");controls[0].value="column";controls[0].onchange();
+    assert.equal(edited.widgets.trend.type,"column");assert.equal(p.widgets.trend.type,"area");
+    const handle=walk(cards[0],"report-drag-handle")[0];handle.listeners.dragstart({dataTransfer:{setData(){}}});
+    cards[2].listeners.drop({preventDefault(){}});assert.equal(edited.order[2],"quality");
+    // A subsequent choice is made on the current (re-rendered) settings in the real UI.
+    controls[0].onchange();
+    renderReport(root,reportData,rf,"overview","en",()=>{},defaultSettings,edited);
+    assert.ok(walk(walk(root,"report-panel")[1],"report-canvas")[0].canvasMock.calls.some(c=>c[0]==="fillRect"));
   }finally{Object.assign(globalThis,previous);resetReportZoom()}
+});
+
+
+test("report configuration roundtrip is page-local and immutable",()=>{
+  const base=defaultReportConfig(),p=defaultReportPage("programs");p.widgets.trend.type="column";p.widgets.trend.xLabel="Test";p.widgets.heat.visible=false;
+  const next=updateReportPage(base,"programs",p);p.widgets.trend.color="#FFFFFF";
+  assert.equal(base.pages.programs.widgets.trend.type,"line");
+  assert.equal(next.pages.overview.widgets.trend.type,"line");
+  assert.equal(next.pages.programs.widgets.trend.color,"#39b7bd");
+  assert.deepEqual(decodeReportConfig(JSON.stringify(next)),next);
+});
+test("report configuration rejects invalid type, shape, color, bounds and hidden quality",()=>{
+  for(const [id,patch] of [["trend",{type:"pie"}],["quality",{visible:false}],["trend",{visible:false}],["trend",{fontSize:9}],["trend",{height:161}],["trend",{color:"red"}],["trend",{xLabel:"x\n"}],["heat",{unknown:1}]]){
+    const p=defaultReportPage("overview");Object.assign(p.widgets[id],patch);
+    assert.throws(()=>validateReportPage(p,"overview"));
+  }
+  const a=defaultReportPage("analytics");a.widgets.sourceQuality.visible=false;assert.throws(()=>validateReportPage(a,"analytics"));
+  for(const bad of ["null","{}",JSON.stringify({...defaultReportConfig(),schema:2})," ".repeat(65537)])assert.throws(()=>decodeReportConfig(bad));
+  const config=defaultReportConfig();config.pages.overview.order[0]="quality";assert.throws(()=>validateReportConfig(config));
+});
+test("report reorder preserves all widgets and supports boundaries",()=>{
+  const p=defaultReportPage("analytics"),q=moveReportWidget(p,"analytics","quality",-1);
+  assert.equal(q.order[2],"quality");assert.equal(p.order[2],"heat");
+  assert.deepEqual(moveReportWidget(p,"analytics","trend",-1),p);
+  assert.throws(()=>moveReportWidget(p,"analytics","missing",1));
+  assert.throws(()=>moveReportWidget(p,"analytics","trend",2));
+  const moved=dropReportWidget(p,"analytics","trend","table");assert.equal(moved.order.at(-1),"trend");
+  assert.equal(p.order[0],"trend");assert.throws(()=>dropReportWidget(p,"analytics","trend","missing"));
+});
+test("report rejects mixed definitions, grains, mapping, rules, period durations and source IDs",()=>{
+  const rows=reportData.metrics.filter(r=>r.source.channel_id==="POLL").slice(0,2);
+  for(const change of [r=>r.definition_version="fixture-v2",r=>r.grain="day",r=>r.source.mapping_version="fixture-v2",r=>r.source.rule_version="fixture-v2",r=>r.period.to=new Date(Date.parse(r.period.from)+600000).toISOString(),r=>r.source.source_id="SRC-GUARD"]){
+    const altered=structuredClone(rows);change(altered[1]);
+    assert.throws(()=>buildReport({...reportData,metrics:altered},rf,"overview"));
+  }
+});
+test("report rejects invalid maturity and numeric evidence with unknown quality or zero coverage",()=>{
+  const row=reportData.metrics.find(r=>r.source.channel_id==="POLL"&&r.value!==null);
+  for(const patch of [{day_status:"awaiting_close"},{quality:"conflict"},{coverage:0},{coverage:null},{value:NaN}]){
+    assert.throws(()=>buildReport({...reportData,metrics:[{...row,...patch}]},rf,"overview"));
+  }
+});
+test("comparison preserves both evidence rows but no delta across incompatible versions",()=>{
+  for(const field of ["mapping_version","rule_version"]){
+    const changed=structuredClone(data);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT")r.source[field]="fixture-v2";
+    const pairs=compare(changed,f,"GUARD","SESS-COUNT");
+    assert.ok(pairs.length&&pairs.every(x=>x.left&&x.right&&!x.compatible&&x.delta===null));
+  }
 });

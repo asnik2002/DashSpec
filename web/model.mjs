@@ -85,7 +85,7 @@ export function compare(data,filters,a,b){
   const byKey=new Map(right.map(r=>[key(r),r]));const pairs=[];
   for(const x of left){
     const y=byKey.get(key(x));byKey.delete(key(x));
-    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage&&["confirmed","provisional"].includes(x.quality)&&["confirmed","provisional"].includes(y.quality));
+    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&x.source.source_id===channels[a].source&&y.source.source_id===channels[b].source&&x.source.mapping_version===y.source.mapping_version&&x.source.rule_version===y.source.rule_version&&x.authorization_context==="fixture-only"&&y.authorization_context==="fixture-only"&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage&&["confirmed","provisional"].includes(x.quality)&&["confirmed","provisional"].includes(y.quality));
     pairs.push({left:x,right:y??null,compatible,delta:compatible&&x.value!==null&&y.value!==null?y.value-x.value:null});
   }
   for(const y of byKey.values())pairs.push({left:null,right:y,compatible:false,delta:null});

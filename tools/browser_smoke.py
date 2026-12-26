@@ -37,6 +37,17 @@ def main():
             page.mouse.move(box["x"]+box["width"]*.25,box["y"]+80);page.mouse.down()
             page.mouse.move(box["x"]+box["width"]*.75,box["y"]+80,steps=5);page.mouse.up()
             assert page.locator(".report-range").inner_text()!=before
+            page.locator(".report-config summary").click()
+            card=page.locator(".report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
+            card.locator("select").select_option("area")
+            card.locator("input[type=number]").nth(1).fill("400")
+            card.locator("input[type=number]").nth(1).press("Tab")
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
+            page.reload();page.wait_for_selector(".report-trend canvas")
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
+            page.click("[data-view=users]")
+            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="280px"
+            page.click("[data-view=overview]")
             for view in ("programs","users","computers","analytics"):
                 page.click(f"[data-view={view}]");assert page.locator(".report-matrix").is_visible()
             page.click("[data-view=editor]");page.wait_for_function("document.querySelector('#count').textContent==='6'")

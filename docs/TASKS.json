@@ -143,8 +143,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "157 Python + 83 Node PASS; expanded fixture model, scope identity, report grouping and mouse zoom/brush call-level smoke; 576 C-05 representative rows validated. Browser runtime and hosted CI NOT RUN.",
-      "local_evidence": "157 Python + 83 Node PASS (240); representative C-05 samples PASS, browser runtime, CI and real acceptance NOT RUN."
+      "progress_note": "157 Python + 89 Node PASS; added report profile, semantic guard, comparison regression and expanded DOM/Canvas call mock. Browser/CI NOT RUN.",
+      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T03",
@@ -534,8 +534,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture resolver excludes zero/unknown coverage and only computes deltas for equal positive coverage; aligns with web comparison. Live reconciliation NOT RUN.",
-      "local_evidence": "156 Python + 53 Node PASS (209); browser runtime and mandatory real acceptance NOT RUN."
+      "progress_note": "Fixture source comparisons now fail closed for differing mapping/rule versions or wrong source ID/auth; preserves paired evidence. Real source compatibility and API NOT RUN.",
+      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T12",
@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Multi-widget fixture report workspace: overview, software, users, computers, analytics; 17280 deterministic per-channel snapshots/60 days, 12 products, 36 demo users, 48 demo devices; shared filters, heatmap, ranking, trend, completeness, distribution, table. Browser/server ACL/API NOT RUN.",
-      "local_evidence": "157 Python + 83 Node PASS (240); representative C-05 samples PASS, browser runtime, CI and real acceptance NOT RUN."
+      "progress_note": "Five fixture report pages with independent layout settings, explicit provisional counts; report model rejects mixed semantic versions and invalid known evidence. Browser/server/API/ACL NOT RUN.",
+      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Standalone chart designer keeps reference fixture and versioned settings; report workspace uses mouse wheel/brush and top-level date filters, not duplicate date input; scoped group/cell drill. Full per-widget editor and browser NOT RUN.",
-      "local_evidence": "157 Python + 83 Node PASS (240); representative C-05 samples PASS, browser runtime, CI and real acceptance NOT RUN."
+      "progress_note": "Fixture report widget config schema v1: per-page local storage, validated compatible types, size/color/caption/comment, drag plus button reorder, required status panels. No multi-user/versioned report layout history or browser acceptance.",
+      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "40/119 fixture-renderer positions unchanged; report panels use existing visual families with typed aggregates and mouse zoom. 79 NOT IMPLEMENTED, 0 accepted.",
-      "local_evidence": "157 Python + 83 Node PASS (240); representative C-05 samples PASS, browser runtime, CI and real acceptance NOT RUN."
+      "progress_note": "40/119 fixture-renderer positions unchanged; compatible per-widget visual switches, layout/reorder and local page profile. 79 NOT IMPLEMENTED; 0 accepted.",
+      "local_evidence": "157 Python + 89 Node PASS (246); model/Canvas call only; browser runtime, CI and actual acceptance NOT RUN."
     },
     {
       "task_id": "T29",

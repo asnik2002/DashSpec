@@ -1,3 +1,4 @@
+import {defaultReportConfig,decodeReportConfig,updateReportPage} from "./report-settings.mjs";
 import {createReportFixture} from "./report-model.mjs";
 import {renderReport,resetReportZoom} from "./report-ui.mjs";
 import {advancedTypes,prepareAdvanced,drawAdvanced,layoutBeeswarm} from "./advanced-charts.mjs";
@@ -8,6 +9,16 @@ const en={reportsLabel:"Reports",toolsLabel:"Tools",programs:"By software",users
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
 let reportFilters=null,editorFilters=null;
+let reportConfig=defaultReportConfig(),reportConfigWarning=false;
+const reportConfigKey="dashspec.fixture.report-layout.v1";
+function saveReportPage(next){
+  try{
+    const config=updateReportPage(reportConfig,view,next);
+    // Do not overwrite corrupt persisted settings implicitly; a valid explicit user action replaces them.
+    localStorage.setItem(reportConfigKey,JSON.stringify(config));
+    reportConfig=config;reportConfigWarning=false;render();
+  }catch(e){error(e)}
+}
 const tr=k=>(lang==="en"?en:ru)[k]??k;
 const fmt=v=>v===null||v===undefined?"—":String(v);
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
@@ -213,7 +224,7 @@ function render(){
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
-  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings)}
+  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Изменение настроек явно заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Saving a setting explicitly replaces it."))}
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
@@ -237,6 +248,7 @@ async function boot(){
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
   settings=history.at(-1).settings;
+  try{const raw=localStorage.getItem(reportConfigKey);if(raw!==null)reportConfig=decodeReportConfig(raw)}catch{reportConfigWarning=true}
   replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
   fillFilters();syncControls();setLanguage();showView("overview");
   try{bookmarks=readBookmarks();refreshBookmarks()}catch(e){refreshBookmarks();error(e)}

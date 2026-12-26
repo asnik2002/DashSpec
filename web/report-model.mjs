@@ -34,10 +34,17 @@ export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
   const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),total=acc();
   const unique={products:new Set(),users:new Set(),computers:new Set()};
-  let knownClosed=0,knownPrelim=0,unknown=0,values=[];
+  let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
   for(const r of rows){
     const date=r.period.from.slice(0,10),name=r.dimensions[dimension];
-    if(r.source.channel_id!==filters.channel||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
+    if(r.source.channel_id!==filters.channel||r.source.source_id!==channels[filters.channel].source||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
+    const semantics=[r.definition_version,r.grain,r.source.mapping_version,r.source.rule_version,Date.parse(r.period.to)-Date.parse(r.period.from)];
+    if(!semantics.slice(0,4).every(v=>typeof v==="string"&&v.trim())||!Number.isFinite(semantics[4])||semantics[4]<=0)throw Error("Invalid report semantics");
+    const next=JSON.stringify(semantics);
+    if(signature!==null&&signature!==next)throw Error("Mixed report observation semantics");
+    signature=next;
+    if(!["closed","corrected","provisional"].includes(r.day_status)||(r.period.from.slice(0,10)===data.business_day&&r.day_status!=="provisional"))throw Error("Unsupported report maturity");
+    if(r.value!==null&&(!Number.isFinite(r.value)||r.value<0||!["confirmed","provisional"].includes(r.quality)||!Number.isFinite(r.coverage)||r.coverage<=0||r.coverage>1))throw Error("Invalid known report evidence");
     add(total,r);add(get(daily,date),r);add(get(group,name),r);add(get(heat,JSON.stringify([name,date])),r);
     unique.products.add(r.dimensions.product_id);unique.users.add(r.dimensions.user_id);unique.computers.add(r.dimensions.device_id);
     if(r.value===null)unknown++;else {values.push(r.value);if(r.day_status==="provisional")knownPrelim++;else knownClosed++}

@@ -124,3 +124,8 @@ M14-FR-005,docs/modules/M14.md,PASS,Beeswarm and observed residual models and Ca
 M25-FR-005,docs/modules/M25.md,PASS,Fixture non-string scope and invalid pagination negative tests; actual API ACL NOT RUN
 M13-FR-001,docs/modules/M13.md,PASS,Fixture report view grouping and multi-panel DOM/Canvas call tests; browser/API/ACL NOT RUN
 ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture mouse wheel and drag range models and callback smoke; real UI acceptance NOT RUN
+ADS-02-FR-005,docs/REQUIREMENTS.md,PASS,Fixture report per-widget font and axis caption validation and Canvas calls; full font and axes support NOT RUN
+ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture compatible report renderer options and color and height and annotation; browser acceptance NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture page layout and drag/drop callback and keyboard reorder and local profile validation; real browser NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Separate report scope and explicit provisional counts and heat marking; real browser NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture mixed semantics and incompatible version rejection; actual upstream contracts NOT RUN
