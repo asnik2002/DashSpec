@@ -91,3 +91,10 @@ M08-FR-001,docs/modules/M08.md,PASS,Fixture versioned shared pools/capacity/rene
 M11-FR-001,docs/modules/M11.md,PASS,Fixture explicit temporal attribution; actual mapping/ACL NOT RUN
 M12-FR-002,docs/modules/M12.md,PASS,Fixture single pool license integral/saturation/denial; real source SQL NOT RUN
 M15-FR-001,docs/modules/M15.md,PASS,Fixture versioned grouping and clipped Gantt data; UI/real metrics NOT RUN
+M16-FR-001,docs/modules/M16.md,PASS,Fixture cost conservation FX and zero denominator; actual contracts NOT RUN
+M17-FR-001,docs/modules/M17.md,PASS,Fixture C-10 constrained no-action scenario; real data NOT RUN
+M18-FR-001,docs/modules/M18.md,PASS,Fixture time holdout and late lag revision; real demand NOT RUN
+M14-FR-002,docs/modules/M14.md,PASS,Typed catalog lollipop/dot binding; browser/full catalog NOT RUN
+M19-FR-002,docs/modules/M19.md,PASS,Fixture JSON snapshot reauthorization and integrity; actual delivery NOT RUN
+M20-FR-001,docs/modules/M20.md,PASS,Fixture local incident lifecycle; real notification NOT RUN
+M26-FR-001,docs/modules/M26.md,PASS,Static RU/EN help and limits; browser NOT RUN

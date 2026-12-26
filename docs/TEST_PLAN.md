@@ -25,3 +25,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T17/T18/T22–T24 (локальный срез)
 29 новых Python tests (108 Python PASS + 12 Node PASS): явная история inventory/ревизии, seen vs install, unknown при неполноте, lifecycle; shared pool/units/as-of/expiry/reserve/unknown/conflict; project boundary/gap/overlap/revision; license integral/positive denominator/saturation/denial dedup and exact source; CAD version/module/Gantt interval clipping. SQL, actual inputs/reconciliation, ACL, UI, capacity/contract verification и полная приёмка NOT RUN.
+
+### T25–T30/T33 (локальный срез)
+19 new Python tests: exact currency/rounding residual/zero; C-10 scenario constraints/approval/no action; naive/seasonal temporal holdout, late lag revision, missing/provisional; JSON snapshot scope/tamper/revocation; incident suppression/escalation/ack/unknown; localized help static evidence. 1 Node test: c65/c107 typed catalog binding; 127 Python + 13 Node PASS. JS syntax/compileall PASS. Browser runtime (including new renderers/help), full catalog, actual API/ACL/SQL, forecast validation on authorized data, real reports, delivery and UAT NOT RUN.

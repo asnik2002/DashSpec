@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,6);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,8);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -26,4 +26,8 @@ test("CSV reject live and formula injection",()=>{
   const x=structuredClone(data);x.metrics[0].dimensions.product_id="=1+1";
   const csv=exportFixtureCsv(x,{...f,product:"=1+1"},1);
   assert.match(csv,/"'=1\+1"/);assert.throws(()=>exportFixtureCsv({...x,data_mode:"observed"},f,1));
+});
+test("lollipop and independent dot use actual series bindings",()=>{
+  for(const id of ["c65","c107"]){const r=catalog.find(x=>x.id===id);assert.equal(r.dataset_shape,"series");assert.deepEqual(r.required_fields,["period","value"]);assert.equal(validateSettings({chart:id},catalog).chart,id)}
+  assert.equal(catalog.find(x=>x.id==="c65").renderer,"lollipop");assert.equal(catalog.find(x=>x.id==="c107").renderer,"dot");
 });

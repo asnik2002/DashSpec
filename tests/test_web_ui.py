@@ -24,3 +24,7 @@ class WebFixtureTests(unittest.TestCase):
     def test_no_remote_asset(self):
         for p in (ROOT/"web").glob("*"):
             if p.suffix in (".html",".css",".mjs"):self.assertNotRegex(p.read_text(),r"https?://|//cdn\.")
+
+    def test_help_local_language_and_explicit_limits(self):
+        html=(ROOT/"web/index.html").read_text(); app=(ROOT/"web/app.mjs").read_text()
+        self.assertIn('id="helpContent"',html); self.assertIn("T14/T28 · Designer",app); self.assertIn("T14/T28 · Конструктор",app); self.assertIn("All data are synthetic",app); self.assertIn("renderHelp();",app)

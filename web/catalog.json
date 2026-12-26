@@ -704,10 +704,13 @@
     "id": "c65",
     "label": "Lollipop Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "lollipop",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1132,10 +1135,13 @@
     "id": "c107",
     "label": "Dot Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "dot",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

@@ -31,3 +31,6 @@ ADS-01: внешний агент уже работает, DashSpec читает
 
 ## Кандидат T17/T18/T22–T24 (26.12.2026)
 Продолжение PR #2 от b875cc8114e7b136b0dad906b8c90fc0b79a813d. M04/M08/M11/M12/M15: явная fixture история установки/удаления, достоверность неиспользования, версионированные пулы/резервы/сроки, атрибуция проектов, интеграл лицензий/насыщение/отказы, интервальные отчёты по инженерному ПО. 108 Python + 12 Node PASS (120 совокупно, 29 новых); T17/T18/T22–T24 BLOCKED. 0/38 VERIFIED, 23 начаты (22 BLOCKED, T02 REVIEW), 15 NOT STARTED. Действующие SQL/источники/ACL/API/CI/restore и browser UI NOT RUN. G0–G5 BLOCKED.
+
+## Кандидат T25–T30/T33 (26.12.2026)
+Продолжение draft PR #2 от ae860cf5dc065c235bbe9438c718e375b1256349. M16/M17/M18/M14/M19/M20/M26: fixture cost allocation/FX, C-10 сценарий, временной baseline forecast, два дополнительных chart renderer (8 из 119 позиций, 111 not implemented), scoped JSON snapshot, локальные инциденты, RU/EN справка. 127 Python + 13 Node PASS (140 совокупно, 20 новых). T25–T30/T33 BLOCKED; 0/38 VERIFIED, 30 начаты (29 BLOCKED, T02 REVIEW), 8 NOT STARTED. Реальные SQL/ACL/API/источники/restore/browser/CI NOT RUN; G0–G5 BLOCKED. Никаких внешних действий.
