@@ -1,0 +1,130 @@
+import {channels,defaultSettings,parseFixtures,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv} from "./model.mjs";
+const $=id=>document.getElementById(id);
+const ru={overview:"Обзор",compare:"Сравнение источников",catalog:"Каталог визуализаций",offline:"Автономный режим",fixture:"Только синтетические данные",notConnected:"SQL Server и источники не подключены",language:"Язык",theme:"Тема",from:"С даты",to:"По дату",product:"ПО",channel:"Канал",user:"Пользователь",device:"Устройство",reset:"Сброс",observations:"Наблюдения",known:"Известные значения",peak:"Максимум наблюдений",provisional:"Предварительные",chart:"Динамика наблюдений",settings:"Настройки",type:"Тип диаграммы",color:"Цвет",font:"Шрифт, px",legend:"Легенда",preview:"Предпросмотр",save:"Сохранить",rollback:"Откат",records:"Наблюдения",sort:"Сортировка",date:"Дата",value:"Значение",pageSize:"Строк",unit:"Единица",status:"Статус",details:"Детали",reference:"Другой канал",comparisonNote:"Источники не суммируются. Разность только для совместимых метрик, единиц, периода и области.",search:"Поиск",requires:"Поля",acceptance:"Приёмка",footer:"NON-RELEASE · Локальный кандидат · G0–G5 BLOCKED",all:"Все",unknown:"Неизвестно",closed:"Закрытые",incomplete:"Неполные",corrected:"Уточнённые",awaiting_close:"Ожидает закрытия",available:"Рендерер fixture",unsupported:"Не реализовано",empty:"Нет наблюдений",incompatible:"Несопоставимо",compatible:"Сопоставимо",chooseProduct:"Для ряда выберите один продукт; матрица поддерживает несколько продуктов.",title:"Обзор использования ПО",subtitle:"Снимок демонстрационных наблюдений",snapshot:"Предварительный день примера",saved:"Версия",draft:"Предпросмотр",error:"Настройки не применены",dayStatus:"Статус дня",observed:"наблюдений",legendLabel:"Наблюдаемые значения",export:"CSV (демо)",left:"Основной канал",right:"Другой канал"};
+const en={overview:"Overview",compare:"Source comparison",catalog:"Visualization catalog",offline:"Offline mode",fixture:"Synthetic data only",notConnected:"SQL Server and sources not connected",language:"Language",theme:"Theme",from:"From",to:"To",product:"Software",channel:"Channel",user:"User",device:"Device",reset:"Reset",observations:"Observations",known:"Known values",peak:"Maximum observation",provisional:"Provisional",chart:"Observation trend",settings:"Settings",type:"Chart type",color:"Color",font:"Font, px",legend:"Legend",preview:"Preview",save:"Save",rollback:"Rollback",records:"Observations",sort:"Sort",date:"Date",value:"Value",pageSize:"Rows",unit:"Unit",status:"Status",details:"Details",reference:"Other channel",comparisonNote:"Sources are not added. Difference requires compatible metric, unit, period and scope.",search:"Search",requires:"Fields",acceptance:"Acceptance",footer:"NON-RELEASE · Local candidate · G0–G5 BLOCKED",all:"All",unknown:"Unknown",closed:"Closed",incomplete:"Incomplete",corrected:"Corrected",awaiting_close:"Awaiting closure",available:"Fixture renderer",unsupported:"Not implemented",empty:"No observations",incompatible:"Incompatible",compatible:"Comparable",chooseProduct:"Select one product for a series; matrix supports multiple products.",title:"Software usage overview",subtitle:"Demonstration observation snapshot",snapshot:"Provisional fixture day",saved:"Version",draft:"Preview",error:"Settings not applied",dayStatus:"Day status",observed:"observations",legendLabel:"Observed values",export:"CSV (fixture)",left:"Primary channel",right:"Other channel"};
+let lang="ru",view="overview",catalog,data,history,settings,page=0,previewing=false;
+const tr=k=>(lang==="en"?en:ru)[k]??k;
+const fmt=v=>v===null||v===undefined?"—":String(v);
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function cell(row,text,cls){row.append(el("td",text,cls))}
+function replaceChildren(id,nodes){$(id).replaceChildren(...nodes)}
+function error(e){$("error").textContent=tr("error")+": "+e.message;$("error").hidden=false}
+function clearError(){$("error").hidden=true}
+function filters(){return {channel:$("channel").value,product:$("product").value,user:$("user").value,device:$("device").value,from:$("from").value,to:$("to").value}}
+function selectOptions(id,values,all=true){const selected=$(id).value;replaceChildren(id,[...(all?[new Option(tr("all"),"")]:[]),...values.map(v=>new Option(v,v))]);if([...$(id).options].some(o=>o.value===selected))$(id).value=selected}
+function fillFilters(){
+  const days=data.metrics.map(r=>r.period.from.slice(0,10)).sort();
+  $("from").value=days[0];$("to").value=days.at(-1);
+  for(const [id,field] of [["product","product_id"],["user","user_id"],["device","device_id"]])selectOptions(id,[...new Set(data.metrics.map(r=>r.dimensions[field]))].sort());
+  $("product").selectedIndex=1;$("channel").value="POLL";$("user").value="";$("device").value="";
+}
+function setLanguage(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));
+  $("title").textContent=tr(view==="overview"?"title":view);$("subtitle").textContent=tr("subtitle");
+  $("maturity").textContent=tr("snapshot")+": "+data.business_day+" · "+tr("provisional");
+  for(const id of ["product","user","device"])$(id).options[0].textContent=tr("all");
+}
+function syncControls(){
+  $("chartType").value=settings.chart;$("color").value=settings.color;$("font").value=settings.fontSize;
+  $("xlabel").value=settings.xLabel;$("ylabel").value=settings.yLabel;$("legend").checked=settings.legend;
+  $("theme").value=settings.theme;$("pageSize").value=String(settings.pageSize);
+}
+function draft(){return validateSettings({chart:$("chartType").value,color:$("color").value,fontSize:Number($("font").value),xLabel:$("xlabel").value,yLabel:$("ylabel").value,legend:$("legend").checked,theme:$("theme").value,pageSize:Number($("pageSize").value)},catalog)}
+function persist(next){
+  if(next.length>100)throw Error("History limit reached");
+  localStorage.setItem("dashspec.fixture.history.v1",JSON.stringify(next));
+  history=next;settings=history.at(-1).settings;previewing=false;syncControls();render();
+}
+function chart(rows){
+  const entry=catalog.find(x=>x.id===settings.chart);
+  $("chartMeta").textContent=entry.label+" · "+channels[filters().channel].metric+" · "+tr("fixture");
+  $("chartText").textContent="";
+  const matrix=entry.dataset_shape==="matrix";$("chart").hidden=matrix;$("matrix").hidden=!matrix;
+  if(matrix){
+    const days=[...new Set(rows.map(r=>r.period.from))].sort(),products=[...new Set(rows.map(r=>r.dimensions.product_id))].sort();
+    const lookup=new Map(rows.map(r=>[r.dimensions.product_id+"|"+r.period.from,r]));
+    const max=Math.max(1,...rows.filter(r=>r.value!==null).map(r=>r.value));
+    const t=el("table"),head=el("tr");head.append(el("th",tr("product")));days.forEach(d=>head.append(el("th",d.slice(5,10))));
+    const thead=el("thead");thead.append(head);t.append(thead);const body=el("tbody");
+    products.forEach(p=>{const r=el("tr");cell(r,p);days.forEach(d=>{
+      const x=lookup.get(p+"|"+d);const c=el("td",fmt(x?.value),"matrix-cell");if(x?.value!==null&&x?.value!==undefined){c.style.backgroundColor=settings.color+Math.round(35+220*x.value/max).toString(16).padStart(2,"0");c.title=tr("dayStatus")+": "+tr(x.day_status)}r.append(c)});body.append(r)});
+    t.append(body);replaceChildren("matrix",[t]);if(!rows.length)$("chartText").textContent=tr("empty");return;
+  }
+  const canvas=$("chart"),width=Math.max(280,canvas.clientWidth),height=300,ratio=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);
+  const css=getComputedStyle(document.documentElement),fg=css.getPropertyValue("--muted").trim(),line=css.getPropertyValue("--line").trim();
+  ctx.font=settings.fontSize+"px system-ui";ctx.fillStyle=fg;ctx.strokeStyle=line;
+  if(!rows.length||!filters().product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
+  const known=rows.filter(x=>x.value!==null);if(!known.length){$("chartText").textContent=tr("unknown");return}
+  const left=58,top=28,right=width-22,bottom=height-42,w=right-left,h=bottom-top,max=Math.max(1,...known.map(x=>x.value)),n=rows.length;
+  const x=i=>left+w*(i+.5)/n,y=v=>bottom-h*v/max;
+  const horiz=entry.renderer==="horizontal-bar";
+  if(horiz){
+    rows.forEach((r,i)=>{const yy=top+h*(i+.5)/n;ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(5,10),3,yy+4);if(r.value!==null){ctx.fillStyle=settings.color;ctx.fillRect(left,yy-h/n*.28,w*r.value/max,h/n*.56);ctx.fillStyle=fg;ctx.fillText(String(r.value),Math.min(right-20,left+w*r.value/max+4),yy+4)}});
+  } else {
+    for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle=fg;ctx.fillText(Number(v.toFixed(1)),4,yy+4)}
+    if(entry.renderer==="bar")rows.forEach((r,i)=>{if(r.value!==null){ctx.fillStyle=settings.color;ctx.fillRect(x(i)-w/n*.28,y(r.value),w/n*.56,bottom-y(r.value))}});
+    else {let part=[];const draw=()=>{if(!part.length)return;ctx.beginPath();part.forEach(([xx,yy],i)=>i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy));ctx.strokeStyle=settings.color;ctx.lineWidth=2;ctx.stroke();
+      if(entry.renderer==="area"){ctx.lineTo(part.at(-1)[0],bottom);ctx.lineTo(part[0][0],bottom);ctx.closePath();ctx.fillStyle=settings.color+"44";ctx.fill()}
+      for(const [xx,yy] of part){ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fillStyle=settings.color;ctx.fill()}part=[]};
+      rows.forEach((r,i)=>{if(r.value===null)draw();else part.push([x(i),y(r.value)])});draw()}
+    rows.forEach((r,i)=>{if(i%Math.max(1,Math.ceil(n/7))===0){ctx.fillStyle=fg;ctx.fillText(r.period.from.slice(5,10),x(i)-16,bottom+18)}});
+  }
+  ctx.fillStyle=fg;ctx.fillText(settings.xLabel||tr("date"),left,height-5);ctx.fillText(settings.yLabel||channels[filters().channel].unit,left,16);
+  if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("value"),right-90,16)}
+  $("chartText").textContent=rows.length+" "+tr("observed")+" · "+tr("dayStatus")+": "+(rows.some(r=>r.day_status==="provisional")?tr("provisional"):tr("closed"));
+}
+function renderRows(rows){
+  const p=paginate(rows,page,settings.pageSize,$("sort").value);page=p.index;
+  const elements=p.items.map(r=>{const row=el("tr");cell(row,r.period.from.slice(0,16).replace("T"," "));cell(row,r.dimensions.product_id);cell(row,fmt(r.value),"num");cell(row,r.unit);cell(row,r.source.channel_id);cell(row,tr(r.day_status),r.day_status==="provisional"?"prelim":"");const td=el("td"),btn=el("button",tr("details"));btn.onclick=()=>{$("detail").hidden=false;$("detail").textContent=JSON.stringify(r,null,2)};td.append(btn);row.append(td);return row});
+  replaceChildren("rows",elements);$("page").textContent=(page+1)+" / "+p.pages;$("prev").disabled=page===0;$("next").disabled=page>=p.pages-1;
+}
+function renderCompare(){
+  const f=filters(),b=$("other").value;$("leftHead").textContent=f.channel;$("rightHead").textContent=b;
+  replaceChildren("comparisonRows",compare(data,f,f.channel,b).map(x=>{const r=el("tr"),v=x.left??x.right;cell(r,v.period.from.slice(0,10));cell(r,v.dimensions.product_id);cell(r,fmt(x.left?.value)+" "+(x.left?.unit??""));cell(r,fmt(x.right?.value)+" "+(x.right?.unit??""));cell(r,fmt(x.delta),"num");cell(r,tr(x.compatible?"compatible":"incompatible")+" · "+tr(v.day_status),v.day_status==="provisional"?"prelim":"");return r}));
+}
+function renderCatalog(){
+  const q=$("search").value.toLowerCase();
+  $("catalogCount").textContent=catalog.length+" · "+catalog.filter(x=>x.status==="fixture-renderer").length+" "+tr("available");
+  replaceChildren("catalogRows",catalog.filter(x=>(x.id+" "+x.label).toLowerCase().includes(q)).map(x=>{const r=el("tr");cell(r,x.id);cell(r,x.label);cell(r,tr(x.status==="fixture-renderer"?"available":"unsupported"));cell(r,x.required_fields.join(", ")||"—");cell(r,x.acceptance);return r}));
+}
+function render(){
+  clearError();document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
+  $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
+  $("detail").hidden=true;
+  try{if(view==="overview"){const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;chart(rows);renderRows(rows)}
+    else if(view==="compare")renderCompare();else renderCatalog();
+  }catch(e){error(e)}
+}
+function showView(v){view=v;["overview","compare","catalog"].forEach(k=>$(k).hidden=k!==v);document.querySelectorAll("[data-view]").forEach(x=>{x.classList.toggle("active",x.dataset.view===v);x.setAttribute("aria-current",x.dataset.view===v?"page":"false")});setLanguage();render()}
+async function boot(){
+  const responses=await Promise.all([fetch("catalog.json"),fetch("fixture.json")]);if(responses.some(r=>!r.ok))throw Error("Fixture assets unavailable");
+  catalog=await responses[0].json();data=parseFixtures(await responses[1].json());
+  if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
+  history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
+  try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
+  settings=history.at(-1).settings;
+  replaceChildren("chartType",catalog.filter(x=>x.status==="fixture-renderer").map(x=>new Option(x.label,x.id)));
+  fillFilters();syncControls();setLanguage();render();if(invalidHistory)error(Error("Invalid local history; defaults restored in memory"));
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+  for(const id of ["from","to","product","channel","user","device","sort","other"])$(id).onchange=()=>{page=0;render()};
+  $("lang").onchange=()=>{lang=$("lang").value;setLanguage();render()};
+  $("theme").onchange=()=>{settings=validateSettings({...settings,theme:$("theme").value},catalog);previewing=true;render()};
+  $("pageSize").onchange=()=>{settings=validateSettings({...settings,pageSize:Number($("pageSize").value)},catalog);previewing=true;page=0;render()};
+  $("prev").onclick=()=>{page--;render()};$("next").onclick=()=>{page++;render()};
+  $("csv").onclick=()=>{try{
+    if(previewing)throw Error("Publish configuration before export");
+    const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){error(e)}};
+  $("search").oninput=renderCatalog;$("resetFilters").onclick=()=>{fillFilters();page=0;render()};
+  $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
+  $("preview").onclick=()=>{try{settings=draft();previewing=true;render()}catch(e){error(e)}};
+  $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,draft(),history.at(-1).version,catalog))}catch(e){error(e)}};
+  $("rollback").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(rollback(base,Math.max(1,history.at(-1).version-1),history.at(-1).version,catalog))}catch(e){error(e)}};
+  $("resetConfig").onclick=()=>{settings={...defaultSettings};previewing=true;syncControls();render()};
+  window.addEventListener("resize",()=>{if(view==="overview")render()});
+}
+boot().catch(error);

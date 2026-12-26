@@ -608,9 +608,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "ui (без доменных таблиц)",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t13",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -618,7 +618,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Offline original fixture web client (RU/EN, themes, filters, KPI, 4 series variants, heatmap/table, details, pagination, explicit channel comparison). C-05 fixture only; browser executable missing, UI runtime NOT RUN; no real API/ACL, priority editing, Gantt or load test.",
+      "local_evidence": "79 Python unit/contract tests PASS; 12 Node tests PASS; browser launch FAIL (missing executable), UI integration NOT RUN"
     },
     {
       "task_id": "T14",
@@ -649,9 +651,9 @@
         "docs/modules/M14.md"
       ],
       "proposed_owned_area": "dashboard",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t14",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -659,7 +661,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "119 ordered catalog IDs from canonical reference, six fixture-renderer positions (1/3/5/6/17/18), 113 not implemented; settings validation, inheritance helper, local preview/version/rollback; browser runtime/complete type acceptance NOT RUN. No production config or SQL.",
+      "local_evidence": "79 Python unit/contract tests PASS; 12 Node tests PASS; browser launch FAIL (missing executable), UI integration NOT RUN"
     },
     {
       "task_id": "T15",
@@ -689,9 +693,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "report",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t15",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -699,7 +703,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Source-scoped synthetic CSV export with provenance, status, settings version, formula injection guard and null/zero; model tests PASS. Browser download, XLSX/PDF, ACL and job integration NOT RUN.",
+      "local_evidence": "79 Python unit/contract tests PASS; 12 Node tests PASS; browser launch FAIL (missing executable), UI integration NOT RUN"
     },
     {
       "task_id": "T16",

@@ -25,3 +25,6 @@ ADS-01: внешний агент уже работает, DashSpec читает
 
 ## Кандидат T04–T07 (26.12.2026)
 Продолжение draft PR #2 от ce51c9bd0e385ee7f5500264c2bd19562296a714. Независимые части M02/M03/M23/M24: fixture policy для scope/fields/actions; точные versioned aliases и неоднозначности; job state machine с lease/fence/checkpoint/retry/cancel; bounded UTC schedule; C-11 channel health. 76 локальных тестов PASS (25 новых); T04–T07 BLOCKED до интеграции и обязательных проверок. 0/38 VERIFIED, 15 начаты (14 BLOCKED, T02 REVIEW), 23 NOT STARTED. SQL/реальные источники/ACL/API/backup/restore/CI NOT RUN; G0–G5 BLOCKED. Без новых production-схем или прав.
+
+## Кандидат T13–T15 (26.12.2026)
+Ветка продолжена от 3bc5b554c1143b4a84cc9242c159625022c215d4 в draft PR #2. M13/M14/M19: оригинальный многофайловый fixture web client, 72 C-05 observations, фильтры/сравнение/настройки, 119 ID каталога (6 fixture-renderer positions, 113 NOT IMPLEMENTED), CSV с provenance и защитой от формульных инъекций. 79 Python + 12 Node tests PASS (91 совокупно, 15 новых). Browser launch FAIL (исполняемый Chromium отсутствует), runtime UI NOT RUN; production API/SQL/ACL/CI/реальные источники NOT RUN. T13–T15 BLOCKED; 0/38 VERIFIED, 18 начаты (17 BLOCKED, T02 REVIEW), 20 NOT STARTED. G0–G5 BLOCKED.

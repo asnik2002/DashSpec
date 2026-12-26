@@ -19,3 +19,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T04–T07 (локальный срез)
 25 новых unit/contract tests: scope/field/filter/export/change отрицательные; версия alias и as-of, граница, неоднозначность и preview; job idempotency, параллельность отдельно по каналам, истечение и продление lease, fencing, восстановление checkpoint, backoff/dead letter, cancel, replay, bounded UTC slots; C-06/C-11 schema validation и health unknown/lag/error. Всего 76 PASS. Реальные SSO/AD, ACL API/export, audit, SQL транзакции и конкурентность, остановка процесса worker, реальные health/backup/restore NOT RUN.
+
+### T13–T15 (локальный срез)
+79 Python tests PASS (3 новых: C-05 fixture schema, соответствие 119 ID, проверка локальности assets); 12 Node tests PASS (catalog, scoped filters, unknown/zero, compare compatibility, input validation, inheritance, version/publish/rollback, pagination и CSV). Всего 91, 15 новых. JS syntax PASS. Browser smoke attempted FAIL: Chromium executable отсутствует; UI interactions, visual/responsive/keyboard, browser export NOT RUN. Runtime SQL/API/ACL, performance 100k/server paging, all visualization acceptance and actual export NOT RUN. Сценарии браузера сохранены как tools/browser_smoke.py (опциональные уже установленные Playwright/Chromium, локальный HTTP только на loopback).

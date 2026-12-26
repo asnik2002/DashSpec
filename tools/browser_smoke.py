@@ -1,0 +1,50 @@
+"""Optional local-only browser smoke; use already-installed Playwright/Chromium."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+import sys
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+def main():
+    server=ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(ROOT/"web")))
+    Thread(target=server.serve_forever,daemon=True).start()
+    url=f"http://127.0.0.1:{server.server_port}/"
+    try:
+        with sync_playwright() as p:
+            path=sys.argv[1] if len(sys.argv)>1 else None
+            browser=p.chromium.launch(executable_path=path,headless=True,args=["--no-sandbox"])
+            page=browser.new_page(viewport={"width":1440,"height":900})
+            errors=[];external=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            def route(r):
+                if not r.request.url.startswith(url):
+                    external.append(r.request.url);r.abort()
+                else:r.continue_()
+            page.route("**/*",route)
+            page.goto(url);page.wait_for_function("document.querySelector('#count').textContent==='6'")
+            assert page.locator("#known").inner_text()=="5"
+            assert "—" in page.locator("#rows").inner_text()
+            page.select_option("#chartType","c5");page.fill("#xlabel","Fixture X");page.click("#publish")
+            assert "2" in page.locator("#version").inner_text()
+            page.reload();page.wait_for_function("document.querySelector('#chartType').value==='c5'")
+            assert page.input_value("#xlabel")=="Fixture X"
+            page.click("#rollback");assert page.input_value("#chartType")=="c1"
+            page.select_option("#chartType","c17");page.click("#preview")
+            assert page.locator("#matrix").is_visible()
+            page.click("[data-view=compare]");assert "Несопоставимо" in page.locator("#comparisonRows").inner_text()
+            page.select_option("#channel","GUARD");page.select_option("#other","SESS-COUNT")
+            assert "Сопоставимо" in page.locator("#comparisonRows").inner_text()
+            page.click("[data-view=catalog]");assert page.locator("#catalogRows tr").count()==119
+            page.fill("#search","c26");assert page.locator("#catalogRows tr").count()==1
+            assert "Не реализовано" in page.locator("#catalogRows").inner_text()
+            page.select_option("#lang","en");assert "Not implemented" in page.locator("#catalogRows").inner_text()
+            page.set_viewport_size({"width":400,"height":800});page.click("[data-view=overview]")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            assert not external,external
+            assert not errors,errors
+            browser.close();print("PASS: Chromium offline fixture UI smoke (filters, comparison, catalog, preview/publish/rollback, language, responsive)")
+    finally:server.shutdown();server.server_close()
+if __name__=="__main__":main()

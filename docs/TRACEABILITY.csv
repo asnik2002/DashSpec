@@ -83,3 +83,6 @@ M02-FR-001,docs/modules/M02.md,PASS,Fixture action/row/field/scope negative test
 M03-FR-001,docs/modules/M03.md,PASS,Fixture exact alias/version/as-of/unknown/preview; SQL NOT RUN
 M23-FR-001,docs/modules/M23.md,PASS,Fixture job leases/checkpoint/retry/cancel/schedule; SQL worker NOT RUN
 M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 health and error allowlist; backup/restore/live NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture filter/compare/paging/model tests; browser runtime NOT RUN
+M14-FR-001,docs/modules/M14.md,PASS,119 registry IDs and fixture configuration/version model; full render/editor acceptance NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Fixture CSV data model and injection tests; browser download/ACL/SQL NOT RUN
