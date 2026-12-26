@@ -40,8 +40,10 @@ export function installTableFilters(root,lang,view,onChange=null){
     const scope=table.dataset.filterScope??index,fullFilter=typeof onChange==="function"&&["records","comparison","catalog"].includes(scope)?onChange:typeof onChange?.[scope]==="function"?onChange[scope]:null;
     const key=view+":"+scope,headers=[...table.querySelectorAll("thead tr:first-child th")],body=table.tBodies[0];if(!body||!headers.length)return;
     if(!columnState.has(key)){if(columnState.size>=128)columnState.delete(columnState.keys().next().value);columnState.set(key,new Map())}const state=columnState.get(key);
+    for(const [i,th] of headers.entries())if(th.dataset.noColumnFilter==="true"||(String(scope).startsWith("date-matrix:")&&i>0))state.delete(i);
     const apply=()=>{for(const row of body.rows){row.hidden=[...state].some(([i,q])=>!matchesColumn(row.cells[i]?.textContent,q))}for(const [i,th] of headers.entries()){const b=th.querySelector(".column-filter-button");if(b)b.dataset.filtered=String(Boolean(state.get(i)))}};
     headers.forEach((th,i)=>{
+      if(th.dataset.noColumnFilter==="true"||(String(scope).startsWith("date-matrix:")&&i>0))return;
       if(th.querySelector(".column-filter-button"))return;
       const caption=th.textContent.trim();if(scope==="records"&&i===6)return;const b=button(caption,()=>{const old=th.querySelector(".filter-pop");if(old){old.remove();return}
         const box=make("div"),input=make("input");box.className="filter-pop";input.type="search";input.maxLength=200;input.value=state.get(i)??"";input.setAttribute("aria-label",caption);
