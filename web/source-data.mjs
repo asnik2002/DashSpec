@@ -57,6 +57,7 @@ export function createSourceFixture(){
  const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
  const licenseSamples=[];
  for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*((d*13+h*7+i*11)%96)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
+ for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list)Object.freeze(row);Object.freeze(list)}
  return Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
 }
 export function filterEvents(rows,f,local={}){
@@ -93,14 +94,15 @@ const round=n=>n===null?null:Math.round(n*100)/100;
 const executiveCache=new WeakMap();
 export function executiveSummary(report,source,f){
  if(report?.data_mode!=="fixture"||source?.data_mode!=="fixture")throw Error("Fixture only");
- if(!Object.isFrozen(report.metrics)||!Object.isFrozen(source))return computeExecutiveSummary(report,source,f);
+ if(!Object.isFrozen(report.metrics)||!Object.isFrozen(source)||![source.products,source.directory,source.licenseSamples].every(list=>Array.isArray(list)&&Object.isFrozen(list)&&list.every(Object.isFrozen)))return computeExecutiveSummary(report,source,f);
  let sources=executiveCache.get(report);if(!sources){sources=new WeakMap();executiveCache.set(report,sources)}
  let entries=sources.get(source);if(!entries){entries=new Map();sources.set(source,entries)}
  const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??""]);
  if(entries.has(key))return entries.get(key);
  const result=computeExecutiveSummary(report,source,f);
  if(entries.size>=40)entries.delete(entries.keys().next().value);
- entries.set(key,result);return result;
+ for(const value of Object.values(result))if(Array.isArray(value)){for(const row of value)if(Array.isArray(row))Object.freeze(row);Object.freeze(value)}
+ Object.freeze(result);entries.set(key,result);return result;
 }
 function computeExecutiveSummary(report,source,f){
  if(report.data_mode!=="fixture"||source.data_mode!=="fixture")throw Error("Fixture only");
