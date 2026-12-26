@@ -118,3 +118,7 @@ M23-FR-001,docs/modules/M23.md,PASS,Fixture queue order-independent identity col
 M25-FR-005,docs/modules/M25.md,PASS,Fixture nonempty evidence regression; actual source provenance NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,6 additional statistical catalog positions model and Canvas call tests; visual acceptance NOT RUN
 M14-FR-006,docs/modules/M14.md,PASS,Fixture bookmarks scope and format validation and preview; production storage ACL and browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture narrowing date zoom and observation drill model tests; multiwidget and browser acceptance NOT RUN
+ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture chart height and annotation version validation; browser acceptance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Beeswarm and observed residual models and Canvas calls; visual acceptance NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture non-string scope and invalid pagination negative tests; actual API ACL NOT RUN

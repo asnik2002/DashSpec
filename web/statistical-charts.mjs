@@ -1,5 +1,5 @@
 // Fixture-only exploratory statistics. No capacity, inferred sessions or alarms.
-export const statisticalTypes=Object.freeze({"qq-normal":"qq","control-imr":"control","cusum":"cusum","density":"density","violin":"density"});
+export const statisticalTypes=Object.freeze({"qq-normal":"qq","control-imr":"control","cusum":"cusum","density":"density","violin":"density","residual-time":"residual"});
 const finiteBound=v=>Number.isFinite(v)&&Math.abs(v)<=1e12;
 function normalCdf(x){
   // Polynomial approximation of erf; max absolute error approximately 1.5e-7.
@@ -22,6 +22,18 @@ export function prepareStatistics(renderer,series,settings={}){
     if(values.length<3)throw Error("Normal Q-Q requires at least three known samples");
     const sorted=[...values].sort((a,b)=>a-b);
     return {...base,points:sorted.map((value,i)=>({x:normalQuantile((i+.5)/sorted.length),y:value}))};
+  }
+  if(kind==="residual"){
+    if(values.length<3)throw Error("Residual plot requires three known samples");
+    // Least squares of observed value against elapsed UTC days, not a prediction.
+    const t0=known[0].t,xs=known.map(r=>(r.t-t0)/86400000),xm=average(xs),ym=average(values);
+    const denominator=xs.reduce((s,x)=>s+(x-xm)**2,0);
+    if(!denominator||!Number.isFinite(denominator))throw Error("Distinct time observations required");
+    const slope=xs.reduce((s,x,i)=>s+(x-xm)*(values[i]-ym),0)/denominator;
+    return {...base,slope,points:known.map((r,i)=>{
+      const fitted=ym+slope*(xs[i]-xm);
+      return {...r,observed:r.value,fitted,value:r.value-fitted};
+    })};
   }
   if(kind==="control"||kind==="cusum"){
     if(base.missing||values.length<3)throw Error("Ordered statistics require at least three complete observations");
@@ -81,6 +93,16 @@ export function drawStatistics(ctx,width,height,renderer,model,settings,{fg,line
     }else for(let i=1;i<model.points.length;i++){const a=model.points[i-1],b=model.points[i];segment(x(a),bottom-h*dy(a),x(b),bottom-h*dy(b),settings.color)}
     text(short(xmin),left,bottom+17);text(short(xmax),right-40,bottom+17);text(tr("bandwidth")+": "+short(model.bandwidth),left,top-5);
     return tr("modeledDensity")+" · "+tr("bandwidth")+": "+short(model.bandwidth)+" · "+flags();
+  }
+  if(model.kind==="residual"){
+    const values=model.points.map(p=>p.value),[min,max]=bounds([...values,0]),t0=model.points[0].t,t1=model.points.at(-1).t;
+    axes(tr("date")+" (UTC)",tr("residual")+" ("+unit+")");
+    const y=v=>bottom-h*scale(v,min,max);
+    segment(left,y(0),right,y(0));
+    model.points.forEach(p=>dot(left+w*scale(p.t,t0,t1),y(p.value)));
+    text(model.points[0].day,left,bottom+17);text(model.points.at(-1).day,right-80,bottom+17);
+    text(short(min),5,bottom);text(short(max),5,top);
+    return tr("residual")+" · "+tr("retrospectiveFit")+" · "+model.points.map(p=>p.day+": "+short(p.value)).join(" · ")+" · "+flags();
   }
   const control=model.kind==="control",values=model.points.map(p=>p.value);
   const [min,max]=bounds([...values,...(control?[model.lower,model.center,model.upper]:[0])]);

@@ -5,7 +5,7 @@ export const channels = Object.freeze({
   "SESS-COUNT": {source:"SRC-SESS",metric:"active_session_observed",unit:"session"},
   "SESS-FLEX": {source:"SRC-SESS",metric:"license_used",unit:"license"}
 });
-export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8,densityBandwidth:null,cusumTarget:null});
+export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8,densityBandwidth:null,cusumTarget:null,chartHeight:300,annotation:""});
 const keys=Object.keys(defaultSettings);
 export function validateSettings(input,catalog){
   if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k))) throw Error("Unknown setting");
@@ -14,6 +14,8 @@ export function validateSettings(input,catalog){
   if(!/^#[0-9a-f]{6}$/i.test(s.color)||!Number.isInteger(s.fontSize)||s.fontSize<10||s.fontSize>24||
     !(s.densityBandwidth===null||(Number.isFinite(s.densityBandwidth)&&s.densityBandwidth>=1e-9&&s.densityBandwidth<=1e12))||
     !(s.cusumTarget===null||(Number.isFinite(s.cusumTarget)&&s.cusumTarget>=0&&s.cusumTarget<=1e12))||
+    !Number.isInteger(s.chartHeight)||s.chartHeight<240||s.chartHeight>720||s.chartHeight%20!==0||
+    typeof s.annotation!=="string"||s.annotation.length>240||/[\u0000-\u001f\u007f]/.test(s.annotation)||
     !Number.isInteger(s.bins)||s.bins<2||s.bins>32||typeof s.legend!=="boolean"||!["dark","light","high-contrast"].includes(s.theme)||![5,10,20,50].includes(s.pageSize)||
     [s.xLabel,s.yLabel].some(x=>typeof x!=="string"||x.length>80||/[\u0000-\u001f]/.test(x)))throw Error("Invalid visual setting");
   if(s.chart==="c119"&&s.cusumTarget===null)throw Error("Explicit CUSUM target required");
@@ -66,14 +68,15 @@ export function parseFixtures(data){
   return data;
 }
 export function filterRows(data,{channel,product,user,device,from,to}){
-  if(!Object.hasOwn(channels,channel)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
+  if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>typeof v!=="string"||v.length>200)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
   return data.metrics.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
     (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to)
     .sort((a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id));
 }
 export function summary(rows){
   const known=rows.filter(r=>r.value!==null);
-  return {observations:rows.length,known:known.length,max:known.length?Math.max(...known.map(x=>x.value)):null,
+  let mean=0;known.forEach((r,i)=>{mean+=(r.value-mean)/(i+1)});
+  return {observations:rows.length,known:known.length,mean:known.length?mean:null,max:known.length?known.reduce((m,r)=>Math.max(m,r.value),0):null,
     provisional:rows.filter(r=>r.day_status==="provisional").length};
 }
 export function compare(data,filters,a,b){
@@ -89,6 +92,7 @@ export function compare(data,filters,a,b){
   return pairs;
 }
 export function paginate(rows,page,size,sort="date"){
+  if(!Number.isSafeInteger(page)||!Number.isSafeInteger(size)||size<1||size>500)throw Error("Invalid page bounds");
   const copy=[...rows];
   if(sort==="value")copy.sort((a,b)=>a.value===null?b.value===null?0:1:b.value===null?-1:b.value-a.value);
   else if(sort!=="date")throw Error("Invalid sort");
@@ -213,4 +217,27 @@ export function restoreBookmark(items,name,data,catalog){
   const selected=clean.find(x=>x.name===name);
   if(!selected)throw Error("Bookmark not available");
   return selected;
+}
+
+// Narrowing only: no interactive chart action may broaden the selected source/scope.
+// Both functions operate on the validated synthetic fixture and return new filter objects.
+export function narrowFilters(data,current,patch){
+  if(!patch||typeof patch!=="object"||Array.isArray(patch)||Object.keys(patch).some(k=>!["product","user","device","from","to"].includes(k)))throw Error("Unsupported drill action");
+  const source=parseFixtures(data),before=filterRows(source,current);
+  const next={channel:current.channel,product:current.product,user:current.user,device:current.device,from:current.from,to:current.to,...patch};
+  for(const key of ["product","user","device"])if(current[key]&&next[key]!==current[key])throw Error("Drill cannot change an existing scope");
+  if(!validDay(next.from)||!validDay(next.to)||next.from<current.from||next.to>current.to)throw Error("Drill cannot expand date range");
+  const after=filterRows(source,next);
+  if(!after.length||!after.every(r=>before.includes(r)))throw Error("Drill scope unavailable");
+  return next;
+}
+export function drillObservation(data,current,observation){
+  // Resolve through currently visible rows, not a caller-provided dimension or channel.
+  const before=filterRows(parseFixtures(data),current);
+  const key=r=>JSON.stringify([r?.source?.source_id,r?.source?.channel_id,r?.period?.from,r?.period?.to,
+    r?.dimensions?.product_id,r?.dimensions?.user_id,r?.dimensions?.device_id,r?.metric_id,r?.definition_version,r?.source?.revision]);
+  const found=before.find(r=>key(r)===key(observation));
+  if(!found)throw Error("Observation not visible in current scope");
+  const day=found.period.from.slice(0,10);
+  return narrowFilters(data,current,{product:found.dimensions.product_id,user:found.dimensions.user_id,device:found.dimensions.device_id,from:day,to:day});
 }

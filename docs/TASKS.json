@@ -143,8 +143,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "157 Python + 66 Node PASS; evidence nonempty guard, queue identity collision regression, six statistical presets and bookmarks; runtime/CI NOT RUN.",
-      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
+      "progress_note": "157 Python + 77 Node PASS; negative scope/filter/paging and regression tests; browser runtime and hosted CI NOT RUN.",
+      "local_evidence": "157 Python + 77 Node PASS (234); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T03",
@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Offline original fixture web client (RU/EN, themes, filters, KPI, 4 series variants, heatmap/table, details, pagination, explicit channel comparison). C-05 fixture only; browser executable missing, UI runtime NOT RUN; no real API/ACL, priority editing, Gantt or load test.",
-      "local_evidence": "79 Python unit/contract tests PASS; 12 Node tests PASS; browser launch FAIL (missing executable), UI integration NOT RUN"
+      "progress_note": "Fixture table/matrix day drill, shared filter narrowing and date zoom with bounded undo history; mean known samples within compatible series; production API/ACL NOT RUN.",
+      "local_evidence": "157 Python + 77 Node PASS (234); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Local named fixture bookmarks, preview restore, typed CUSUM target/KDE bandwidth; candidate view checked before publish; production config/ACL NOT RUN.",
-      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
+      "progress_note": "Versioned chart height and display-only annotation; bookmark config roundtrip retains settings; shared narrowed scope and preview validation; server editor/ACL NOT RUN.",
+      "local_evidence": "157 Python + 77 Node PASS (234); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "38/119 fixture-renderer positions: added c50/c78/c99/c102/c103/c119 (5 renderers), typed settings and preview-only bookmarks; 81 NOT IMPLEMENTED, 0 accepted.",
-      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
+      "progress_note": "40/119 fixture-renderer positions; c96 deterministic beeswarm, c109 retrospective residual plot, table/matrix drill, date zoom/undo and height/annotation. 79 NOT IMPLEMENTED, 0 accepted.",
+      "local_evidence": "157 Python + 77 Node PASS (234); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T29",

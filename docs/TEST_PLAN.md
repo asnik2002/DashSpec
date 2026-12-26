@@ -43,3 +43,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T02/T06/T14/T28 — локальный срез
 1 Python regression: full queue identity scan tests both orderings and rejects duplicate/non-fixture tail. 13 Node: 6 catalog per-ID model and Canvas calls; normal Q-Q quantiles, I-chart limits and gaps, signed CUSUM target/missing, Gaussian KDE integral/bandwidth, bookmark snapshot/negative scope/settings/format, empty evidence. 157 Python + 66 Node PASS (223). Browser smoke expanded to new types and bookmark restore/delete, not executed because unchanged Chromium executable blocker. Real SQL/worker/API/ACL/source/restore/CI/UAT/full visual acceptance NOT RUN; no Gate changed.
+
+### T02/T13/T14/T28 — локальный срез
+11 Node tests: date zoom narrowing, visible row drill incl. zero/null, rejected broadening/channel/stale revision, scope type, observed mean, pagination bounds, height/annotation version rollback, deterministic no-overlap beeswarm with capacity rejection, UTC linear-fit residuals, 2 per-ID model and Canvas call checks. 157 Python + 77 Node PASS (234); browser smoke extended for date zoom, table drill/back, display settings and new chart types, not run (unchanged missing Chromium executable). SQL/API/ACL/actual source/restore/CI/UAT/full visual acceptance NOT RUN; G0–G5 unchanged.

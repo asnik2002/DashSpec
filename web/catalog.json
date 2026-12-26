@@ -1091,10 +1091,13 @@
     "id": "c96",
     "label": "Beeswarm Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "beeswarm",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1241,10 +1244,13 @@
     "id": "c109",
     "label": "Residual Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "residual-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

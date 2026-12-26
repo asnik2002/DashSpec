@@ -6,7 +6,7 @@ export const advancedTypes=Object.freeze({
   "pie":"frequency","doughnut":"frequency","pareto":"frequency",
   "polar-area":"frequency","polar-bar":"frequency","radial-bar":"frequency",
   "treemap":"frequency","pictorial":"frequency","stem-leaf":"stem",
-  "scatter-time":"time","strip":"distribution","jitter":"distribution",
+  "scatter-time":"time","strip":"distribution","jitter":"distribution","beeswarm":"distribution",
   "slope":"endpoints","dumbbell":"endpoints","waterfall":"change",
   "calendar":"calendar","timeline":"time"
 });
@@ -65,6 +65,7 @@ export function prepareAdvanced(renderer,rows,settings={}){
   }
   // Jiggle only the categorical vertical position, never the measured x value.
   if(base.kind==="distribution"){
+    if(renderer==="beeswarm"&&known.length>150)throw Error("Beeswarm supports up to 150 known samples");
     const occurrences=new Map();
     return {...base,points:known.map(r=>{const n=occurrences.get(r.value)||0;occurrences.set(r.value,n+1);
       return {...r,offset:renderer==="jitter"?((n===0?0:(n%2?1:-1)*Math.ceil(n/2))):0}})};
@@ -77,6 +78,23 @@ function palette(hex,i){
   const max=Math.max(...rgb),min=Math.min(...rgb),d=max-min;
   let h=d===0?0:max===rgb[0]?60*((rgb[1]-rgb[2])/d%6):max===rgb[1]?60*((rgb[2]-rgb[0])/d+2):60*((rgb[0]-rgb[1])/d+4);
   return "hsl("+((h+360+i*137.508)%360)+" 65% 52%)";
+}
+// Deterministic screen-space layout: move only the categorical y position.
+// If the viewport cannot hold every observation, reject rather than overlap or sample.
+export function layoutBeeswarm(points,width,height,radius=3){
+  if(!Array.isArray(points)||points.length>150||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<2*radius||radius<=0||points.some(p=>!Number.isFinite(p.value)||p.value<0))throw Error("Invalid beeswarm layout");
+  const max=Math.max(1,...points.map(p=>p.value)),gap=2*radius+1,limit=Math.floor((height/2-radius)/gap);
+  const placed=[];
+  for(const p of [...points].sort((a,b)=>a.value-b.value||a.t-b.t)){
+    const x=width*(p.value/max);let chosen=null;
+    for(let level=0;level<=limit&&chosen===null;level++)for(const sign of level===0?[1]:[1,-1]){
+      const y=level*gap*sign;
+      if(placed.every(q=>Math.hypot(x-q.x,y-q.y)>=gap-1e-8)){chosen=y;break}
+    }
+    if(chosen===null)throw Error("Beeswarm layout exceeds viewport; increase chart height or filter samples");
+    placed.push({...p,x,y:chosen});
+  }
+  return placed;
 }
 export function drawAdvanced(ctx,width,height,renderer,model,settings,{fg,line,unit,tr}){
   if(Object.hasOwn(statisticalTypes,renderer))return drawStatistics(ctx,width,height,renderer,model,settings,{fg,line,unit,tr});
@@ -186,7 +204,8 @@ export function drawAdvanced(ctx,width,height,renderer,model,settings,{fg,line,u
   }
   if(model.kind==="distribution"){
     axis(unit,tr("sampleFrequency"));const max=Math.max(1,...model.points.map(p=>p.value)),mid=(top+bottom)/2;
-    model.points.forEach(p=>dot(left+w*p.value/max,mid+clamp(p.offset*7,-h/2+5,h/2-5)));
+    if(renderer==="beeswarm")layoutBeeswarm(model.points,w,h).forEach(p=>dot(left+p.x,mid+p.y,color,3));
+    else model.points.forEach(p=>dot(left+w*p.value/max,mid+clamp(p.offset*7,-h/2+5,h/2-5)));
     text(0,left,bottom+18);text(short(max),right-30,bottom+18);
     return model.points.map(p=>short(p.value)).join(" · ")+" · "+flags();
   }

@@ -27,7 +27,15 @@ def main():
             page.goto(url);page.wait_for_function("document.querySelector('#count').textContent==='6'")
             assert page.locator("#known").inner_text()=="5"
             assert "—" in page.locator("#rows").inner_text()
-            page.select_option("#chartType","c5");page.fill("#xlabel","Fixture X");page.click("#publish")
+            page.fill("#zoomFrom","2026-12-23");page.fill("#zoomTo","2026-12-24");page.click("#zoomApply")
+            assert page.locator("#count").inner_text()=="2"
+            page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
+            page.locator("#rows tr").first.get_by_role("button",name="Детализация дня").click()
+            assert page.locator("#count").inner_text()=="1"
+            page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
+            page.select_option("#chartType","c5");page.fill("#xlabel","Fixture X");page.fill("#chartHeight","480");page.fill("#annotation","Fixture note");page.click("#publish")
+            assert page.locator("#chart").evaluate("(e)=>e.style.height")=="480px"
+            assert "Fixture note" in page.locator("#annotationText").inner_text()
             assert "2" in page.locator("#version").inner_text()
             page.reload();page.wait_for_function("document.querySelector('#chartType').value==='c5'")
             assert page.input_value("#xlabel")=="Fixture X"
@@ -35,7 +43,7 @@ def main():
             page.select_option("#chartType","c17");page.click("#preview")
             assert page.locator("#matrix").is_visible()
             page.select_option("#channel","GUARD")
-            for id in ["c2","c12","c13","c24","c39","c55","c86","c116","c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111","c50","c78","c99","c102","c103","c119"]:
+            for id in ["c2","c12","c13","c24","c39","c55","c86","c116","c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111","c50","c78","c99","c102","c103","c119","c96","c109"]:
                 page.select_option("#chartType",id)
                 if id=="c119":page.fill("#cusumTarget","10")
                 page.click("#preview")

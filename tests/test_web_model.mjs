@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,38);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,40);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -210,4 +210,64 @@ test("bookmark rejects stale or widened scope, unknown fields and tampered stora
 });
 test("reject empty fixture evidence refs",()=>{
   const bad=structuredClone(data);bad.metrics[0].source.source_record_refs=[];assert.throws(()=>parseFixtures(bad));
+});
+
+import {narrowFilters,drillObservation} from "../web/model.mjs";
+import {layoutBeeswarm} from "../web/advanced-charts.mjs";
+test("date zoom narrows rows without modifying base selection",()=>{
+  const next=narrowFilters(data,f,{from:"2026-12-23",to:"2026-12-24"});
+  assert.equal(filterRows(data,next).length,2);assert.equal(f.from,"2026-12-21");
+  assert.equal(next.channel,f.channel);assert.equal(next.product,f.product);
+});
+test("drill visible observation narrows all dimensions, preserves unknown and zero",()=>{
+  for(const row of filterRows(data,f).slice(2,4)){
+    const next=drillObservation(data,f,row),rows=filterRows(data,next);
+    assert.equal(rows.length,1);assert.equal(rows[0].value,row.value);
+    assert.equal(next.user,row.dimensions.user_id);assert.equal(next.device,row.dimensions.device_id);
+    assert.equal(next.from,next.to);assert.equal(next.channel,"POLL");
+  }
+});
+test("cross-filter cannot widen date/scope, change source or select missing rows",()=>{
+  for(const patch of [{from:"2026-12-20"},{to:"2026-12-27"},{product:""},{product:"fixture-CAD-B"},{channel:"GUARD"},{user:"missing"},{from:"2026-12-25",to:"2026-12-22"},{user:null}])
+    assert.throws(()=>narrowFilters(data,f,patch));
+  const other=filterRows(data,{...f,channel:"GUARD"})[0];assert.throws(()=>drillObservation(data,f,other));
+  const row=structuredClone(filterRows(data,f)[0]);row.source.revision+=1;assert.throws(()=>drillObservation(data,f,row));
+});
+test("filter validation rejects non-string scope rather than treating it as All",()=>{
+  for(const value of [null,false,0,[],{},undefined])assert.throws(()=>filterRows(data,{...f,user:value}));
+});
+test("mean counts known zero, excludes null, never divides empty sample",()=>{
+  assert.equal(summary([{value:0},{value:6},{value:null}]).mean,3);
+  assert.equal(summary([{value:null}]).mean,null);
+  assert.ok(Number.isFinite(summary([{value:Number.MAX_VALUE},{value:Number.MAX_VALUE}]).mean));
+});
+test("pagination rejects invalid numeric bounds",()=>{
+  for(const [p,s] of [[NaN,10],[1,0],[1,501],[1.2,5],[1,2.5]])assert.throws(()=>paginate([],p,s));
+});
+test("height and annotation validated and versioned without changing defaults",()=>{
+  const h=[{version:1,settings:defaultSettings}],next=publish(h,{chartHeight:480,annotation:"Fixture note"},1,catalog);
+  assert.equal(next.at(-1).settings.chartHeight,480);assert.equal(next.at(-1).settings.annotation,"Fixture note");
+  assert.equal(rollback(next,1,2,catalog).at(-1).settings.chartHeight,300);
+  for(const patch of [{chartHeight:239},{chartHeight:721},{chartHeight:301},{annotation:"a".repeat(241)},{annotation:"x\n"}])assert.throws(()=>validateSettings(patch,catalog));
+});
+test("beeswarm no overlaps, retains measured x, deterministic ties and rejects impossible viewport",()=>{
+  const input=prepareAdvanced("beeswarm",sampleRows([0,0,0,1,2,null])).points;
+  const pts=layoutBeeswarm(input,300,200);
+  assert.deepEqual(pts,layoutBeeswarm(input,300,200));assert.equal(pts.length,5);
+  for(let i=0;i<pts.length;i++){assert.equal(pts[i].x,150*pts[i].value);for(let j=0;j<i;j++)assert.ok(Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)>=7-1e-8)}
+  assert.throws(()=>layoutBeeswarm(input,300,6));assert.throws(()=>prepareAdvanced("beeswarm",sampleRows(Array(151).fill(1))));
+});
+test("residual linear fit uses actual UTC spacing, retains null exclusion",()=>{
+  const rows=sampleRows([1,3,null,7,9]),m=prepareAdvanced("residual-time",rows);
+  assert.equal(m.missing,1);assert.ok(Math.abs(m.slope-2)<1e-12);assert.ok(m.points.every(p=>Math.abs(p.value)<1e-12));
+  assert.deepEqual(m.points.map(p=>p.observed),[1,3,7,9]);
+  assert.throws(()=>prepareAdvanced("residual-time",sampleRows([1,null,2])));
+  const varied=prepareAdvanced("residual-time",sampleRows([0,4,1,6]));assert.ok(Math.abs(varied.points.reduce((a,p)=>a+p.value,0))<1e-12);
+});
+for(const id of ["c96","c109"])test("new "+id+" model and Canvas calls",()=>{
+  const entry=catalog.find(r=>r.id===id),settings=validateSettings({chart:id},catalog);
+  assert.equal(entry.status,"fixture-renderer");
+  const m=prepareAdvanced(entry.renderer,sampleRows([0,3,3,7]),settings),{ctx,calls}=fakeCanvas();
+  const result=drawAdvanced(ctx,640,300,entry.renderer,m,settings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:k=>k});
+  assert.ok(calls.length>=8);assert.match(result,/provisional: 1/);assert.equal(m.known,4);
 });
