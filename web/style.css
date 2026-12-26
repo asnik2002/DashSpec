@@ -121,3 +121,5 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .report-panel .report-virtual-row{height:34px;max-height:34px}
 .report-panel .report-virtual-row td{height:34px;max-height:34px;padding-top:3px;padding-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .report-panel .report-virtual-spacer td{padding:0!important;border:0!important;line-height:0!important;background:transparent!important}
+
+.nav-divider{border:0;border-top:1px solid #888;opacity:.65;margin:5px 8px;width:auto;align-self:stretch}
