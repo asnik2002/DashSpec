@@ -114,3 +114,7 @@ M10-FR-003,docs/modules/M10.md,PASS,Fixture comparison quality guards; actual so
 MS-01-FR-008,docs/REQUIREMENTS.md,PASS,Fixture Python equal positive coverage comparison regression; real source reconciliation NOT RUN
 M10-FR-003,docs/modules/M10.md,PASS,Fixture day maturity and coverage invalidation regression; production background invalidation NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,8 added fixture catalog positions with model and Canvas call tests; visual acceptance NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture queue order-independent identity collision and nonfixture rejection; durable SQL worker NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture nonempty evidence regression; actual source provenance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,6 additional statistical catalog positions model and Canvas call tests; visual acceptance NOT RUN
+M14-FR-006,docs/modules/M14.md,PASS,Fixture bookmarks scope and format validation and preview; production storage ACL and browser NOT RUN

@@ -76,6 +76,13 @@ class JobsTests(unittest.TestCase):
         q,j=make();again,j2=make(q,job_id="fixture-other")
         self.assertEqual(q,again);self.assertEqual(j,j2)
         q,j2=make(q,job_id="fixture-other",source="SRC-GUARD",channel="GUARD");self.assertEqual(len(q),2)
+    def test_replay_never_hides_later_id_collision_or_duplicate(self):
+        q,a=make();q,b=make(q,job_id="other",key="other-key")
+        for order in (q,tuple(reversed(q))):
+            with self.assertRaises(ContractError):make(order,job_id="other")
+            self.assertEqual(make(order)[1],a)
+        with self.assertRaises(ContractError):make((a,a))
+        with self.assertRaises(ContractError):make((a,replace(b,data_mode="observed")))
     def test_limit_and_channel_independence(self):
         q,j=make();q,_=make(q,job_id="fixture-job2",key="fixture-key2")
         q,_=make(q,job_id="fixture-job3",key="fixture-key3",source="SRC-GUARD",channel="GUARD")

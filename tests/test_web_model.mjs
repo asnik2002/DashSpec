@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,32);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,38);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -148,4 +148,66 @@ test("stem-and-leaf reconstructs integer samples, keeps zero and rejects lossy d
   assert.deepEqual(m.stems,[{stem:0,leaves:[0]},{stem:1,leaves:[3,3,7]}]);assert.equal(m.missing,1);
   assert.throws(()=>prepareAdvanced("stem-leaf",sampleRows([1.25])));
   assert.throws(()=>prepareAdvanced("stem-leaf",sampleRows(Array(21).fill(1))));
+});
+
+import {decodeBookmarks,encodeBookmarks,saveBookmark,restoreBookmark} from "../web/model.mjs";
+for(const id of ["c50","c78","c99","c102","c103","c119"])test("statistical preset "+id+" model and Canvas calls",()=>{
+  const entry=catalog.find(r=>r.id===id),settings=validateSettings({chart:id,cusumTarget:3},catalog);
+  assert.equal(entry.status,"fixture-renderer");
+  const model=prepareAdvanced(entry.renderer,sampleRows([0,3,3,7]),settings);
+  const {ctx,calls}=fakeCanvas();
+  const text=drawAdvanced(ctx,640,300,entry.renderer,model,settings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:k=>k});
+  assert.ok(calls.length>=8);assert.match(text,/provisional: 1/);assert.equal(model.known,4);
+});
+test("QQ uses normal plotting positions and sorted known samples",()=>{
+  const q=prepareAdvanced("qq-normal",sampleRows([7,0,null,3]));
+  assert.deepEqual(q.points.map(p=>p.y),[0,3,7]);assert.equal(q.missing,1);
+  assert.ok(Math.abs(q.points[0].x+0.9674216)<1e-5);assert.ok(Math.abs(q.points[1].x)<1e-5);
+  assert.ok(Math.abs(q.points[2].x-0.9674216)<1e-5);
+  assert.throws(()=>prepareAdvanced("qq-normal",sampleRows([1,null,2])));
+});
+test("retrospective individuals chart moving-range limits and gaps",()=>{
+  const m=prepareAdvanced("control-imr",sampleRows([1,2,3,4]));
+  assert.equal(m.center,2.5);assert.ok(Math.abs(m.upper-(2.5+3/1.128))<1e-12);
+  assert.ok(Math.abs(m.lower-(2.5-3/1.128))<1e-12);
+  assert.throws(()=>prepareAdvanced("control-imr",sampleRows([1,null,2,3])));
+  const r=sampleRows([1,2,3]);r[2].period.from="2027-01-01T08:00:00Z";
+  assert.throws(()=>prepareAdvanced("control-imr",r));
+});
+test("signed CUSUM requires explicit target, no gap interpolation",()=>{
+  const settings=validateSettings({chart:"c119",cusumTarget:2},catalog);
+  const m=prepareAdvanced("cusum",sampleRows([0,4,1,2]),settings);
+  assert.deepEqual(m.points.map(p=>p.value),[-2,0,-1,-1]);assert.throws(()=>validateSettings({chart:"c119"},catalog));
+  assert.throws(()=>prepareAdvanced("cusum",sampleRows([0,null,2]),settings));
+  assert.throws(()=>prepareAdvanced("cusum",sampleRows([0,1,2]),{}));
+});
+test("Gaussian density explicit bandwidth and near-integral on bounded sample",()=>{
+  const m=prepareAdvanced("density",sampleRows([0,1,2,null]),{densityBandwidth:1});
+  assert.equal(m.missing,1);assert.equal(m.bandwidth,1);assert.equal(m.points[0].x,-3);
+  const integral=m.points.slice(1).reduce((a,p,i)=>a+(p.x-m.points[i].x)*(p.y+m.points[i].y)/2,0);
+  assert.ok(integral>.99&&integral<1.01);
+  assert.throws(()=>prepareAdvanced("density",sampleRows([0,0,0])));
+  assert.ok(prepareAdvanced("violin",sampleRows([0,0,0]),{densityBandwidth:1}).points.every(p=>Number.isFinite(p.y)));
+  assert.throws(()=>validateSettings({densityBandwidth:0},catalog));
+  assert.throws(()=>prepareAdvanced("density",sampleRows([1e12,1e12]),{densityBandwidth:1e-9}));
+});
+const bookmark={name:"fixture overview",filters:f,settings:{chart:"c5"},sourceVersion:1};
+test("bookmark snapshot roundtrip without publication or mutable settings",()=>{
+  const items=saveBookmark([],bookmark,data,catalog),raw=encodeBookmarks(items,data,catalog);
+  const restored=restoreBookmark(decodeBookmarks(raw,data,catalog),bookmark.name,data,catalog);
+  assert.deepEqual(restored.filters,f);assert.equal(restored.settings.chart,"c5");
+  restored.settings.chart="c1";assert.equal(items[0].settings.chart,"c5");
+  assert.throws(()=>saveBookmark(items,bookmark,data,catalog));
+});
+test("bookmark rejects stale or widened scope, unknown fields and tampered storage",()=>{
+  for(const filters of [{...f,product:"missing"},{...f,user:"missing"},{...f,channel:"constructor"},{...f,from:"2027-01-01"},{...f,role:"admin"}])
+    assert.throws(()=>saveBookmark([],{...bookmark,filters},data,catalog));
+  assert.throws(()=>saveBookmark([],{...bookmark,settings:{chart:"c26"}},data,catalog));
+  assert.throws(()=>saveBookmark([],{...bookmark,authorization_context:"admin"},data,catalog));
+  assert.throws(()=>decodeBookmarks(" ".repeat(65537),data,catalog));
+  assert.throws(()=>decodeBookmarks(JSON.stringify({format:"dashspec.fixture.bookmarks",schemaVersion:2,items:[]}),data,catalog));
+  assert.throws(()=>restoreBookmark([],"missing",data,catalog));
+});
+test("reject empty fixture evidence refs",()=>{
+  const bad=structuredClone(data);bad.metrics[0].source.source_record_refs=[];assert.throws(()=>parseFixtures(bad));
 });

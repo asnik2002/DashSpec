@@ -40,12 +40,21 @@ def enqueue(queue, *, job_id,kind,source,channel,key,now,policy):
     if not all(isinstance(x,str) and x for x in (job_id,kind,key)) or not isinstance(policy,RetryPolicy):
         raise ContractError("invalid job")
     scope=(source,channel)
+    queue=tuple(queue)
+    ids=set()
+    identities=set()
+    replay=None
     for j in queue:
-        if j.data_mode!="fixture": raise ContractError("fixture queue required")
-        if j.scope==scope and j.kind==kind and j.key==key:
+        if not isinstance(j,Job) or j.data_mode!="fixture": raise ContractError("fixture queue required")
+        identity=(j.scope,j.kind,j.key)
+        if j.job_id in ids or identity in identities: raise ContractError("duplicate queue identity")
+        ids.add(j.job_id); identities.add(identity)
+        matches=identity==(scope,kind,key)
+        if j.job_id==job_id and not matches: raise ContractError("job id collision")
+        if matches:
             if j.policy!=policy: raise ContractError("idempotency conflict")
-            return tuple(queue),j
-        if j.job_id==job_id: raise ContractError("job id collision")
+            replay=j
+    if replay is not None: return queue,replay
     j=Job(job_id,kind,scope,key,policy,now,now,now)
     return (*queue,j),j
 

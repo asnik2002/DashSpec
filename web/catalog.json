@@ -580,10 +580,13 @@
     "id": "c50",
     "label": "Violin-style Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "violin",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -891,10 +894,13 @@
     "id": "c78",
     "label": "Density Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "density",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1119,10 +1125,13 @@
     "id": "c99",
     "label": "Violin-style Plot",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "violin",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1149,20 +1158,26 @@
     "id": "c102",
     "label": "Q–Q Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "qq-normal",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c103",
     "label": "Control Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "control-imr",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1333,10 +1348,13 @@
     "id": "c119",
     "label": "CUSUM Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "cusum",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   }
 ]

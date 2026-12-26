@@ -143,8 +143,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "156 Python + 53 Node local PASS; new coverage and revision safeguards and eight additional catalog position model/Canvas call checks. Browser runtime and hosted CI NOT RUN.",
-      "local_evidence": "156 Python + 53 Node PASS (209); browser runtime and mandatory real acceptance NOT RUN."
+      "progress_note": "157 Python + 66 Node PASS; evidence nonempty guard, queue identity collision regression, six statistical presets and bookmarks; runtime/CI NOT RUN.",
+      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T03",
@@ -312,8 +312,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture immutable job state machine: scoped idempotency, fencing, lease and renewal, checkpoint, retry/backoff, terminal failure, cancellation, C-06 snapshot and bounded fixed UTC slots. Durable SQL, transaction/worker kill and schedule service NOT RUN.",
-      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
+      "progress_note": "Fixture enqueue scans complete queue before replay; rejects duplicate identity, collision and nonfixture tail. SQL transactions/worker NOT RUN.",
+      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T07",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture versioned config import preview/export plus scope guard; production C-07/ACL/browser NOT RUN.",
-      "local_evidence": "153 Python + 41 Node PASS (194); browser launch FAIL exit 127, runtime and mandatory real acceptance NOT RUN."
+      "progress_note": "Local named fixture bookmarks, preview restore, typed CUSUM target/KDE bandwidth; candidate view checked before publish; production config/ACL NOT RUN.",
+      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "32/119 fixture-renderer positions; eight additional positions: pictorial, polar area/rose, flat treemap/partition, radial/polar bars, stem-leaf. 87 NOT IMPLEMENTED. Full editor/browser/119-type acceptance NOT RUN.",
-      "local_evidence": "156 Python + 53 Node PASS (209); browser runtime and mandatory real acceptance NOT RUN."
+      "progress_note": "38/119 fixture-renderer positions: added c50/c78/c99/c102/c103/c119 (5 renderers), typed settings and preview-only bookmarks; 81 NOT IMPLEMENTED, 0 accepted.",
+      "local_evidence": "157 Python + 66 Node PASS (223); browser runtime, CI and mandatory real acceptance NOT RUN."
     },
     {
       "task_id": "T29",

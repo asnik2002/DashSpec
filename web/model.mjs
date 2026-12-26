@@ -5,15 +5,18 @@ export const channels = Object.freeze({
   "SESS-COUNT": {source:"SRC-SESS",metric:"active_session_observed",unit:"session"},
   "SESS-FLEX": {source:"SRC-SESS",metric:"license_used",unit:"license"}
 });
-export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8});
+export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8,densityBandwidth:null,cusumTarget:null});
 const keys=Object.keys(defaultSettings);
 export function validateSettings(input,catalog){
   if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k))) throw Error("Unknown setting");
   const s={...defaultSettings,...input};
   if(!catalog.some(x=>x.id===s.chart&&x.status==="fixture-renderer"))throw Error("Unsupported visualization / dataset");
   if(!/^#[0-9a-f]{6}$/i.test(s.color)||!Number.isInteger(s.fontSize)||s.fontSize<10||s.fontSize>24||
+    !(s.densityBandwidth===null||(Number.isFinite(s.densityBandwidth)&&s.densityBandwidth>=1e-9&&s.densityBandwidth<=1e12))||
+    !(s.cusumTarget===null||(Number.isFinite(s.cusumTarget)&&s.cusumTarget>=0&&s.cusumTarget<=1e12))||
     !Number.isInteger(s.bins)||s.bins<2||s.bins>32||typeof s.legend!=="boolean"||!["dark","light","high-contrast"].includes(s.theme)||![5,10,20,50].includes(s.pageSize)||
     [s.xLabel,s.yLabel].some(x=>typeof x!=="string"||x.length>80||/[\u0000-\u001f]/.test(x)))throw Error("Invalid visual setting");
+  if(s.chart==="c119"&&s.cusumTarget===null)throw Error("Explicit CUSUM target required");
   return s;
 }
 export function effectiveSettings(scopes,catalog){
@@ -53,7 +56,7 @@ export function parseFixtures(data){
       !["confirmed","provisional","unknown","incomplete","conflict"].includes(r.quality)||
       !(r.coverage===null||(Number.isFinite(r.coverage)&&r.coverage>=0&&r.coverage<=1))||
       !["provisional","awaiting_close","closed","corrected","incomplete"].includes(r.day_status)||
-      !Array.isArray(r.source.source_record_refs)||!r.source.source_record_refs.every(nonblank)||
+      !Array.isArray(r.source.source_record_refs)||!r.source.source_record_refs.length||!r.source.source_record_refs.every(nonblank)||
       !nonblank(r.source.mapping_version)||!nonblank(r.source.rule_version)||!nonblank(r.source.resolution_reason)||
       !Number.isInteger(r.source.revision)||r.source.revision<0||
       !(r.value===null||(typeof r.value==="number"&&Number.isFinite(r.value)&&r.value>=0))||
@@ -170,4 +173,44 @@ export function assertCompatibleChartRows(rows,{matrix=false}={}){
     matrix?null:r.dimensions?.product_id,r.dimensions?.user_id,r.dimensions?.device_id])));
   if(keys.size>1)throw Error("Mixed series scope, metric, grain or revision rules; filter or explicitly aggregate");
   return rows;
+}
+
+// Named local fixture snapshots. Restoring is preview-only, never changes authorization or history.
+const bookmarkFields=["channel","product","user","device","from","to"];
+function exactObject(x,fields){return x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).sort().join(",")===[...fields].sort().join(",")}
+function validateBookmark(item,data,catalog){
+  if(!exactObject(item,["name","filters","settings","sourceVersion"])||
+    typeof item.name!=="string"||item.name!==item.name.trim()||!item.name||item.name.length>60||/[\u0000-\u001f\u007f]/.test(item.name)||
+    !Number.isSafeInteger(item.sourceVersion)||item.sourceVersion<1||!exactObject(item.filters,bookmarkFields)||
+    bookmarkFields.some(k=>typeof item.filters[k]!=="string"||item.filters[k].length>200))throw Error("Invalid bookmark");
+  const dataset=parseFixtures(data),f={...item.filters};
+  // Filter validation plus nonempty result: a stale scope must never silently fall back to All.
+  if(!filterRows(dataset,f).length)throw Error("Bookmark scope unavailable");
+  return {name:item.name,filters:f,settings:validateSettings(item.settings,catalog),sourceVersion:item.sourceVersion};
+}
+export function decodeBookmarks(raw,data,catalog){
+  if(typeof raw!=="string"||raw.length>65536)throw Error("Bookmark storage limit");
+  const x=JSON.parse(raw);
+  if(!exactObject(x,["format","schemaVersion","items"])||x.format!=="dashspec.fixture.bookmarks"||x.schemaVersion!==1||!Array.isArray(x.items)||x.items.length>30)throw Error("Invalid bookmarks");
+  const items=x.items.map(b=>validateBookmark(b,data,catalog));
+  if(new Set(items.map(b=>b.name)).size!==items.length)throw Error("Duplicate bookmark name");
+  return items;
+}
+export function encodeBookmarks(items,data,catalog){
+  const raw=JSON.stringify({format:"dashspec.fixture.bookmarks",schemaVersion:1,items});
+  decodeBookmarks(raw,data,catalog);
+  return raw;
+}
+export function saveBookmark(items,item,data,catalog){
+  const clean=decodeBookmarks(encodeBookmarks(items,data,catalog),data,catalog),next=validateBookmark(item,data,catalog);
+  if(clean.some(x=>x.name===next.name))throw Error("Bookmark name already exists");
+  const result=[...clean,next];
+  encodeBookmarks(result,data,catalog);
+  return result;
+}
+export function restoreBookmark(items,name,data,catalog){
+  const clean=decodeBookmarks(encodeBookmarks(items,data,catalog),data,catalog);
+  const selected=clean.find(x=>x.name===name);
+  if(!selected)throw Error("Bookmark not available");
+  return selected;
 }

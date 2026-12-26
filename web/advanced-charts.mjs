@@ -1,6 +1,8 @@
 // Original offline renderer presets. These consume actual fixture observations;
 // no fabricated duration, capacity, OHLC, hierarchical or geographic data.
+import {statisticalTypes,prepareStatistics,drawStatistics} from "./statistical-charts.mjs";
 export const advancedTypes=Object.freeze({
+  ...statisticalTypes,
   "pie":"frequency","doughnut":"frequency","pareto":"frequency",
   "polar-area":"frequency","polar-bar":"frequency","radial-bar":"frequency",
   "treemap":"frequency","pictorial":"frequency","stem-leaf":"stem",
@@ -10,7 +12,7 @@ export const advancedTypes=Object.freeze({
 });
 const DAY=86400000;
 const utcDate=t=>new Date(t).toISOString().slice(0,10);
-export function prepareAdvanced(renderer,rows){
+export function prepareAdvanced(renderer,rows,settings={}){
   if(!Object.hasOwn(advancedTypes,renderer)||!Array.isArray(rows)||rows.length>5000)throw Error("Unsupported chart workload");
   const series=rows.map(r=>{
     const t=Date.parse(r.period?.from);
@@ -18,6 +20,7 @@ export function prepareAdvanced(renderer,rows){
     return {t,value:r.value,day:utcDate(t),status:r.day_status};
   }).sort((a,b)=>a.t-b.t);
   if(new Set(series.map(x=>x.t)).size!==series.length)throw Error("Multiple observations at the same time; explicit aggregation required");
+  if(Object.hasOwn(statisticalTypes,renderer))return prepareStatistics(renderer,series,settings);
   const known=series.filter(x=>x.value!==null),missing=series.length-known.length;
   const base={kind:advancedTypes[renderer],known:known.length,missing,provisional:series.filter(x=>x.status==="provisional").length};
   if(!known.length)return {...base,empty:true};
@@ -76,6 +79,7 @@ function palette(hex,i){
   return "hsl("+((h+360+i*137.508)%360)+" 65% 52%)";
 }
 export function drawAdvanced(ctx,width,height,renderer,model,settings,{fg,line,unit,tr}){
+  if(Object.hasOwn(statisticalTypes,renderer))return drawStatistics(ctx,width,height,renderer,model,settings,{fg,line,unit,tr});
   if(model.empty)return tr("unknown");
   const left=58,right=width-22,top=32,bottom=height-45,w=right-left,h=bottom-top;
   const color=settings.color,short=v=>String(Number(v.toPrecision(5)));
