@@ -3,6 +3,7 @@ import {describeReportSamples} from "../web/report-model.mjs";
 import {virtualReportWindow,pageReportRows} from "../web/report-window.mjs";
 import {defaultTableColumns,validateTableColumns,updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "../web/report-columns.mjs";
 import {defaultReportPage,validateReportPage,defaultReportConfig,validateReportConfig,initialReportHistory,publishReportHistory} from "../web/report-settings.mjs";
+import {defaultReportElements,validateReportElements,reportKpiPresentation} from "../web/report-elements.mjs";
 let checks=0;function check(f){f();checks++}
 for(const kind of ["groups","sessions"]){
  const p=defaultTableColumns(kind);
@@ -51,4 +52,13 @@ for(const n of [0,1,24,25,26,49,50,51,1000]){
   });
  }
 }
+// T14: legacy KPI profiles, strict bounds and presentation binding.
+const elements=defaultReportElements();
+check(()=>{const legacy=structuredClone(elements);for(const k of Object.values(legacy.kpis)){delete k.span;delete k.minHeight;delete k.labelSize}assert.deepEqual(validateReportElements(legacy),elements)});
+for(const [key,valid,invalid] of [["span",[1,7],[0,8,1.5,null]],["minHeight",[0,320],[-1,321,1.5,null]],["labelSize",[10,24],[9,25,1.5,null]]]){
+ for(const value of valid)check(()=>{const p=structuredClone(elements);p.kpis.primary1[key]=value;assert.equal(validateReportElements(p).kpis.primary1[key],value)});
+ for(const value of invalid)check(()=>{const p=structuredClone(elements);p.kpis.primary1[key]=value;assert.throws(()=>validateReportElements(p))});
+}
+check(()=>{const p=structuredClone(elements);Object.assign(p.kpis.primary1,{span:3,minHeight:120,labelSize:18});const result=reportKpiPresentation(p,Array.from({length:6},(_,i)=>["Metric "+i,i]),false,"en");assert.equal(result[0].span,3);assert.equal(result[0].minHeight,120);assert.equal(result[0].labelSize,18);assert.equal(result[0].value,0)});
+check(()=>{const p=structuredClone(elements);p.kpis.received.visible=false;assert.throws(()=>validateReportElements(p))});
 console.log("PASS report columns + viewport: "+checks+" checks");
