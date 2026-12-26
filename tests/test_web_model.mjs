@@ -720,3 +720,53 @@ test("correlation exact positive and negative relation, zero variance, missing a
   assert.deepEqual(pairedCorrelation([1,null,2],[2,5,4]),{n:2,value:null});
   assert.throws(()=>pairedCorrelation([1],[1,2]));
 });
+
+import {createSourceFixture,processColumns,utilityColumns,dataTables,filterEvents,selectSourceRows,tablePage,utilitySummary,executiveSummary} from "../web/source-data.mjs";
+const sourceFixture=createSourceFixture();
+test("raw source fields and privacy: all five agent fields preserved in 20-field projection",()=>{
+  assert.equal(processColumns.length,20);assert.equal(utilityColumns.length,8);
+  assert.equal(sourceFixture.processes.length,49812);assert.equal(sourceFixture.utilities.length,1422);
+  assert.equal(sourceFixture.products.length,23);
+  const raw=createAgentFixture();
+  raw.forEach((r,i)=>{const p=sourceFixture.processes[i];assert.deepEqual([p.time,p.user,p.device,p.process,p.cpu],[r.sample_time,r.user_name,r.computer_name,r.executable_name,r.cpu_percent]);assert.equal(p.eventId,"fixture-agent-"+i);assert.equal(p.foreground,null);assert.equal(p.window,null);assert.match(p.account,/^DEMO\\DEMO-U\d+$/)});
+  assert.ok(sourceFixture.products.every(p=>p.purchased===null));
+  assert.ok(sourceFixture.utilities.every(r=>/^DEMO-U\d+$/.test(r.user)&&/^DEMO-PC\d+$/.test(r.device)));
+});
+test("source table scope and source isolation, unavailable diagnostic records stay empty",()=>{
+  for(const key of ["guard","sessions","flex"]){const rows=selectSourceRows(sourceFixture,reportData,key,rf);assert.equal(rows.length,4320);assert.ok(rows.every(r=>r.source===dataTables[key].channel))}
+  for(const key of ["logs","queries"])assert.deepEqual(selectSourceRows(sourceFixture,reportData,key,rf),[]);
+  const rows=selectSourceRows(sourceFixture,reportData,"processes",{...rf,product:"AutoCAD",from:"2026-12-25",to:"2026-12-25"});
+  assert.ok(rows.length>0&&rows.every(r=>r.product==="AutoCAD"&&r.date==="2026-12-25"));
+  assert.throws(()=>selectSourceRows({...sourceFixture,data_mode:"observed"},reportData,"processes",rf));
+  assert.throws(()=>filterEvents(sourceFixture.processes,{...rf,from:"2027-01-01"}));
+});
+test("source table filters before pagination, zero and null preserve identity",()=>{
+  const rows=Array.from({length:120},(_,i)=>({eventId:"id-"+i,cpu:i===119?0:i,window:null}));
+  const p=tablePage(rows,processColumns,{eventId:"ID-119",cpu:"0"},{key:"cpu",direction:1},9,25);
+  assert.equal(p.total,1);assert.equal(p.page,0);assert.equal(p.rows[0].cpu,0);
+  const all=tablePage(rows,processColumns,{},{key:"cpu",direction:-1},0,25);
+  assert.equal(all.rows[0].cpu,118);assert.equal(all.last,4);
+  assert.throws(()=>tablePage(rows,processColumns,{bogus:"x"},{key:"cpu",direction:1},0,25));
+  assert.throws(()=>tablePage(rows,processColumns,{},{key:"cpu",direction:0},0,25));
+});
+test("utility event independent grouping reconciles every dimension and filters",()=>{
+  const rows=selectSourceRows(sourceFixture,reportData,"utilities",rf,{location:"DEMO-LOC-01",project:"DEMO-PROJECT-01"});
+  assert.ok(rows.length>0&&rows.every(r=>r.location==="DEMO-LOC-01"&&r.project==="DEMO-PROJECT-01"));
+  const s=utilitySummary(rows);assert.equal(s.total,rows.length);
+  for(const group of Object.values(s.groups))assert.equal(group.reduce((a,b)=>a+b[1],0),rows.length);
+  const hour=s.groups.hour[0][0];assert.ok(filterEvents(rows,rf,{hour}).every(r=>r.time.slice(11,13)===hour));
+});
+test("24 executive metrics with separate unknown and reconciled POLL hours",()=>{
+  const s=executiveSummary(reportData,sourceFixture,rf);
+  assert.equal(s.cards.length,24);assert.equal(s.observations,49812);assert.equal(s.deviceMinutes,249060);assert.equal(s.cards[3],4151);
+  for(const i of [4,8,12,13,21])assert.equal(s.cards[i],null);
+  assert.equal(s.cards[1],36);assert.equal(s.cards[2],54);assert.ok(s.provisional);
+  const empty=executiveSummary(reportData,sourceFixture,{...rf,product:"nonexistent"});
+  assert.equal(empty.cards[3],null);assert.deepEqual(empty.short,[null,null,null,null]);
+});
+test("executive concurrency deduplicates user across devices and programs",()=>{
+  const base=structuredClone(reportData.metrics[0]),record=(product_id,user_id,device_id,minute)=>({...base,dimensions:{product_id,user_id,device_id},period:{from:new Date(Date.UTC(2026,11,25,8,minute-5)).toISOString(),to:new Date(Date.UTC(2026,11,25,8,minute)).toISOString()},value:1,day_status:"closed"});
+  const rows=[record("AutoCAD","DEMO-U01","DEMO-PC01",5),record("AutoCAD","DEMO-U01","DEMO-VDI01",5),record("Revit","DEMO-U01","DEMO-PC01",5),record("Revit","DEMO-U02","DEMO-PC02",10)];
+  const s=executiveSummary({...reportData,metrics:rows},sourceFixture,rf);
+  assert.equal(s.deviceMinutes,20);assert.equal(s.cards[16],2);assert.equal(s.cards[17],1);assert.equal(s.cards[20],2);assert.equal(s.short[3],4);
+});

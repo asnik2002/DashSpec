@@ -1,0 +1,104 @@
+// Original, local read-only tables and reports; fixture only. No requests or external assets.
+import {dataTables,selectSourceRows,tablePage,utilitySummary,executiveSummary} from "./source-data.mjs";
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const button=(label,action)=>{const b=el("button",label);b.type="button";if(label)b.title=label;b.onclick=action;return b};
+const text=(lang,ru,en)=>lang==="en"?en:ru;
+const format=(v,lang)=>v===null||v===undefined?"—":typeof v==="number"?v.toLocaleString(lang==="en"?"en-US":"ru-RU",{maximumFractionDigits:2}):typeof v==="boolean"?String(v):String(v);
+const tableStates=new Map();
+function getState(id,def){if(!tableStates.has(id))tableStates.set(id,{page:0,size:50,query:{},sort:{key:def.columns[0].key,direction:def.columns[0].key==="time"?-1:1},visible:new Set(def.columns.map(c=>c.key))});return tableStates.get(id)}
+let selectedTable="processes",utilityFilters={};
+export function resetSourceControls(){tableStates.clear();utilityFilters={};selectedTable="processes"}
+function renderTable(host,rows,key,lang,namespace){
+ const def=dataTables[key],state=getState(namespace+":"+key,def),L=(ru,en)=>text(lang,ru,en),title=c=>c[lang==="en"?"en":"ru"];
+ const bar=el("div",undefined,"source-toolbar"),count=el("strong"),size=el("select"),clear=button(L("Сброс колонок и поиска","Reset columns and search"),()=>{tableStates.delete(namespace+":"+key);host.replaceChildren();renderTable(host,rows,key,lang,namespace)});
+ for(const n of [25,50,100,200]){const opt=el("option",String(n));opt.value=n;size.append(opt)}size.value=state.size;
+ const sizeLabel=el("label",L("Строк на странице","Rows per page"));sizeLabel.append(size);
+ const choices=el("details",undefined,"source-column-menu"),summary=el("summary",L("Столбцы","Columns")+" · "+state.visible.size+"/"+def.columns.length);choices.append(summary);
+ const list=el("div",undefined,"source-column-list");
+ for(const c of def.columns){const label=el("label",title(c)),i=el("input");i.type="checkbox";i.checked=state.visible.has(c.key);i.onchange=()=>{if(i.checked)state.visible.add(c.key);else if(state.visible.size>1){state.visible.delete(c.key);delete state.query[c.key]}else{i.checked=true;return}if(!state.visible.has(state.sort.key))state.sort={key:[...state.visible][0],direction:1};state.page=0;host.replaceChildren();renderTable(host,rows,key,lang,namespace)};label.prepend(i);list.append(label)}choices.append(list);
+ bar.append(count,sizeLabel,choices,clear);host.append(bar);
+ const wrap=el("div",undefined,"table-wrap source-table-wrap"),table=el("table",undefined,"source-table");table.dataset.sourceTable="true";table.setAttribute("aria-label",def[lang==="en"?"en":"ru"]);
+ const head=el("thead"),hr=el("tr"),fr=el("tr"),body=el("tbody"),visible=def.columns.filter(c=>state.visible.has(c.key)),buttons=[];
+ for(const c of visible){
+  const th=el("th"),b=button(title(c),()=>{state.sort={key:c.key,direction:state.sort.key===c.key?-state.sort.direction:1};state.page=0;draw()});b.title=L("Сортировать: ","Sort: ")+title(c);th.append(b);hr.append(th);buttons.push([c,b,th]);
+  const ft=el("th"),i=el("input");i.type="search";i.maxLength=200;i.value=state.query[c.key]??"";i.placeholder=L("Фильтр","Filter");i.setAttribute("aria-label",L("Фильтр: ","Filter: ")+title(c));i.oninput=()=>{state.query[c.key]=i.value;state.page=0;draw()};ft.append(i);fr.append(ft)
+ }
+ head.append(hr,fr);table.append(head,body);wrap.append(table);host.append(wrap);
+ const pager=el("div",undefined,"pager"),first=button("«",()=>{state.page=0;draw()}),prev=button("‹",()=>{state.page--;draw()}),label=el("span"),next=button("›",()=>{state.page++;draw()}),last=button("»",()=>{state.page=endPage;draw()});let endPage=0;
+ for(const [b,label] of [[first,L("Первая страница","First page")],[prev,L("Предыдущая страница","Previous page")],[next,L("Следующая страница","Next page")],[last,L("Последняя страница","Last page")]]){b.title=label;b.setAttribute("aria-label",label)}
+ pager.append(first,prev,label,next,last);host.append(pager);
+ function draw(){
+  const p=tablePage(rows,def.columns,state.query,state.sort,Math.max(0,state.page),state.size);state.page=p.page;endPage=p.last;
+  count.textContent=L("Найдено: ","Matched: ")+format(p.total,lang)+" / "+format(rows.length,lang);
+  label.textContent=(p.page+1)+" / "+(p.last+1);first.disabled=prev.disabled=p.page===0;next.disabled=last.disabled=p.page===p.last;
+  for(const [c,b,th] of buttons){const active=c.key===state.sort.key;b.textContent=title(c)+(active?(state.sort.direction===1?" ↑":" ↓"):"");th.setAttribute("aria-sort",active?(state.sort.direction===1?"ascending":"descending"):"none")}
+  body.replaceChildren(...p.rows.map(r=>{const tr=el("tr");for(const c of visible){const v=format(r[c.key],lang),td=el("td",v);td.title=v;tr.append(td)}return tr}));
+  if(!p.rows.length){const tr=el("tr"),td=el("td",L("Нет записей","No records"));td.colSpan=visible.length;tr.append(td);body.append(tr)}
+ }
+ size.onchange=()=>{state.size=Number(size.value);state.page=0;draw()};draw();
+}
+export function renderSourceData(host,source,report,f,lang){
+ const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
+ const nav=el("div",undefined,"source-tabs");for(const [key,def] of Object.entries(dataTables)){
+  const b=button(def[lang==="en"?"en":"ru"],()=>{selectedTable=key;renderSourceData(host,source,report,f,lang)});b.classList.toggle("active",selectedTable===key);b.setAttribute("aria-pressed",String(selectedTable===key));nav.append(b)
+ }
+ host.append(nav);const def=dataTables[selectedTable],section=el("article",undefined,"panel source-panel");
+ section.append(el("h2",def[lang==="en"?"en":"ru"]));
+ section.append(el("p",def.unavailable?L("Сервер не подключён. Показана только ожидаемая структура; журнал не имитируется.","Server is not connected. Expected fields only; logs not simulated."):def.reference?L("Справочник · синтетический снимок, фильтр периода не применяется. Поля лицензий неизвестны.","Reference · synthetic snapshot, date filter does not apply. Entitlements unknown."):def.channel?L("Нормализованные демонстрационные наблюдения выбранного источника, не сырые события лицензирования. Каналы разделены.","Normalized demo observations of the selected source, not raw license events. Channels are separate."):L("Все строки выбранного периода и области. Сортировка и поиск по каждому столбцу работают до разбивки на страницы. Все значения — синтетические.","All rows in the selected period and scope. Per-column search and sort apply before pagination. All values synthetic.")));
+ const table=el("div");section.append(table);host.append(section);
+ renderTable(table,selectSourceRows(source,report,selectedTable,f),selectedTable,lang,"sources");
+}
+function rankPanel(label,entries,lang,onPick,limit=10){
+ const a=el("article",undefined,"panel source-chart");a.append(el("h3",label));const scale=Math.max(1,...entries.map(x=>x[1]));
+ for(const [name,n] of entries.slice(0,limit)){const row=button("",()=>onPick?.(name));row.className="rank-row";row.disabled=!onPick;const label=el("span",name,"rank-label"),track=el("span",undefined,"rank-track"),bar=el("span",undefined,"rank-bar");bar.style.width=n/scale*100+"%";track.append(bar);row.append(label,track,el("strong",format(n,lang)));row.title=name+" · "+format(n,lang);a.append(row)}
+ if(!entries.length)a.append(el("p",text(lang,"Нет записей","No records")));return a
+}
+function utilityChart(label,entries,lang,onPick,mode){
+ const a=el("article",undefined,"panel source-chart");
+ a.append(el("h3",label));
+ if(!entries.length){a.append(el("p",text(lang,"Нет записей","No records")));return a}
+ const colors=["#42a6ac","#6489cf","#dfb16c","#a687d2","#68b986","#c97791","#91a5bb","#be8c60"];
+ if(mode==="donut"){
+  const total=entries.reduce((n,e)=>n+e[1],0),chart=el("div",undefined,"utility-donut"),legend=el("div",undefined,"utility-legend");
+  let offset=0;const stops=[];
+  entries.forEach(([name,n],i)=>{const c=colors[i%colors.length],end=offset+n/total*100;stops.push(c+" "+offset+"% "+end+"%");offset=end;const b=button("",()=>onPick(name)),sw=el("span",undefined,"utility-swatch");sw.style.backgroundColor=c;b.append(sw,el("span",name),el("strong",format(n,lang)));b.title=name+" · "+format(n,lang);legend.append(b)});
+  chart.style.background="conic-gradient("+stops.join(",")+")";chart.setAttribute("role","img");chart.setAttribute("aria-label",label+" · "+format(total,lang));chart.append(el("strong",format(total,lang)));const layout=el("div",undefined,"utility-donut-layout");layout.append(chart,legend);a.append(layout);
+ }else{
+  const peak=Math.max(1,...entries.map(e=>e[1])),bars=el("div",undefined,"utility-columns");
+  entries.forEach(([name,n],i)=>{const b=button("",()=>onPick(name));b.title=name+" · "+format(n,lang);const column=el("span",undefined,"utility-column-track"),fill=el("span");fill.style.height=n/peak*100+"%";fill.style.backgroundColor=colors[i%colors.length];column.append(fill);b.append(el("strong",format(n,lang)),column,el("span",name));bars.append(b)});a.append(bars);
+ }return a
+}
+export function renderUtilities(host,source,report,f,lang){
+ const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
+ const controls=el("div",undefined,"source-toolbar"),dims=[["location","Локация","Location"],["project","Проект","Project"],["utility","Утилита","Utility"],["product","Программа","Software"],["user","Пользователь","User"],["hour","Час UTC","Hour UTC"]];
+ const base=selectSourceRows(source,report,"utilities",f);
+ for(const [key,ru,en] of dims){const lab=el("label",L(ru,en)),select=el("select"),all=el("option",L("Все","All"));all.value="";select.append(all);
+  const values=[...new Set(base.map(r=>key==="hour"?r.time.slice(11,13):r[key]))].sort();if(utilityFilters[key]&&!values.includes(utilityFilters[key]))delete utilityFilters[key];
+  for(const x of values){const o=el("option",x);o.value=x;select.append(o)}select.value=utilityFilters[key]??"";select.onchange=()=>{utilityFilters[key]=select.value;renderUtilities(host,source,report,f,lang)};lab.append(select);controls.append(lab)
+ }
+ controls.append(button(L("Сброс фильтров утилит","Reset utility filters"),()=>{utilityFilters={};renderUtilities(host,source,report,f,lang)}));host.append(controls);
+ const rows=selectSourceRows(source,report,"utilities",f,utilityFilters),s=utilitySummary(rows);
+ host.append(el("p",L("Отдельный журнал запусков утилит. Не выводится из опроса процессов и не доказывает время работы. Данные синтетические; источник не подключён.","Independent utility launch log. Not inferred from process polling and not evidence of duration. Synthetic data; source not connected."),"report-note"));
+ const kpis=el("div",undefined,"report-kpis");for(const [label,value] of [[L("Запусков","Launches"),s.total],[L("Утилит","Utilities"),s.unique],[L("Пользователей","Users"),s.users],[L("Компьютеров","Computers"),s.devices]]){const a=el("article",undefined,"panel report-kpi");a.append(el("span",label),el("strong",format(value,lang)));kpis.append(a)}host.append(kpis);
+ const grid=el("div",undefined,"utility-grid");for(const [key,ru,en] of dims){const entries=key==="hour"?[...s.groups.hour].sort((a,b)=>a[0].localeCompare(b[0])):s.groups[key];const pick=k=>{utilityFilters[key]=k;renderUtilities(host,source,report,f,lang)};grid.append(["location","product"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"donut"):["project","hour"].includes(key)?utilityChart(L(ru,en),entries,lang,pick,"column"):rankPanel(L(ru,en),entries,lang,pick,12))}host.append(grid);
+ const section=el("article",undefined,"panel source-panel");section.append(el("h2",L("Все запуски утилит","All utility events")));const table=el("div");section.append(table);host.append(section);renderTable(table,rows,"utilities",lang,"utilities");
+}
+const cardLabels=[
+ ["Продуктов в портфеле / версий","Portfolio products / versions"],["Уникальные пользователи","Unique users"],["Уникальные компьютеры","Unique computers"],["Часы использования ПО (оценка)","Estimated software hours"],
+ ["Максимальная загрузка лицензий, %","Max license utilization, %"],["Макс. пользователей в день","Max users per day"],["Макс. компьютеров в день","Max computers per day"],["Макс. часов ПО в день (оценка)","Max daily software hours (est.)"],
+ ["Минимальная загрузка лицензий, %","Min license utilization, %"],["Мин. пользователей в рабочий день","Min users on observed weekdays"],["Мин. компьютеров в рабочий день","Min computers on observed weekdays"],["Мин. часов ПО в рабочий день","Min software hours on observed weekdays"],
+ ["Продуктов без единого запуска","Products never launched"],["Пользователей без ПО более 80% дней","Users inactive >80% of days"],["Макс. компьютеров CAD в день","Max CAD computers per day"],["CAD: часы / средние на ПК-день","CAD: hours / mean per computer-day"],
+ ["Макс. разных ПО одновременно","Max concurrent distinct software"],["Макс. пользователей одновременно","Max observed concurrent users"],["Макс. компьютеров SPI в день","Max SPI computers per day"],["SPI: часы / средние на ПК-день","SPI: hours / mean per computer-day"],
+ ["Макс. разных ПО у одного пользователя одновременно","Max concurrent software per user"],["Пользователей, использующих ПО каждый день","Users using software every day"],["Макс. компьютеров R&D в день","Max R&D computers per day"],["R&D: часы / средние на ПК-день","R&D: hours / mean per computer-day"]];
+export function renderExecutive(host,report,source,f,lang){
+ const L=(ru,en)=>text(lang,ru,en),s=executiveSummary(report,source,f);const section=el("section",undefined,"executive"),grid=el("div",undefined,"executive-grid");
+ section.append(el("h2",L("Сводка портфеля и использования ПО","Portfolio and software usage summary")),el("p",L("Показатели POLL за выбранный период. Расчётные часы, не лицензии. Минимумы — только наблюдаемые будние дни; категории ПК демонстрационные. «—» означает недостаток сведений.","POLL indicators for the selected period. Estimated hours, not licenses. Minimums use observed weekdays only; computer categories are synthetic. — means insufficient evidence."),"report-note"));
+ const reasons={4:L("Нет подтверждённой ёмкости лицензий","No confirmed license capacity"),8:L("Нет подтверждённой ёмкости лицензий","No confirmed license capacity"),12:L("Нет подтверждённого полного покрытия портфеля","No verified complete portfolio coverage"),13:L("Нет полного календаря, списка пользователей и покрытия","No complete calendar, user roster or coverage"),21:L("Нет полного календаря и покрытия","No complete calendar or coverage")};
+ for(let i=0;i<cardLabels.length;i++){const a=el("article",undefined,"panel executive-card");a.dataset.kpi=String(i+1);a.append(el("span",L(...cardLabels[i])),el("strong",format(s.cards[i],lang)));if(reasons[i])a.append(el("small",reasons[i])); grid.append(a)}section.append(grid);
+ section.append(el("h3",L("Одиночные расчётные пятиминутные сеансы","Single estimated five-minute sessions")));const short=el("div",undefined,"executive-grid");
+ for(const [i,label] of [L("Программ","Software"),L("Пользователей","Users"),L("Компьютеров","Computers"),L("Расчётных сеансов","Estimated sessions")].entries()){const a=el("article",undefined,"panel executive-card");a.append(el("span",label),el("strong",format(s.short[i],lang)));short.append(a)}section.append(short,el("p",L("Одна запись в пятиминутке не доказывает фактический запуск или длительность до 5 минут. Пропуски могут быть задержками выгрузки.","One observed five-minute slot does not prove a launch or actual duration ≤5 minutes. Gaps may be delayed uploads."),"report-note"));
+ const period=el("div",undefined,"executive-grid");for(const [label,value] of [[L("Начало наблюдений UTC","First observed UTC"),s.first],[L("Утилизация лицензий, %","License utilization, %"),null]]){const a=el("article",undefined,"panel executive-card");a.append(el("span",label),el("strong",format(value,lang)));period.append(a)}section.append(el("h3",L("Период","Period")),period);
+ const totals=el("div",undefined,"executive-grid");for(const [i,label] of [L("ПО","Software"),L("Пользователей","Users"),L("Локаций (демо)","Locations (demo)"),L("Вендоров","Vendors"),L("Лицензий","Licenses"),L("Подразделений (демо)","Departments (demo)")].entries()){const a=el("article",undefined,"panel executive-card");a.append(el("span",label),el("strong",format(s.totals[i],lang)));totals.append(a)}section.append(el("h3",L("Всего в наблюдениях","Observed totals")),totals);
+ const top=el("div",undefined,"utility-grid");top.append(rankPanel(L("По утилизации лицензий (нет подтверждённой ёмкости)","By license utilization (capacity unknown)"),[],lang),rankPanel(L("По одновременному ПО","By concurrent software"),s.users,lang),rankPanel(L("ПО по числу пользователей","Software by user count"),s.products,lang),rankPanel(L("По часам пользователей без наложений","By user hours without overlaps"),s.hours,lang));section.append(el("h3",L("Топ-10","Top 10")),top);
+ if(s.provisional)section.append(el("p",L("Есть предварительные наблюдения текущего дня.","Contains provisional observations from the current day."),"report-note"));host.prepend(section);
+}

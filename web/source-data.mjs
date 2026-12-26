@@ -1,0 +1,116 @@
+// UI projections of synthetic observations. These are NOT SQL column names or source contracts.
+import {createAgentFixture,demoProducts} from "./report-model.mjs";
+import {filterRows} from "./model.mjs";
+import {estimatePollUsage} from "./poll-usage.mjs";
+const iso=t=>new Date(t).toISOString(),day=t=>t.slice(0,10),pad=n=>String(n).padStart(2,"0");
+const validDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&day(iso(Date.parse(v)))===v;
+const columns=items=>Object.freeze(items.map(([key,ru,en])=>Object.freeze({key,ru,en})));
+export const processColumns=columns([
+ ["time","Время UTC","Time UTC"],["product","Продукт","Product"],["group","Группа","Group"],["version","Версия","Version"],
+ ["event","Событие","Event"],["activity","Тип активности","Activity type"],["foreground","Активное окно","Foreground window"],["cpu","CPU, %","CPU, %"],
+ ["user","Пользователь","User"],["account","Учётная запись ОС","OS account"],["device","Компьютер","Computer"],["process","Процесс","Process"],["path","Путь","Path"],
+ ["window","Окно","Window"],["source","Источник","Source"],["productId","ID продукта","Product ID"],["eventId","ID события","Event ID"],
+ ["batch","Пакет приёма","Receipt batch"],["received","Принято UTC","Received UTC"],["date","Дата","Date"]]);
+export const utilityColumns=columns([["time","Время UTC","Time UTC"],["product","Программа","Software"],["location","Локация","Location"],["project","Проект","Project"],["user","Пользователь","User"],["utility","Утилита","Utility"],["device","Компьютер","Computer"],["version","Версия","Version"]]);
+const licensedColumns=columns([["time","Начало UTC","Start UTC"],["end","Конец UTC","End UTC"],["product","Продукт","Product"],["user","Пользователь","User"],["device","Компьютер","Computer"],["metric","Метрика","Metric"],["value","Значение","Value"],["unit","Единица","Unit"],["source","Источник","Source"],["record","Ссылка на запись","Record reference"],["quality","Качество","Quality"],["status","Статус дня","Day status"],["revision","Ревизия","Revision"],["coverage","Покрытие","Coverage"]]);
+const productColumns=columns([["product","Продукт","Product"],["productId","ID продукта","Product ID"],["version","Версия","Version"],["group","Группа","Group"],["vendor","Вендор","Vendor"],["color","Цвет","Color"],["purchased","Куплено","Purchased"],["effective","Дата действия","Effective date"],["status","Статус","Status"],["rules","Правила","Rules"]]);
+const ruleColumns=columns([["product","Продукт","Product"],["type","Тип","Type"],["value","Значение","Value"],["comment","Комментарий","Comment"],["status","Статус","Status"]]);
+const vendorColumns=columns([["code","Код","Code"],["vendor","Название","Name"],["status","Статус","Status"],["products","Продуктов","Products"]]);
+const directoryColumns=columns([["user","Пользователь","User"],["department","Подразделение","Department"],["location","Локация","Location"]]);
+const queryColumns=columns([["time","Время UTC","Time UTC"],["connector","Коннектор","Connector"],["kind","Тип","Kind"],["duration","Длительность, мс","Duration, ms"],["rows","Строк","Rows"],["status","Статус","Status"],["preview","SQL (скрыто)","SQL (withheld)"]]);
+const logColumns=columns([["time","Время UTC","Time UTC"],["level","Уровень","Level"],["category","Категория","Category"],["message","Сообщение (скрыто)","Message (withheld)"]]);
+export const dataTables=Object.freeze({
+ processes:{ru:"События программ · POLL",en:"Process observations · POLL",columns:processColumns},
+ utilities:{ru:"События утилит",en:"Utility events",columns:utilityColumns},
+ guard:{ru:"Guardant Net · наблюдения",en:"Guardant Net · observations",columns:licensedColumns,channel:"GUARD"},
+ sessions:{ru:"Активные сессии · наблюдения",en:"Active sessions · observations",columns:licensedColumns,channel:"SESS-COUNT"},
+ flex:{ru:"FlexLM · наблюдения",en:"FlexLM · observations",columns:licensedColumns,channel:"SESS-FLEX"},
+ products:{ru:"Каталог ПО",en:"Software catalog",columns:productColumns,reference:true},
+ rules:{ru:"Правила соответствия",en:"Mapping rules",columns:ruleColumns,reference:true},
+ vendors:{ru:"Вендоры",en:"Vendors",columns:vendorColumns,reference:true},
+ directory:{ru:"Справочник пользователей",en:"User directory",columns:directoryColumns,reference:true},
+ queries:{ru:"SQL-диагностика",en:"SQL diagnostics",columns:queryColumns,reference:true,unavailable:true},
+ logs:{ru:"Журнал сервера",en:"Server log",columns:logColumns,reference:true,unavailable:true}
+});
+const products=Object.freeze([...demoProducts,"SmartPlant SmartSketch","SmartPlant SPI","nanoCAD x64","ArchiCAD","AliveColors","AspenTech","Гидросистема","Изоляция","Пассат","Предклапан","ПВ-БЕЗОПАСНОСТЬ"]);
+const vendorNames=["Autodesk","Autodesk","Autodesk","Autodesk","Dassault Systèmes","Siemens","Dassault Systèmes","АСКОН","AVEVA","Autodesk","Trimble","ANSYS","Hexagon","Hexagon","Нанософт","Graphisoft","AliveColors","AspenTech","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","Техсофт"];
+const exe=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
+const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"R&D":"CAD";
+function classifyDevice(device){const n=Number(device.match(/\d+$/)?.[0]);return n%5===0?"SPI":n%7===0?"R&D":"CAD"}
+export function createSourceFixture(){
+ const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:null,effective:null,status:"fixture",rules:i<exe.length?1:0}));
+ const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
+ const processes=createAgentFixture().map((r,i)=>{
+  const p=byExe.get(r.executable_name);return {time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)};
+ });
+ // Independent examples of utility launch events. Never infer from process polling.
+ const utilityNames=["Экспорт PDF","Проверка модели","Экспорт Excel","Проверка чертежа","Обновление спецификации","Отчёт по трубопроводам","Проверка коллизий","Экспорт Word"];
+ const utilities=[];const start=Date.UTC(2026,9,28);
+ for(let d=0;d<60;d++)for(let j=0;j<24;j++){
+  const t=start+d*86400000+(8+(j%10))*3600000+((d*13+j*7)%60)*60000;
+  if(d===59&&new Date(t).getUTCHours()>=10)continue;
+  const i=(d*3+j*5)%12;
+  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j)%utilityNames.length],device:"DEMO-PC"+pad(1+(d*11+j)%48),version:"DEMO-1"});
+ }
+ const rules=exe.map((e,i)=>({product:products[i],type:"executable-example",value:e,comment:"fixture-only",status:"fixture"}));
+ const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
+ const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
+ return Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory});
+}
+export function filterEvents(rows,f,local={}){
+ if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
+ return rows.filter(r=>day(r.time)>=f.from&&day(r.time)<=f.to&&["product","user","device"].every(k=>!f[k]||r[k]===f[k])&&["utility","location","project","hour","product","user"].every(k=>!local[k]||(k==="hour"?r.time.slice(11,13)===local[k]:r[k]===local[k])));
+}
+export function selectSourceRows(source,report,key,f,local={}){
+ if(source?.data_mode!=="fixture"||report?.data_mode!=="fixture"||!Object.hasOwn(dataTables,key))throw Error("Fixture table required");
+ const def=dataTables[key];
+ if(def.unavailable)return [];
+ if(def.channel)return filterRows(report,{...f,channel:def.channel}).map(r=>({time:r.period.from,end:r.period.to,product:r.dimensions.product_id,user:r.dimensions.user_id,device:r.dimensions.device_id,metric:r.metric_id,value:r.value,unit:r.unit,source:r.source.channel_id,record:r.source.source_record_refs.join("; "),quality:r.quality,status:r.day_status,revision:r.source.revision,coverage:r.coverage}));
+ if(def.reference)return source[key]; // Reference snapshot, not period events; explicitly labelled in UI.
+ return filterEvents(source[key],f,local);
+}
+export function tablePage(rows,cols,query,sort,offset,size){
+ if(!Array.isArray(rows)||!Array.isArray(cols)||!Number.isInteger(offset)||offset<0||![25,50,100,200].includes(size))throw Error("Invalid table page");
+ const keys=new Set(cols.map(c=>c.key));if(!keys.has(sort.key)||![1,-1].includes(sort.direction)||Object.keys(query).some(k=>!keys.has(k)||typeof query[k]!=="string"||query[k].length>200))throw Error("Invalid table controls");
+ const predicates=Object.entries(query).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim().toLocaleLowerCase()]);
+ const found=rows.filter(r=>predicates.every(([k,v])=>String(r[k]??"").toLocaleLowerCase().includes(v)));
+ const compare=(a,b)=>{const x=a[sort.key],y=b[sort.key];if(x==null)return y==null?0:1;if(y==null)return -1;return sort.direction*(typeof x==="number"&&typeof y==="number"?x-y:(sort.key==="time"||sort.key==="date"||sort.key==="received"||sort.key==="end"?String(x)<String(y)?-1:String(x)>String(y)?1:0:String(x).localeCompare(String(y))))};
+ found.sort(compare);const last=Math.max(0,Math.ceil(found.length/size)-1),page=Math.min(offset,last);
+ return {rows:found.slice(page*size,(page+1)*size),total:found.length,page,last};
+}
+const countBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=key==="hour"?r.time.slice(11,13):r[key];m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
+export function utilitySummary(rows){
+ return {total:rows.length,unique:new Set(rows.map(r=>r.utility)).size,users:new Set(rows.map(r=>r.user)).size,devices:new Set(rows.map(r=>r.device)).size,groups:Object.fromEntries(["location","project","product","user","utility","hour"].map(k=>[k,countBy(rows,k)]))};
+}
+const max=arr=>arr.length?Math.max(...arr):null,min=arr=>arr.length?Math.min(...arr):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
+const round=n=>n===null?null:Math.round(n*100)/100;
+export function executiveSummary(report,source,f){
+ if(report.data_mode!=="fixture"||source.data_mode!=="fixture")throw Error("Fixture only");
+ const selected=filterRows(report,{...f,channel:"POLL"}),usage=estimatePollUsage(selected),rows=selected.filter(r=>r.value===1).map(r=>({product:r.dimensions.product_id,user:r.dimensions.user_id,device:r.dimensions.device_id,time:r.period.from,date:day(r.period.from)}));
+ const daily=new Map(),slots=new Map(),byUser=new Map(),byUserSlot=new Map(),byProduct=new Map(),userTime=new Map(),userPeak=new Map();
+ for(const r of rows){
+  if(!daily.has(r.date))daily.set(r.date,[]);daily.get(r.date).push(r);
+  if(!slots.has(r.time))slots.set(r.time,[]);slots.get(r.time).push(r);
+  if(!byUser.has(r.user))byUser.set(r.user,new Set());byUser.get(r.user).add(r.product);
+  if(!byProduct.has(r.product))byProduct.set(r.product,new Set());byProduct.get(r.product).add(r.user);
+  if(!userTime.has(r.user))userTime.set(r.user,new Set());userTime.get(r.user).add(r.time);
+  const k=JSON.stringify([r.user,r.time]);if(!byUserSlot.has(k))byUserSlot.set(k,new Set());byUserSlot.get(k).add(r.product);
+ }
+ const days=[...daily.values()],workdays=days.filter(a=>{const d=new Date(a[0].date).getUTCDay();return d>0&&d<6});
+ const catalog=source.products.filter(p=>!f.product||p.product===f.product);
+ const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
+ const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("R&D");
+ const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
+ const cards=[catalog.length+" / "+new Set(catalog.map(p=>p.productId+"|"+p.version)).size,rows.length?unique(rows,"user"):null,rows.length?unique(rows,"device"):null,round(usage.deviceMinutes===null?null:usage.deviceMinutes/60),
+ null,max(days.map(r=>unique(r,"user"))),max(days.map(r=>unique(r,"device"))),round(max(days.map(r=>r.length/12))),
+ null,min(workdays.map(r=>unique(r,"user"))),min(workdays.map(r=>unique(r,"device"))),round(min(workdays.map(r=>r.length/12))),
+ null,null,cad,cadHours,
+ max([...slots.values()].map(r=>unique(r,"product"))),max([...slots.values()].map(r=>unique(r,"user"))),spi,spiHours,
+ max([...byUserSlot.values()].map(s=>s.size)),null,rnd,rndHours];
+ for(const [k,v] of byUserSlot){const [user]=JSON.parse(k);userPeak.set(user,Math.max(userPeak.get(user)??0,v.size))}
+ const rank=items=>items.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ const rankingUsers=rank([...userPeak]),rankingProducts=rank([...byProduct].map(([k,v])=>[k,v.size])),rankingHours=rank([...userTime].map(([k,v])=>[k,round(v.size/12)]));
+ const observedUsers=new Set(rows.map(r=>r.user)),directory=source.directory.filter(r=>observedUsers.has(r.user)),observedProducts=new Set(rows.map(r=>r.product));
+ const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),null,unique(directory,"department")];
+ return {cards,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length};
+}

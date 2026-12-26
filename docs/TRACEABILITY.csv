@@ -146,3 +146,6 @@ M07-FR-001,docs/modules/M07.md,PASS,Separate estimated intervals versus confirme
 ADS-02-FR-011,docs/REQUIREMENTS.md,PASS,Fixture date correction and Ctrl gesture model and text matching; browser runtime NOT RUN
 ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture user union in trend ranking and matrices; explicit zero vs unknown; late slot gap bridge; actual SQL and revision NOT RUN
 M14-FR-005,docs/modules/M14.md,PASS,c57 pairwise Pearson on compatible fixture rows model and Canvas calls; actual browser acceptance NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture executive 24 indicator calculations including unknown license and coverage; real data/API NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture source tables and utility events with table scope and pagination; browser and SQL ACL NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Fixture four-by-six analytic summary and independent utility group counts; actual browser NOT RUN

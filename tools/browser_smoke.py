@@ -155,6 +155,19 @@ def main():
             page.click("[data-view=compare]");assert "Несопоставимо" in page.locator("#comparisonRows").inner_text()
             page.select_option("#channel","GUARD");page.select_option("#other","SESS-COUNT")
             assert "Сопоставимо" in page.locator("#comparisonRows").inner_text()
+            page.click("[data-view=analytics]")
+            page.click("#resetFilters")
+            assert page.locator(".executive-grid").first.locator(".executive-card").count()==24
+            page.click("[data-view=sources]")
+            assert page.locator(".source-tabs button").count()==11
+            assert page.locator(".source-table thead tr").first.locator("th").count()==20
+            page.locator(".source-table input[aria-label='Фильтр: Продукт']").fill("AutoCAD")
+            assert page.locator(".source-table tbody tr").count()>0
+            assert all("AutoCAD" in x for x in page.locator(".source-table tbody tr").all_inner_texts())
+            page.click("[data-view=utilities]")
+            assert page.locator(".source-chart").count()==6
+            assert page.locator(".source-table thead tr").first.locator("th").count()==8
+            page.click("#resetFilters")
             page.click("[data-view=catalog]");assert page.locator("#catalogRows tr").count()==119
             page.fill("#search","c26");assert page.locator("#catalogRows tr").count()==1
             assert "Не реализовано" in page.locator("#catalogRows").inner_text()

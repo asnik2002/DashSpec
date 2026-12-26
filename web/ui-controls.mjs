@@ -33,7 +33,7 @@ const columnState=new Map();
 export function resetColumnFilters(){for(const state of columnState.values())state.clear()}
 export function tableRecordMatches(view,index,values){return ![...(columnState.get(view+":"+index)??[])].some(([i,q])=>!matchesColumn(values[i],q))}
 export function installTableFilters(root,lang,view,onChange=null){
-  const tables=[...root.querySelectorAll("table")].filter(t=>!t.closest("[hidden]"));
+  const tables=[...root.querySelectorAll("table")].filter(t=>!t.closest("[hidden]")&&t.dataset.sourceTable!=="true");
   tables.forEach((table,index)=>{
     const scope=table.dataset.filterScope??index,fullFilter=onChange&&["records","comparison","catalog"].includes(scope)?onChange:null;
     const key=view+":"+scope,headers=[...table.querySelectorAll("thead tr:first-child th")],body=table.tBodies[0];if(!body||!headers.length)return;

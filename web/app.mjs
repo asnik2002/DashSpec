@@ -1,3 +1,5 @@
+import {createSourceFixture} from "./source-data.mjs";
+import {renderSourceData,renderUtilities,renderExecutive,resetSourceControls} from "./source-ui.mjs";
 import {normalizeDateRange,installButtonTips,installTableFilters,openDimensionFilter,tableRecordMatches,resetColumnFilters} from "./ui-controls.mjs";
 import {voicePanel} from "./voice-ui.mjs";
 import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
@@ -13,6 +15,9 @@ Object.assign(ru,{signedChange:"Разность соседних записей
 Object.assign(en,{signedChange:"Adjacent observation difference",colorByValue:"Color by value, open outline = provisional",hexCount:"Known observation count in hexagonal bin; outline = includes provisional"});
 Object.assign(ru,{helpShort:"Справка",voice:"Голосовой ввод",close:"Закрыть",settingsSection:"Раздел настроек",general:"Общие настройки",filtersTitle:"Фильтры и период"});
 Object.assign(en,{helpShort:"Help",voice:"Voice input",close:"Close",settingsSection:"Settings section",general:"General settings",filtersTitle:"Filters and date range"});
+Object.assign(ru,{sources:"Исходные данные",utilities:"По утилитам"});
+Object.assign(en,{sources:"Source data",utilities:"By utility"});
+let sourceData;
 let lang="ru",view="overview",catalog,data,editorData,reportData,history,settings,page=0,previewing=false,bookmarks=[],drillStack=[];
 const reportViews=new Set(["overview","programs","users","computers","analytics"]);
 let reportFilters=null,editorFilters=null;
@@ -95,6 +100,8 @@ en:[
 ["Comparison and catalog","Other channel selects the second source; delta requires comparable metrics and scopes. Search filters all 119 catalog positions; renderer is not acceptance."],
 ["Voice and privacy","Choose typed test or on-device recognition with an installed language pack. Test microphone displays level; selected device applies to the test only. Start recognition is available only in local mode; Stop or close releases the microphone. Commands are limited to navigation, filters, theme, language and help. Cloud is disabled; unknown requests are rejected."],
 ["Meaning and limits","POLL estimates five minutes of presence before each timestamp. Adjacent intervals merge; gaps split estimated sessions and can indicate missing uploads. Overlapping PC/VDI time is counted once per user. Distinct identities come from received rows, not a full network inventory. Unknown is not zero; today's fixture is provisional. Real CPU, sessions, licenses, roles and server settings are disconnected."]]};
+extraHelp.ru.push(["Исходные данные и утилиты","Исходные данные: переключайте таблицы независимых источников и справочники. Поиск и сортировка по всем строкам до разбивки на страницы. По утилитам — отдельные синтетические события с фильтрами по локации, проекту и утилите, не выводятся из POLL. Аналитика: 24 показателя портфеля; неизвестное обозначается —."]);
+extraHelp.en.push(["Source data and utilities","Source data: switch independent source tables and reference snapshots. Search and sort all matching rows before pagination. Utilities: separate synthetic launch events, filter location, project and utility. Analytics: 24 portfolio metrics; unknown shown as —."]);
 function renderHelp(){const q=$("helpSearch").value.trim().toLowerCase();replaceChildren("helpContent",[...extraHelp[lang],...helpPages[lang]].filter(pair=>pair.join(" ").toLowerCase().includes(q)).map(([title,body])=>{const section=el("section");section.append(el("h3",title),el("p",body));return section}))}
 function setLanguage(){
   document.documentElement.lang=lang;renderHelp();
@@ -289,7 +296,7 @@ function mirrorControl(id,caption){
 }
 function renderSettings(){
   if(!$("settingsDialog").open)return;
-  const host=$("settingsBody"),section=$("settingsNav"),options=["general","filtersTitle",...reportViews,"editor","compare","catalog"];
+  const host=$("settingsBody"),section=$("settingsNav"),options=["general","filtersTitle",...reportViews,"utilities","sources","editor","compare","catalog"];
   restoreEditorConfig();section.replaceChildren(...options.map(v=>{const b=el("button",tr(v));b.type="button";b.dataset.section=v;b.title=tr(v);b.classList.toggle("active",v===settingsTarget);b.setAttribute("aria-current",v===settingsTarget?"page":"false");b.onclick=()=>{settingsTarget=v;clearError();renderSettings();installButtonTips(document,lang)};return b}));$("settingsSectionTitle").textContent=tr(settingsTarget);
   host.replaceChildren();
   if(reportViews.has(settingsTarget)){
@@ -309,7 +316,8 @@ function renderSettings(){
   }else if(settingsTarget==="filtersTitle"){
     for(const id of ["from","to","product","channel","user","device"])wrap.append(mirrorControl(id,tr(id)));
     host.append(wrap);const reset=el("button",tr("reset"));reset.onclick=()=>$("resetFilters").click();host.append(reset)
-  }else if(settingsTarget==="compare"){if(view!=="compare"){showView("compare");return}wrap.append(mirrorControl("other",tr("reference")));host.append(wrap,el("p",tr("comparisonNote")))}
+  }else if(["sources","utilities"].includes(settingsTarget)){if(view!==settingsTarget){showView(settingsTarget);return}host.append(el("p",lang==="ru"?"Сортировка, фильтры, число строк и выбор столбцов доступны непосредственно в таблице. Данные только для чтения.":"Sort, filters, page size and column choices are available directly in the table. Read-only data."));}
+  else if(settingsTarget==="compare"){if(view!=="compare"){showView("compare");return}wrap.append(mirrorControl("other",tr("reference")));host.append(wrap,el("p",tr("comparisonNote")))}
   else if(settingsTarget==="catalog"){if(view!=="catalog"){showView("catalog");return}wrap.append(mirrorControl("search",tr("search")));host.append(wrap)}
 }
 function chartFilter(anchor){
@@ -326,7 +334,7 @@ function openDialog(id){
 }
 function executeVoice(command){
   stopVoice?.();$("voiceDialog").close();
-  if(reportViews.has(command)||["editor","compare","catalog"].includes(command))showView(command);
+  if(reportViews.has(command)||["editor","compare","catalog","sources","utilities"].includes(command))showView(command);
   else if(command==="reset")$("resetFilters").click();
   else if(command==="back")$("drillBack").click();
   else if(command==="help")openDialog("helpDialog");
@@ -346,9 +354,9 @@ function render(){
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
-  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor));if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
+  try{if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope)=>renderExecutive(container,data,sourceData,scope,lang):null);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
-    else if(view==="compare")renderCompare();else renderCatalog();
+    else if(view==="sources")renderSourceData($("sources"),sourceData,reportData,filters(),lang);else if(view==="utilities")renderUtilities($("utilities"),sourceData,reportData,filters(),lang);else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
   renderSettings();
   installTableFilters(document,lang,view,["editor","compare","catalog"].includes(view)?()=>{page=0;render()}:null);installButtonTips(document,lang);
@@ -362,12 +370,13 @@ function showView(v){
     drillStack=[];page=0;resetReportZoom();
   }
   view=v;$("reports").hidden=!reportViews.has(v);
-  for(const k of ["editor","compare","catalog"])$(k).hidden=k!==v;
+  for(const k of ["editor","compare","catalog","sources","utilities"])$(k).hidden=k!==v;
+  $("channel").disabled=["sources","utilities"].includes(v);
   document.querySelectorAll("[data-view]").forEach(x=>{x.classList.toggle("active",x.dataset.view===v);x.setAttribute("aria-current",x.dataset.view===v?"page":"false")});setLanguage();render();
 }
 async function boot(){
   const responses=await Promise.all([fetch("catalog.json"),fetch("fixture.json")]);if(responses.some(r=>!r.ok))throw Error("Fixture assets unavailable");
-  catalog=await responses[0].json();editorData=parseFixtures(await responses[1].json());reportData=createReportFixture();data=reportData;
+  catalog=await responses[0].json();editorData=parseFixtures(await responses[1].json());reportData=createReportFixture();sourceData=createSourceFixture();data=reportData;
   if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
@@ -394,7 +403,7 @@ async function boot(){
     const csv=exportFixtureCsv(data,filters(),history.at(-1).version),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=el("a");link.href=url;link.download="DashSpec_fixture.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){error(e)}};
-  $("search").oninput=renderCatalog;$("resetFilters").onclick=()=>{resetColumnFilters();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
+  $("search").oninput=renderCatalog;$("resetFilters").onclick=()=>{resetColumnFilters();resetSourceControls();fillFilters();drillStack=[];page=0;resetReportZoom();render()};
   $("configToggle").onclick=()=>{$("config").hidden=!$("config").hidden};
   $("preview").onclick=()=>{try{settings=validateView(draft(),filters());previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,validateView(draft(),filters()),history.at(-1).version,catalog))}catch(e){error(e)}};
