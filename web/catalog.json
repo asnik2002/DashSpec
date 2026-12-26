@@ -535,10 +535,13 @@
     "id": "c49",
     "label": "Histogram",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "histogram",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

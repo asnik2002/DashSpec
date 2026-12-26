@@ -98,3 +98,7 @@ M14-FR-002,docs/modules/M14.md,PASS,Typed catalog lollipop/dot binding; browser/
 M19-FR-002,docs/modules/M19.md,PASS,Fixture JSON snapshot reauthorization and integrity; actual delivery NOT RUN
 M20-FR-001,docs/modules/M20.md,PASS,Fixture local incident lifecycle; real notification NOT RUN
 M26-FR-001,docs/modules/M26.md,PASS,Static RU/EN help and limits; browser NOT RUN
+M06-FR-002,docs/modules/M06.md,PASS,Fixture read-only keyset SELECT plan; real schema execution and reconciliation NOT RUN
+M21-FR-001,docs/modules/M21.md,PASS,Fixture allowlisted versioned dimension import and cursor/replay; actual connector API/ACL/worker NOT RUN
+M22-FR-001,docs/modules/M22.md,PASS,Fixture strict controlled broker scoped read and draft/no action; actual model/voice/API/ACL NOT RUN
+M14-FR-003,docs/modules/M14.md,PASS,Fixture histogram bin model and config validation; browser runtime/full catalog NOT RUN

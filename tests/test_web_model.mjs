@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,decodeHistory,parseFixtures,filterRows,summary,compare,paginate} from "../web/model.mjs";
+import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,decodeHistory,parseFixtures,filterRows,summary,compare,paginate,histogram} from "../web/model.mjs";
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,8);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,9);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -31,3 +31,5 @@ test("lollipop and independent dot use actual series bindings",()=>{
   for(const id of ["c65","c107"]){const r=catalog.find(x=>x.id===id);assert.equal(r.dataset_shape,"series");assert.deepEqual(r.required_fields,["period","value"]);assert.equal(validateSettings({chart:id},catalog).chart,id)}
   assert.equal(catalog.find(x=>x.id==="c65").renderer,"lollipop");assert.equal(catalog.find(x=>x.id==="c107").renderer,"dot");
 });
+
+test("histogram preserves zero, right edge and missing",()=>{assert.deepEqual(histogram([0,1,2,null],2),{bins:[{lower:0,upper:1,count:1},{lower:1,upper:2,count:2}],missing:1});assert.deepEqual(histogram([0,0,null],8),{bins:[{lower:0,upper:0,count:2}],missing:1});assert.deepEqual(histogram([null],8),{bins:[],missing:1});assert.throws(()=>histogram([NaN],8));assert.throws(()=>validateSettings({bins:33},catalog));assert.equal(validateSettings({chart:"c49",bins:5},catalog).bins,5)});

@@ -28,3 +28,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T25–T30/T33 (локальный срез)
 19 new Python tests: exact currency/rounding residual/zero; C-10 scenario constraints/approval/no action; naive/seasonal temporal holdout, late lag revision, missing/provisional; JSON snapshot scope/tamper/revocation; incident suppression/escalation/ack/unknown; localized help static evidence. 1 Node test: c65/c107 typed catalog binding; 127 Python + 13 Node PASS. JS syntax/compileall PASS. Browser runtime (including new renderers/help), full catalog, actual API/ACL/SQL, forecast validation on authorized data, real reports, delivery and UAT NOT RUN.
+
+### T31/T32 + T09/T28 (локальный срез)
+14 новых Python tests: SELECT parameters/keyset/watermark/unsafe mapping/bounds; fixture import preview/replay, scope, failure/no cursor advance, atomic conflicts, allowlist; broker authorization/strict intents/channel/unknown/zero/provenance/bounds and draft confirmation. 1 новый Node test: histogram bounds/constant/right edge/unknown/zero/settings. Всего 141 Python + 14 Node PASS. Реальные SQL statement execution, corporate connectors, durable cursor/retry, C-05 service, identity, local model/voice, browser/runtime и весь каталог NOT RUN. Предыдущий browser launch FAIL (нет Chromium) не считается приёмкой.

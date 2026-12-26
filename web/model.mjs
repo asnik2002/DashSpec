@@ -5,14 +5,14 @@ export const channels = Object.freeze({
   "SESS-COUNT": {source:"SRC-SESS",metric:"active_session_observed",unit:"session"},
   "SESS-FLEX": {source:"SRC-SESS",metric:"license_used",unit:"license"}
 });
-export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10});
+export const defaultSettings=Object.freeze({chart:"c1",color:"#39b7bd",fontSize:13,xLabel:"",yLabel:"",legend:true,theme:"dark",pageSize:10,bins:8});
 const keys=Object.keys(defaultSettings);
 export function validateSettings(input,catalog){
   if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k))) throw Error("Unknown setting");
   const s={...defaultSettings,...input};
   if(!catalog.some(x=>x.id===s.chart&&x.status==="fixture-renderer"))throw Error("Unsupported visualization / dataset");
   if(!/^#[0-9a-f]{6}$/i.test(s.color)||!Number.isInteger(s.fontSize)||s.fontSize<10||s.fontSize>24||
-    typeof s.legend!=="boolean"||!["dark","light","high-contrast"].includes(s.theme)||![5,10,20,50].includes(s.pageSize)||
+    !Number.isInteger(s.bins)||s.bins<2||s.bins>32||typeof s.legend!=="boolean"||!["dark","light","high-contrast"].includes(s.theme)||![5,10,20,50].includes(s.pageSize)||
     [s.xLabel,s.yLabel].some(x=>typeof x!=="string"||x.length>80||/[\u0000-\u001f]/.test(x)))throw Error("Invalid visual setting");
   return s;
 }
@@ -92,4 +92,18 @@ export function exportFixtureCsv(data,filters,settingsVersion){
   };
   const csv=[headings,...rows.map(r=>["fixture",settingsVersion,r.metric_id,r.definition_version,r.period.from,r.period.to,r.dimensions.product_id,r.dimensions.user_id,r.dimensions.device_id,r.value,r.unit,r.source.source_id,r.source.channel_id,r.day_status,r.quality,r.coverage,r.computed_at,r.source.mapping_version,r.source.rule_version,r.source.revision,r.source.source_record_refs.join("|")])];
   return "\uFEFF"+csv.map(row=>row.map(quote).join(",")).join("\r\n")+"\r\n";
+}
+
+// Distribution of existing observations; missing is counted separately, never as zero.
+export function histogram(values,bins){
+  if(!Array.isArray(values)||!Number.isInteger(bins)||bins<2||bins>32||values.some(v=>v!==null&&(!Number.isFinite(v)||v<0)))throw Error("Invalid distribution");
+  let min=Infinity,max=-Infinity,missing=0;
+  for(const v of values){if(v===null){missing++;continue}min=Math.min(min,v);max=Math.max(max,v)}
+  if(min===Infinity)return {bins:[],missing};
+  if(min===max)return {bins:[{lower:min,upper:max,count:values.length-missing}],missing};
+  const width=(max-min)/bins;
+  if(width===0)throw Error("Distribution precision unsupported");
+  const result=Array.from({length:bins},(_,i)=>({lower:min+i*width,upper:i===bins-1?max:min+(i+1)*width,count:0}));
+  for(const v of values)if(v!==null)result[Math.min(bins-1,Math.floor((v-min)/width))].count++;
+  return {bins:result,missing};
 }
