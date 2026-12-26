@@ -193,8 +193,8 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 
 /* Dense user list and compact clipboard control */
 .concurrent-user-list table{border-collapse:collapse!important;border-spacing:0!important}
-.concurrent-user-list th,.concurrent-user-list td{height:24px!important;min-height:24px!important;padding:1px 5px!important;line-height:18px!important}
-.concurrent-user-list .user-history-link{min-height:18px!important;height:18px!important;padding:0 3px!important;line-height:16px!important;font-size:11px!important}
+.concurrent-user-list th,.concurrent-user-list td{height:13px!important;min-height:13px!important;padding:0 4px!important;line-height:11px!important;font-size:10px!important}
+.concurrent-user-list .user-history-link{min-height:12px!important;height:12px!important;padding:0 2px!important;line-height:11px!important;font-size:10px!important}
 .copy-user-list{height:18px!important;min-height:18px!important;max-height:18px!important;padding:0 4px!important;line-height:16px!important;font-size:11px!important;vertical-align:middle}
 .poll-gantt.chart-expanded .gantt-scroll{max-height:calc(100vh - 170px)!important;height:calc(100vh - 170px)!important}
 .poll-gantt.chart-expanded .gantt-grid{min-width:1100px}
