@@ -1,21 +1,48 @@
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
 import {channels,parseFixtures,filterRows} from "./model.mjs";
+import {estimatePollUsage,POLL_STEP} from "./poll-usage.mjs";
 const DAY=86400000,iso=t=>new Date(t).toISOString(),day=t=>iso(t).slice(0,10);
 export const demoProducts=Object.freeze(["AutoCAD","Revit","Civil 3D","Inventor","SolidWorks","NX","CATIA","КОМПАС-3D","AVEVA E3D","Navisworks","Tekla Structures","ANSYS"]);
+const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
+// Synthetic rows of the existing agent's five logical fields. No actual database or PC access.
+export function createAgentFixture(){
+  const last=Date.UTC(2026,11,26),rows=[];
+  for(let d=0;d<60;d++){
+    const date=last-(59-d)*DAY,weekday=new Date(date).getUTCDay();
+    for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
+      const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48,seed=(d*17+p*23+u*11)%97;
+      if((weekday===0||weekday===6)&&seed%5!==0)continue;
+      const first=96+(seed%48),length=4+seed%9,blocks=[[first,length],[first+length+3+(seed%9),3+seed%7]];
+      for(const [start,len] of blocks)for(let i=0;i<len;i++){
+        const slot=start+i;if(d===59&&slot>120)continue; // explicit fixture as-of 10:00 UTC
+        const common={user_name:"DEMO-U"+String(person+1).padStart(2,"0"),executable_name:executableNames[p],sample_time:iso(date+slot*POLL_STEP),cpu_percent:(seed+i*7)%101};
+        rows.push({...common,computer_name:"DEMO-PC"+String(device+1).padStart(2,"0")});
+        if(person%6===0&&i<3)rows.push({...common,computer_name:"DEMO-VDI"+String(person/6+1).padStart(2,"0")});
+      }
+    }
+  }
+  return rows;
+}
 export function createReportFixture(){
   const last=Date.UTC(2026,11,26),metrics=[];
+  const row=(channel,c,dims,t,value,ref,definition="fixture-v1")=>{const provisional=day(t)===day(last);return {metric_id:c.metric,definition_version:definition,dimensions:dims,
+    period:{from:iso(t),to:iso(t+POLL_STEP)},grain:"5m",value,unit:c.unit,quality:value===null?"unknown":provisional?"provisional":"confirmed",coverage:value===null?null:1,
+    source:{source_id:c.source,channel_id:channel,source_record_refs:[ref],mapping_version:"fixture-v1",rule_version:definition,resolution_reason:"explicit-fixture-channel",revision:1},
+    authorization_context:"fixture-only",computed_at:iso(last+10*3600000),day_status:provisional?"provisional":"closed",comparison_compatible:channel==="GUARD"||channel==="SESS-COUNT"}};
+  // Presence, not PID or process count: even CPU = 0 means the executable was listed.
+  for(const [i,r] of createAgentFixture().entries()){
+    const p=executableNames.indexOf(r.executable_name),t=Date.parse(r.sample_time)-POLL_STEP;
+    metrics.push(row("POLL",channels.POLL,{product_id:demoProducts[p],user_id:r.user_name,device_id:r.computer_name},t,1,"fixture-agent-"+i,"fixture-poll-presence-v2"));
+  }
+  // Other channels retain independent examples. Never infer their runtime from POLL.
   for(let d=0;d<60;d++){
-    const t=last-(59-d)*DAY+8*3600000,weekday=new Date(t).getUTCDay(),weekend=weekday===0||weekday===6;
+    const t=last-(59-d)*DAY+8*3600000;
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
       const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48;
       for(const [k,[channel,c]] of Object.entries(channels).entries()){
-        const seed=(d*17+p*23+u*11+k*7)%97;
-        const unknown=seed%19===0,base=weekend?((seed+p)%5===0?1:0):Math.max(0,Math.round(3+2*Math.sin(d/4+p/2)+p%4+u%3+(seed%7-3)*.7));
-        const value=unknown?null:Math.max(0,base+(k===0?0:k===1?1:k===2?(seed%3)-1:seed%2));
-        metrics.push({metric_id:c.metric,definition_version:"fixture-v1",dimensions:{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:"DEMO-PC"+String(device+1).padStart(2,"0")},
-          period:{from:iso(t),to:iso(t+300000)},grain:"5m",value,unit:c.unit,quality:unknown?"unknown":d===59?"provisional":"confirmed",coverage:unknown?null:1,
-          source:{source_id:c.source,channel_id:channel,source_record_refs:[`fixture-report-${d}-${p}-${u}-${k}`],mapping_version:"fixture-v1",rule_version:"fixture-v1",resolution_reason:"explicit-fixture-channel",revision:1},
-          authorization_context:"fixture-only",computed_at:iso(last+9*3600000),day_status:d===59?"provisional":"closed",comparison_compatible:k===1||k===2});
+        if(channel==="POLL")continue;
+        const seed=(d*17+p*23+u*11+k*7)%97,value=seed%19===0?null:Math.max(0,Math.round(3+2*Math.sin(d/4+p/2)+p%4+u%3+(seed%7-3)*.7)+(k===1?1:k===2?(seed%3)-1:seed%2));
+        metrics.push(row(channel,c,{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:"DEMO-PC"+String(device+1).padStart(2,"0")},t,value,"fixture-report-"+d+"-"+p+"-"+u+"-"+k));
       }
     }
   }
@@ -36,7 +63,7 @@ export function buildReport(data,filters,view){
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
   let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
-  const identities=new Set();
+  const identities=new Set(),usageRows=new Map();const poll=filters.channel==="POLL"&&rows.every(r=>r.definition_version==="fixture-poll-presence-v2");
   for(const r of rows){
     const date=r.period.from.slice(0,10),name=r.dimensions[dimension];
     if(r.source.channel_id!==filters.channel||r.source.source_id!==channels[filters.channel].source||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
@@ -52,6 +79,7 @@ export function buildReport(data,filters,view){
     signature=next;
     if(!["closed","corrected","provisional"].includes(r.day_status)||(r.period.from.slice(0,10)===data.business_day&&r.day_status!=="provisional"))throw Error("Unsupported report maturity");
     if(r.value!==null&&(!Number.isFinite(r.value)||r.value<0||!["confirmed","provisional"].includes(r.quality)||!Number.isFinite(r.coverage)||r.coverage<=0||r.coverage>1))throw Error("Invalid known report evidence");
+    if(poll){if(!usageRows.has(name))usageRows.set(name,[]);usageRows.get(name).push(r)}
     add(total,r);add(get(daily,date),r);add(get(group,name),r);add(get(heat,JSON.stringify([name,date])),r);
     if(!profiles.has(name))profiles.set(name,{products:new Set(),users:new Set(),computers:new Set(),days:new Set(),positiveDays:new Set()});
     if(crossDimension){const secondary=r.dimensions[crossDimension];add(get(cross,JSON.stringify([name,secondary])),r);crossCounts.set(secondary,(crossCounts.get(secondary)??0)+1)}
@@ -60,12 +88,12 @@ export function buildReport(data,filters,view){
     if(r.value===null)unknown++;else {values.push(r.value);if(r.day_status==="provisional")knownPrelim++;else knownClosed++}
   }
   const days=[];for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){if(days.length>=366)throw Error("Report range exceeds 366 days");days.push(day(t))}
-  const groups=[...group].map(([name,a])=>({name,...result(a),...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))})).sort((a,b)=>(b.mean??-1)-(a.mean??-1)||a.name.localeCompare(b.name));
+  const groups=[...group].map(([name,a])=>({name,...result(a),usage:poll?estimatePollUsage(usageRows.get(name)):null,...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))})).sort((a,b)=>(poll?(b.usage.deviceMinutes??-1)-(a.usage.deviceMinutes??-1):(b.mean??-1)-(a.mean??-1))||a.name.localeCompare(b.name));
   const trend=days.map(date=>({date,...result(daily.get(date)??acc())}));
   const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>result(heat.get(JSON.stringify([g.name,date]))??acc()))}));
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
   const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>result(cross.get(JSON.stringify([g.name,c]))??acc()))}))}:null;
-  return {view,dimension,crossMatrix,unit:channels[filters.channel].unit,rows:rows.length,total:result(total),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
+  return {view,dimension,crossMatrix,poll,usage:poll?estimatePollUsage(rows):null,unit:channels[filters.channel].unit,rows:rows.length,total:result(total),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
 }
 export function zoomRange(length,current,anchor,direction){
   if(!Number.isInteger(length)||length<1||!Array.isArray(current)||current.length!==2||!current.every(Number.isInteger)||current[0]<0||current[1]>=length||current[0]>current[1]||!Number.isFinite(anchor)||anchor<0||anchor>1||![1,-1].includes(direction))throw Error("Invalid zoom");
@@ -93,6 +121,7 @@ export function reportMeasure(point,metric){
     point.known>point.count||point.positive>point.known||
     (point.known?(!Number.isFinite(point.mean)||point.mean<0):point.mean!==null))throw Error("Invalid report measure evidence");
   if(metric==="mean")return point.mean;
+  if(metric==="estimated-hours")return point.known?point.positive*5/60:null;
   if(metric==="known-share")return point.count?100*point.known/point.count:null;
   if(metric==="positive-share")return point.known?100*point.positive/point.known:null;
   throw Error("Unknown report measure");
@@ -113,13 +142,15 @@ export function reportPresentation(m,lang="ru"){
   const knownPct=m.rows?100*m.total.known/m.rows:null,positivePct=m.total.known?100*m.total.positive/m.total.known:null;
   const quantiles=sampleQuantiles(m.values);
   const common=[count(L("Получено наблюдений","Received observations"),m.rows),count(L("Предварительные","Provisional"),m.total.provisional)];
-  const c={products:[L("ПО (разных)","Distinct software"),g=>g.products],users:[L("Пользователи","Users"),g=>g.users],computers:[L("Компьютеры","Computers"),g=>g.computers],days:[L("Дней со снимками","Days with snapshots"),g=>g.days],positiveDays:[L("Дней с >0","Days with >0"),g=>g.positiveDays]};
+  const c={products:[L("ПО (разных)","Distinct software"),g=>g.products],users:[L("Пользователи","Users"),g=>g.users],computers:[L("Компьютеры","Computers"),g=>g.computers],days:[L("Дней со записями опроса","Days with poll records"),g=>g.days],positiveDays:[L("Дней с >0","Days with >0"),g=>g.positiveDays]};
   const profiles={
     overview:{group:L("Программа","Software"),ranking:L("Рейтинг ПО по среднему","Software ranking by mean"),heat:L("ПО × даты","Software × dates"),table:L("Сводка портфеля ПО","Software portfolio summary"),description:L("Общая картина портфеля ПО и полноты полученных наблюдений.","Portfolio overview and received observation quality."),columns:[c.users,c.computers],kpis:[count(L("Программы","Software"),unique.products),count(L("Пользователи","Users"),unique.users),count(L("Компьютеры","Computers"),unique.computers),count(L("Среднее известных","Mean of known"),m.total.mean)]},
-    programs:{group:L("Программа","Software"),ranking:L("Рейтинг программ по среднему","Software ranking by mean"),heat:L("Активность программ по дням","Software activity by day"),table:L("Охват каждой программы","Reach per software"),description:L("Какие программы наблюдались, сколько разных пользователей и компьютеров связано с каждой.","Which software was observed and how many distinct users and computers are associated with each."),columns:[c.users,c.computers,c.days,c.positiveDays],kpis:[count(L("Программы в снимках","Observed software"),unique.products),count(L("ПО с положительными снимками","Software with positive snapshots"),active),count(L("Пользователи ПО","Software users"),unique.users),count(L("Пик снимка","Peak snapshot"),m.total.peak)]},
-    users:{group:L("Пользователь","User"),ranking:L("Пользователи по среднему снимка","Users by mean snapshot"),heat:L("Пользователи × дни","Users × days"),table:L("Профиль пользователя: ПО и ПК","User profile: software and PCs"),description:L("Изучение наблюдаемых пользователей и разнообразия используемых программ и устройств. Не оценка продуктивности.","Observed users and diversity of software and devices. Not a productivity assessment."),columns:[c.products,c.computers,c.days,c.positiveDays],kpis:[count(L("Пользователи в снимках","Observed users"),unique.users),count(L("Пользователи с >0","Users with >0"),active),count(L("ПО на пользователя (среднее)","Mean distinct software per user"),m.groups.length?m.groups.reduce((s,g)=>s+g.products,0)/m.groups.length:null),count(L("Доля положительных известных, %","Positive share of known, %"),positivePct)]},
-    computers:{group:L("Компьютер","Computer"),ranking:L("Компьютеры по среднему снимка","Computers by mean snapshot"),heat:L("Компьютеры × дни","Computers × days"),table:L("Профиль компьютера: ПО и пользователи","Computer profile: software and users"),description:L("Охват наблюдаемых рабочих станций, их программ и пользователей. Не загрузка CPU или инвентаризация всей сети.","Observed workstations, software and users. Not CPU load or a full network inventory."),columns:[c.products,c.users,c.days,c.positiveDays],kpis:[count(L("Компьютеры в снимках","Observed computers"),unique.computers),count(L("ПК с >0","Computers with >0"),active),count(L("ПО на ПК (среднее)","Mean distinct software per PC"),m.groups.length?m.groups.reduce((s,g)=>s+g.products,0)/m.groups.length:null),count(L("Пользователи ПК","Computer users"),unique.users)]},
+    programs:{group:L("Программа","Software"),ranking:L("Рейтинг программ по среднему","Software ranking by mean"),heat:L("Активность программ по дням","Software activity by day"),table:L("Охват каждой программы","Reach per software"),description:L("Какие программы наблюдались, сколько разных пользователей и компьютеров связано с каждой.","Which software was observed and how many distinct users and computers are associated with each."),columns:[c.users,c.computers,c.days,c.positiveDays],kpis:[count(L("Программы в записях опроса","Observed software"),unique.products),count(L("ПО с положительными записями опроса","Software with positive poll records"),active),count(L("Пользователи ПО","Software users"),unique.users),count(L("Пик записи опроса","Peak snapshot"),m.total.peak)]},
+    users:{group:L("Пользователь","User"),ranking:L("Пользователи по среднему записи опроса","Users by mean snapshot"),heat:L("Пользователи × дни","Users × days"),table:L("Профиль пользователя: ПО и ПК","User profile: software and PCs"),description:L("Изучение наблюдаемых пользователей и разнообразия используемых программ и устройств. Не оценка продуктивности.","Observed users and diversity of software and devices. Not a productivity assessment."),columns:[c.products,c.computers,c.days,c.positiveDays],kpis:[count(L("Пользователи в записях опроса","Observed users"),unique.users),count(L("Пользователи с >0","Users with >0"),active),count(L("ПО на пользователя (среднее)","Mean distinct software per user"),m.groups.length?m.groups.reduce((s,g)=>s+g.products,0)/m.groups.length:null),count(L("Доля положительных известных, %","Positive share of known, %"),positivePct)]},
+    computers:{group:L("Компьютер","Computer"),ranking:L("Компьютеры по среднему записи опроса","Computers by mean snapshot"),heat:L("Компьютеры × дни","Computers × days"),table:L("Профиль компьютера: ПО и пользователи","Computer profile: software and users"),description:L("Охват наблюдаемых рабочих станций, их программ и пользователей. Не загрузка CPU или инвентаризация всей сети.","Observed workstations, software and users. Not CPU load or a full network inventory."),columns:[c.products,c.users,c.days,c.positiveDays],kpis:[count(L("Компьютеры в записях опроса","Observed computers"),unique.computers),count(L("ПК с >0","Computers with >0"),active),count(L("ПО на ПК (среднее)","Mean distinct software per PC"),m.groups.length?m.groups.reduce((s,g)=>s+g.products,0)/m.groups.length:null),count(L("Пользователи ПК","Computer users"),unique.users)]},
     analytics:{group:L("Программа","Software"),ranking:L("Средние по ПО","Mean by software"),heat:L("ПО × дни: качество и значения","Software × days: quality and values"),table:L("Статистика наблюдений по ПО","Observation statistics by software"),description:L("Контроль полноты, неизвестных, предварительности и распределения показателей с раздельной сверкой каналов.","Completeness, unknown and provisional values, distribution and separate source review."),columns:[[L("Известные, %","Known, %"),g=>reportMeasure(g,"known-share")],[L("Положительные, %","Positive, %"),g=>reportMeasure(g,"positive-share")]],kpis:[count(L("Известные / полученные, %","Known / received, %"),knownPct),count(L("Неизвестные","Unknown"),m.total.unknown),count("P50",quantiles.p50),count("P95",quantiles.p95)]}
   };
-  const p=profiles[m.view];if(!p)throw Error("Unknown report presentation");return {...p,kpis:[...p.kpis,...common]};
+  const p=profiles[m.view];if(!p)throw Error("Unknown report presentation");if(!m.poll)return {...p,kpis:[...p.kpis,...common]};
+  const hrs=v=>v===null?null:v/60;
+  return {...p,ranking:L("Расчётное время ПО на ПК, ч","Estimated software-device hours"),columns:[...p.columns,[L("ПО×ПК, ч (оценка)","Software-device h (est.)"),g=>hrs(g.usage.deviceMinutes)],[L("Пользователи, ч (без наложений)","User h (overlap removed)"),g=>hrs(g.usage.userMinutes)],[L("Расчётные сеансы","Estimated sessions"),g=>g.usage.sessionCount]],kpis:[...p.kpis.slice(0,2),count(L("ПО×ПК, ч (оценка)","Software-device hours (est.)"),hrs(m.usage.deviceMinutes)),count(L("Пользователи, ч (без наложений)","User hours (overlap removed)"),hrs(m.usage.userMinutes)),count(L("Расчётные сеансы","Estimated sessions"),m.usage.sessionCount),...common]};
 }

@@ -25,12 +25,13 @@ def main():
                 else:r.continue_()
             page.route("**/*",route)
             page.goto(url);page.wait_for_selector(".report-trend canvas")
-            assert page.locator(".report-kpi").nth(4).inner_text().replace(",","").replace(" ","").endswith("4320")
+            assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==6
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
-            page.select_option("#settingsSection","users")
+            assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="overview"
+            page.click("#settingsNav [data-section=users]")
             assert page.locator("#settingsBody .report-config-card").count()==6
             card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
             card.locator("input[type=number]").nth(1).fill("420")
@@ -50,11 +51,31 @@ def main():
             page.locator("#voiceBody input").fill("по программам")
             page.locator("#voiceBody").get_by_role("button",name="Проверить и выполнить").click()
             assert page.locator("#title").inner_text()=="По программам"
-            page.click("#openSettings");page.select_option("#settingsSection","editor")
+            page.click("#openSettings");assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="programs"
+            assert page.locator("#reports .report-config").count()==0
+            page.click("#settingsNav [data-section=editor]")
             assert page.locator("#settingsBody #config").is_visible()
             page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             assert page.locator("#editor #config").is_visible()
             page.click("[data-view=overview]")
+            page.fill("#from","2026-12-26");page.fill("#to","2026-12-24")
+            assert page.input_value("#from")=="2026-12-24"
+            page.fill("#from","2026-12-26");assert page.input_value("#to")=="2026-12-26"
+            page.click("#resetFilters")
+            page.locator("[data-widget=ranking] .chart-title-filter").click()
+            page.locator("[data-widget=ranking] .filter-pop input").fill("AutoCAD")
+            page.locator("[data-widget=ranking] .filter-pop").get_by_role("button",name="Применить").click()
+            assert page.input_value("#product")=="AutoCAD"
+            page.click("#resetFilters")
+            assert page.locator("#openSettings").get_attribute("title")
+            # Ctrl pointer drag: move a widget onto another visible grid widget.
+            source=page.locator("[data-widget=trend] h2");target=page.locator("[data-widget=ranking] h2")
+            source.scroll_into_view_if_needed();a=source.bounding_box();b=target.bounding_box()
+            before_order=page.locator(".report-panel").evaluate_all("(els)=>els.map(e=>e.dataset.widget)")
+            page.keyboard.down("Control");page.mouse.move(a["x"]+10,a["y"]+10);page.mouse.down()
+            page.mouse.move(b["x"]+10,b["y"]+10,steps=8);page.mouse.up();page.keyboard.up("Control")
+            assert page.locator(".report-panel").evaluate_all("(els)=>els.map(e=>e.dataset.widget)")!=before_order
+            page.get_by_role("button",name="Отменить предпросмотр отчётов").click()
             before=page.locator(".report-range").inner_text()
             page.locator(".report-trend canvas").hover();page.mouse.wheel(0,-100)
             assert page.locator(".report-range").inner_text()!=before
@@ -64,14 +85,15 @@ def main():
             page.mouse.move(box["x"]+box["width"]*.25,box["y"]+80);page.mouse.down()
             page.mouse.move(box["x"]+box["width"]*.75,box["y"]+80,steps=5);page.mouse.up()
             assert page.locator(".report-range").inner_text()!=before
-            page.locator(".report-config summary").click()
-            card=page.locator(".report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
+            page.click("#openSettings")
+            card=page.locator("#settingsBody .report-config-card").filter(has=page.locator("legend",has_text="Динамика среднего"))
             card.locator("select").select_option("area")
             card.locator("input[type=number]").nth(1).fill("400")
             card.locator("input[type=number]").nth(1).press("Tab")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
             assert page.locator(".report-draft").is_visible()
-            page.get_by_role("button",name="Опубликовать изменения").click()
+            page.locator("#settingsBody").get_by_role("button",name="Опубликовать изменения").click()
+            page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
             assert not page.locator(".report-draft").count()
             page.reload();page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="400px"
@@ -82,13 +104,13 @@ def main():
             height=page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")
             resize=page.locator(".report-trend .report-resize-handle")
             resize.focus();resize.press("ArrowDown")
-            assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")=="420px"
+            assert page.locator(".report-trend canvas").evaluate("(e)=>parseInt(e.style.height)") == int(height[:-2])-20
             assert page.locator(".report-draft").is_visible()
             page.get_by_role("button",name="Отменить предпросмотр отчётов").click()
             assert page.locator(".report-trend canvas").evaluate("(e)=>e.style.height")==height
             page.locator(".report-layout-toggle").click()
             for view in ("programs","users","computers","analytics"):
-                page.click(f"[data-view={view}]");assert page.locator(".report-matrix").is_visible()
+                page.click(f"[data-view={view}]");assert page.locator(".report-matrix").first.is_visible()
             page.click("[data-view=editor]");page.wait_for_function("document.querySelector('#count').textContent==='6'")
             assert page.locator("#known").inner_text()=="5"
             assert "—" in page.locator("#rows").inner_text()

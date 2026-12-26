@@ -1,4 +1,4 @@
-"""M07: reference calculations on explicit intervals; poll points never imply duration."""
+"""M07: confirmed intervals and separately labelled user-approved poll presence estimates."""
 from datetime import datetime, timezone
 from .core import ContractError
 
@@ -53,3 +53,46 @@ def observed_poll_points(rows):
         result.append({"event_key":row["event_key"],"event_time_utc":row["event_time_utc"],
                        "cpu_percent":row["normalized"]["cpu_percent"],"duration_seconds":None})
     return result
+
+
+def estimate_poll_presence(rows):
+    """Fixture-only, user-approved estimate, not confirmed intervals.
+    For timestamp T, assume presence over (T-5m,T]; contiguous slots merge per
+    user+computer+executable. Missing rows break estimates, not proof of closure.
+    CPU=0 is presence; overlapping user's slots across devices/apps count once.
+    """
+    from datetime import timedelta
+    step = timedelta(minutes=5)
+    groups, unique_user_slots = {}, set()
+    for row in rows:
+        if row.get("data_mode") != "fixture" or (row.get("source_id"), row.get("channel_id")) != ("SRC-POLL", "POLL"):
+            raise ContractError("poll fixture required")
+        normalized = row.get("normalized", {})
+        key = tuple(normalized.get(k) for k in ("user_name", "computer_name", "executable_name"))
+        if any(not isinstance(v, str) or not v.strip() for v in key):
+            raise ContractError("poll identity required")
+        raw = row.get("event_time_utc")
+        try:
+            t = utc(datetime.fromisoformat(raw.replace("Z", "+00:00")) if isinstance(raw, str) else raw)
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise ContractError("invalid poll timestamp") from exc
+        if t.minute % 5 or t.second or t.microsecond:
+            raise ContractError("poll timestamp not on five-minute grid")
+        group = groups.setdefault(key, {})
+        # Multiple rows in one slot cannot establish separate instances; collapse presence.
+        group[t] = group.get(t, False) or row.get("day_status") == "provisional"
+        unique_user_slots.add((key[0], t))
+    sessions = []
+    for key, times in sorted(groups.items()):
+        current = None
+        for t in sorted(times):
+            if current and current["end"] == t-step:
+                current["end"] = t
+                current["minutes"] += 5
+                current["preliminary"] |= times[t]
+            else:
+                current = dict(identity=key, start=t-step, end=t, minutes=5, preliminary=times[t])
+                sessions.append(current)
+    return dict(quality="estimated", rule="poll-presence-5m-v1", sessions=sessions,
+                device_minutes=sum(s["minutes"] for s in sessions) if sessions else None,
+                user_minutes=len(unique_user_slots)*5 if sessions else None)

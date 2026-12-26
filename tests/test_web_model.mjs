@@ -275,28 +275,28 @@ for(const id of ["c96","c109"])test("new "+id+" model and Canvas calls",()=>{
 import {createReportFixture,buildReport,zoomRange,brushedRange} from "../web/report-model.mjs";
 const reportData=createReportFixture(),rf={channel:"POLL",product:"",user:"",device:"",from:"2026-10-28",to:"2026-12-26"};
 test("expanded deterministic fixtures have 60 days and independent four channels",()=>{
-  assert.equal(reportData.metrics.length,17280);
-  assert.equal(new Set(reportData.metrics.map(r=>r.source.source_record_refs[0])).size,17280);
+  assert.equal(reportData.metrics.length,62772);
+  assert.equal(new Set(reportData.metrics.map(r=>r.source.source_record_refs[0])).size,62772);
   assert.equal(new Set(reportData.metrics.map(r=>r.period.from.slice(0,10))).size,60);
-  assert.equal(reportData.metrics.filter(r=>r.day_status==="provisional").length,288);
-  assert.equal(reportData.metrics.filter(r=>r.source.channel_id==="POLL").length,4320);
+  assert.equal(reportData.metrics.filter(r=>r.day_status==="provisional").length,332);
+  assert.equal(reportData.metrics.filter(r=>r.source.channel_id==="POLL").length,49812);
   assert.deepEqual(createReportFixture().metrics.slice(0,4),reportData.metrics.slice(0,4));
 });
 test("report groupings reconcile independent snapshots and dimensions",()=>{
-  for(const [view,count] of [["overview",12],["programs",12],["users",36],["computers",48],["analytics",12]]){
+  for(const [view,count] of [["overview",12],["programs",12],["users",36],["computers",54],["analytics",12]]){
     const r=buildReport(reportData,rf,view);
-    assert.equal(r.rows,4320);assert.equal(r.groups.length,count);
+    assert.equal(r.rows,49812);assert.equal(r.groups.length,count);
     assert.equal(r.groups.reduce((n,g)=>n+g.count,0),r.rows);
     assert.equal(r.trend.reduce((n,g)=>n+g.count,0),r.rows);
     assert.equal(r.quality.knownClosed+r.quality.knownPrelim+r.quality.unknown,r.rows);
-    assert.deepEqual(r.unique,{products:12,users:36,computers:48});
+    assert.deepEqual(r.unique,{products:12,users:36,computers:54});
     assert.equal(r.matrix.length,12);assert.equal(r.matrix[0].cells.length,60);
   }
 });
 test("reports preserve source units, filtered scope and unknown vs zero",()=>{
   for(const [channel,unit] of [["POLL","process"],["GUARD","session"],["SESS-COUNT","session"],["SESS-FLEX","license"]]){
     const r=buildReport(reportData,{...rf,channel,product:"AutoCAD",from:"2026-12-26"},"programs");
-    assert.equal(r.unit,unit);assert.equal(r.rows,6);assert.equal(r.total.provisional,6);assert.equal(r.groups.length,1);
+    assert.equal(r.unit,unit);assert.ok(r.rows>0);if(channel!=="POLL")assert.equal(r.rows,6);assert.equal(r.total.provisional,r.rows);assert.equal(r.groups.length,1);
     assert.equal(r.total.known+r.total.unknown,r.rows);
   }
   const empty=buildReport(reportData,{...rf,product:"nonexistent"},"overview");
@@ -599,7 +599,7 @@ test("report purpose, dimensions and default layouts differ while scope reconcil
   const profiles=views.map(v=>reportPresentation(buildReport(reportData,rf,v),"ru"));
   assert.equal(new Set(profiles.map(p=>p.table)).size,5);
   assert.equal(new Set(views.map(v=>JSON.stringify(defaultReportPage(v).order))).size,5);
-  assert.ok(profiles.every(p=>p.kpis.length===6&&p.kpis.at(-2)[1]===4320));
+  assert.ok(profiles.every(p=>p.kpis.length===7&&p.kpis.at(-2)[1]===49812));
   const users=buildReport(reportData,rf,"users"),g=users.groups[0];
   const rows=reportData.metrics.filter(r=>r.source.channel_id==="POLL"&&r.dimensions.user_id===g.name);
   assert.equal(g.products,new Set(rows.map(r=>r.dimensions.product_id)).size);
@@ -634,4 +634,38 @@ test("cross-dimension evidence matrix counts positive snapshots without treating
     }
   }
   assert.equal(buildReport(reportData,rf,"analytics").crossMatrix,null)
+});
+
+import {estimatePollUsage} from "../web/poll-usage.mjs";
+import {normalizeDateRange,matchesColumn,ctrlDropTarget} from "../web/ui-controls.mjs";
+import {createAgentFixture} from "../web/report-model.mjs";
+test("five-field agent fixture maps CPU-zero presence and PC/VDI parallel slots",()=>{
+  const raw=createAgentFixture();assert.equal(raw.length,49812);
+  assert.deepEqual(Object.keys(raw[0]).sort(),["computer_name","cpu_percent","executable_name","sample_time","user_name"]);
+  assert.ok(raw.some(r=>r.cpu_percent===0));
+  assert.ok(raw.some(r=>r.computer_name.includes("VDI")));
+  const r=buildReport(reportData,rf,"overview");
+  assert.equal(r.usage.deviceMinutes,249060);assert.equal(r.usage.userMinutes,207790);
+  assert.equal(r.usage.sessionCount,7810);
+});
+test("estimated usage merges adjacent endpoints, gap splits, simultaneous PC and VDI union",()=>{
+  const row=(a,b,device="PC",value=1)=>({...structuredClone(reportData.metrics[0]),dimensions:{product_id:"CAD",user_id:"U",device_id:device},period:{from:"2026-12-25T08:"+a+":00Z",to:"2026-12-25T08:"+b+":00Z"},value});
+  const rows=[row("20","25"),row("25","30"),row("35","40"),row("20","25","VDI"),row("25","30","VDI"),row("30","35","PC",null)];
+  const e=estimatePollUsage(rows);assert.equal(e.deviceMinutes,25);assert.equal(e.userMinutes,15);assert.equal(e.sessionCount,3);
+  assert.equal(e.sessions[0].start,"2026-12-25T08:20:00.000Z");assert.equal(e.sessions[0].minutes,10);
+  assert.equal(estimatePollUsage([row("20","25","PC",null)]).deviceMinutes,null);
+  assert.throws(()=>estimatePollUsage([rows[0],rows[0]]));assert.throws(()=>estimatePollUsage([row("20","26")]));
+});
+test("date range correction honors edited date in both directions and allows equality",()=>{
+  assert.deepEqual(normalizeDateRange("2026-12-26","2026-12-24","from"),{from:"2026-12-26",to:"2026-12-26"});
+  assert.deepEqual(normalizeDateRange("2026-12-26","2026-12-24","to"),{from:"2026-12-24",to:"2026-12-24"});
+  assert.deepEqual(normalizeDateRange("2026-12-24","2026-12-26","from"),{from:"2026-12-24",to:"2026-12-26"});
+  assert.deepEqual(normalizeDateRange("","2026-12-26","from"),{from:"",to:"2026-12-26"});
+  assert.equal(matchesColumn("DEMO-VDI01"," vdi "),true);assert.equal(matchesColumn("DEMO-PC01","vdi"),false);
+});
+test("Ctrl dragging must retain modifier, valid pointer and a distinct widget target",()=>{
+  const g={widget:"trend",pointerId:1,x:0,y:0},e={pointerId:1,ctrlKey:true,clientX:10,clientY:10};
+  assert.equal(ctrlDropTarget(g,e,"table"),"table");assert.equal(ctrlDropTarget(g,{...e,ctrlKey:false},"table"),null);
+  assert.equal(ctrlDropTarget(g,{...e,pointerId:2},"table"),null);assert.equal(ctrlDropTarget(g,e,"trend"),null);
+  assert.equal(ctrlDropTarget(g,{...e,clientX:1,clientY:1},"table"),null);
 });

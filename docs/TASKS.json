@@ -488,8 +488,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture interval and day maturity logic; changes of state, coverage or evidence invalidate derived values, even with unchanged evidence ID. Persistence/background invalidation and SQL NOT RUN.",
-      "local_evidence": "156 Python + 53 Node PASS (209); browser runtime and mandatory real acceptance NOT RUN."
+      "progress_note": "User-approved 5m preceding-slot estimated presence, consecutive merge, gaps split, PC+VDI user union, CPU=0 presence. Python normalized fixture and C05 fixture JS; actual agent, timezone, late revision and production C03 validation NOT RUN.",
+      "local_evidence": "159 Python + 118 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T11",
@@ -619,8 +619,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Distinct reports by software/user/device with cross-dimensional drill, report-specific KPI and data-driven reach tables; central settings navigation; full browser/API/ACL NOT RUN.",
-      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
+      "progress_note": "Contextual chart title search, column filters, corrected date range in both directions, Ctrl+pointer grid reorder, icon tooltips, report view estimates and session table; actual browser/SQL/API/ACL NOT RUN.",
+      "local_evidence": "159 Python + 118 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T14",
@@ -662,8 +662,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Shared report settings panel accessible in report or central dialog; report type/default layout distinctions; existing saved profiles retained. Browser runtime and real integrations NOT RUN.",
-      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
+      "progress_note": "Report title filters and Ctrl drag order using existing profile draft. POLL main trend/rank/heat estimated hours, session duration distribution, separate user overlap hours. 46/119 fixture-renderer; actual visual acceptance NOT RUN.",
+      "local_evidence": "159 Python + 118 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T15",
@@ -1258,8 +1258,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "46/119 fixture-renderer, 73 not implemented; report-specific default layouts, per-view KPIs/profile columns, software×users / users×software / devices×software evidence matrices and dual drill. Browser acceptance NOT RUN.",
-      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
+      "progress_note": "46/119 fixture-renderer, 73 not implemented; central layout editing and contextual chart/column filtering, estimated POLL hours and session table. Actual browser acceptance NOT RUN.",
+      "local_evidence": "159 Python + 118 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T29",
@@ -1473,8 +1473,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Central settings dialog for all existing form controls, five independent report settings profiles, editor/filters/general/compare/catalog; searchable bilingual help and scenarios, voice dialog. Production settings/ACL/wizard/runtime NOT RUN.",
-      "local_evidence": "157 Python + 114 Node PASS (5 new); Chromium launch FAIL (missing actual binary); browser runtime/SQL/API/ACL/real sources NOT RUN."
+      "progress_note": "Settings left navigation matching main forms and auto-selected current report, no duplicate inline report settings, icon-only header and tooltips, updated help. Actual browser/production settings ACL NOT RUN.",
+      "local_evidence": "159 Python + 118 Node PASS (6 new); actual Chromium runtime, SQL/API/ACL/real source NOT RUN."
     },
     {
       "task_id": "T34",
