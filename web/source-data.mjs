@@ -38,7 +38,7 @@ const exe=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","u
 const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"R&D":"CAD";
 function classifyDevice(device){const n=Number(device.match(/\d+$/)?.[0]);return n%5===0?"SPI":n%7===0?"R&D":"CAD"}
 export function createSourceFixture(){
- const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:null,effective:null,status:"fixture",rules:i<exe.length?1:0}));
+ const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2026-01-01",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));
  const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
  const processes=createAgentFixture().map((r,i)=>{
   const p=byExe.get(r.executable_name);return {time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)};
@@ -115,6 +115,8 @@ export function executiveSummary(report,source,f){
  const rank=items=>items.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const rankingUsers=rank([...userPeak]),rankingProducts=rank([...byProduct].map(([k,v])=>[k,v.size])),rankingHours=rank([...userTime].map(([k,v])=>[k,round(v.size/12)]));
  const observedUsers=new Set(rows.map(r=>r.user)),directory=source.directory.filter(r=>observedUsers.has(r.user)),observedProducts=new Set(rows.map(r=>r.product));
- const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),null,unique(directory,"department")];
+ const entitlementRows=catalog.filter(p=>observedProducts.has(p.product));
+ const purchased=entitlementRows.length&&entitlementRows.every(p=>p.status==="fixture-synthetic-entitlement"&&Number.isInteger(p.purchased)&&p.purchased>0&&p.effective<=f.from)?entitlementRows.reduce((sum,p)=>sum+p.purchased,0):null;
+ const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),purchased,unique(directory,"department")];
  return {cards,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length};
 }
