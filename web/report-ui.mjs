@@ -334,9 +334,24 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(!m.groups.length)rankList.append(el("p",t("empty")));rank.append(rankList,el("small",t("click")+" · "+t("provisionalCount")+": "+m.total.provisional));
   const heat=panel("heat",content.heat+" · "+heatLabel),scroll=el("div",undefined,"heat-scroll"),table=el("table",undefined,"report-matrix"),thead=el("thead"),hr=el("tr");table.setAttribute("data-filter-scope","date-matrix:"+f.from+":"+f.to);hr.append(el("th",content.group));
   for(const d of m.days){const th=el("th",d.slice(8,10)+"."+d.slice(5,7));th.title=d;th.dataset.noColumnFilter="true";hr.append(th)}thead.append(hr);table.append(thead);
+  const computerDetail=el("section",undefined,"concurrent-detail");
+  function showComputer(device,product,date,button){
+    for(const old of heat.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");button.setAttribute("aria-pressed","true");
+    computerDetail.replaceChildren();const L=(ru,enText)=>en?enText:ru;
+    const scope={...f,device,product:product||f.product,from:date||f.from,to:date||f.to},entries=concurrentUsersByDay(data,scope);
+    const select=el("select");select.setAttribute("aria-label",L("Дата UTC","UTC date"));for(const entry of entries){const o=el("option",entry.date.slice(8,10)+"."+entry.date.slice(5,7)+" · "+fmt(entry.peak));o.value=entry.date;select.append(o)}
+    select.value=date||entries.findLast(x=>x.peak!==null)?.date||entries.at(-1)?.date;
+    const detail=el("div",undefined,"concurrent-users-detail");computerDetail.append(el("h3",device+" · "+(product||L("Все выбранные ПО","All selected software"))),select,detail);
+    function draw(){detail.replaceChildren();const entry=entries.find(x=>x.date===select.value);if(!entry)return;const left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot"),points=concurrentUserDayPoints(entry);
+      left.append(el("p",L("Пик пользователей: ","Peak users: ")+fmt(entry.peak)),plot);
+      function show(point){right.replaceChildren(el("h3",(point.time.slice(0,10)!==entry.date?"24:00":point.time.slice(11,16))+" UTC"),el("p",point.count===null?L("Нет наблюдений","No observations"):L("Пользователей: ","Users: ")+point.count));const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");hr.append(el("th",L("Пользователь","User")));head.append(hr);for(const user of point.users){const row=el("tr");row.append(el("td",user));body.append(row)}table.append(head,body);right.append(table)}
+      for(const point of points){const b=el("button",undefined,"concurrent-user-bar");b.style.setProperty("--bar-height",((point.count??0)/Math.max(1,entry.peak??0)*100)+"%");b.title=(point.time.slice(0,10)!==entry.date?"24:00":point.time.slice(11,16))+" UTC · "+fmt(point.count);b.setAttribute("aria-label",b.title);if(point.count===null)b.classList.add("unknown");b.onclick=()=>{for(const old of plot.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");b.setAttribute("aria-pressed","true");show(point)};plot.append(b)}
+      const axis=el("div",undefined,"concurrent-user-axis");for(let h=0;h<=24;h+=2)axis.append(el("span",String(h).padStart(2,"0")+":00"));left.append(axis,el("small",L("Шаг 5 минут. Пропуски — неизвестно.","Five-minute polls. Missing observations are unknown.")));detail.append(left,right);show(points.find(x=>x.count!==null&&x.count===entry.peak)??points[0]);
+    }select.onchange=draw;draw();
+  }
   const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>dailyHeatValue(c)??0)));
   for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",dailyHeatValue(v)===null?"·":config.widgets.heat.showValues?fmt(dailyHeatValue(v)):"","heat-cell");if(dailyHeatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*dailyHeatValue(v)/heatMax).toString(16).padStart(2,"0");if(dailyHeatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
-    b.title=g.name+" · "+m.days[i]+" · "+fmt(dailyHeatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!concurrentHeat&&!v.count;b.onclick=()=>concurrentHeat?showConcurrent(g.name,m.days[i],b):onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
+    b.title=g.name+" · "+m.days[i]+" · "+fmt(dailyHeatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!concurrentHeat&&!v.count;b.onclick=()=>view==="computers"&&m.poll?showComputer(g.name,null,m.days[i],b):concurrentHeat?showConcurrent(g.name,m.days[i],b):onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
   table.append(body);scroll.append(table);heat.append(scroll,el("small",concurrentHeat?(en?"Click a cell for five-minute detail; missing observations are unknown.":"Нажмите ячейку для детализации с шагом 5 минут; пропуски — неизвестно."):t("top")+" · "+t("click")+" · "+t("missing")+": ·"+" · "+t("provisionalCount")+": ◇ · "+(en?"Sessions clipped to selected period":"Сеансы ограничены выбранным периодом")));
   const concurrentDetail=el("section",undefined,"concurrent-detail");
   function showConcurrent(product,date,button){
@@ -352,7 +367,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(m.crossMatrix){
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
-    const cs=el("div",undefined,"heat-scroll"),ct=el("table",undefined,"report-matrix cross-matrix"),ch=el("thead"),cr=el("tr");ct.setAttribute("data-filter-scope","identity-matrix:"+JSON.stringify(cross.columns));cr.append(el("th",content.group));for(const name of cross.columns)cr.append(el("th",name));ch.append(cr);ct.append(ch);
+    const cs=el("div",undefined,"heat-scroll"),ct=el("table",undefined,"report-matrix cross-matrix"),ch=el("thead"),cr=el("tr");ct.setAttribute("data-filter-scope","identity-matrix:"+JSON.stringify(cross.columns));cr.append(el("th",content.group));for(const name of cross.columns)cr.append(el("th",name));if(view==="computers")for(const th of cr.children)th.dataset.noColumnFilter="true";ch.append(cr);ct.append(ch);
     const crossValue=heatValue;
     const cb=el("tbody"),scale=Math.max(1,...cross.rows.flatMap(r=>r.cells.map(c=>crossValue(c)??0)));
     for(const row of cross.rows){const tr=el("tr");tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
@@ -360,9 +375,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       if(cell.known){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*crossValue(cell)/scale).toString(16).padStart(2,"0");if(crossValue(cell)/scale>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");
       if(cell.provisional)b.classList.add("heat-preliminary");
       b.title=row.name+" · "+cross.columns[i]+" · "+heatLabel+": "+fmt(crossValue(cell))+" · "+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
-      b.onclick=()=>onFilter({[filterKey]:row.name,[crossKey]:cross.columns[i],from:f.from,to:f.to});td.append(b);tr.append(td)
+      b.onclick=()=>view==="computers"&&m.poll?showComputer(row.name,cross.columns[i],null,b):onFilter({[filterKey]:row.name,[crossKey]:cross.columns[i],from:f.from,to:f.to});td.append(b);tr.append(td)
     });cb.append(tr)}ct.append(cb);cs.append(ct);heat.append(caption,cs,el("small",heatLabel+" · "+(en?"Click to filter both dimensions. Do not interpret estimated starts as actual launches.":"Клик фильтрует оба измерения. Расчётные начала не являются фактическими запусками.")));
   }
+  if(view==="computers"&&m.poll)heat.append(computerDetail);
   const quality=panel("quality",(m.poll?(en?"Received record quality":"Качество полученных записей"):t("quality"))),q=canvas(quality,t("quality"),"quality"),parts=[[m.quality.knownClosed,"#38b9ba",t("closed")],[m.quality.knownPrelim,"#eab35b",t("prelim")],[m.quality.unknown,"#657487",t("unknown")]];
   let start=-Math.PI/2;const radius=Math.min(q.width/3,q.height/2-10,74),cx=q.width/2,cy=q.height/2;
   for(const [v,color] of parts){const end=start+2*Math.PI*v/Math.max(1,m.rows);q.ctx.beginPath();q.ctx.arc(cx,cy,radius,start,end);if(config.widgets.quality.type==="donut")q.ctx.arc(cx,cy,radius*.64,end,start,true);else q.ctx.lineTo(cx,cy);q.ctx.closePath();q.ctx.fillStyle=color;q.ctx.fill();start=end}
