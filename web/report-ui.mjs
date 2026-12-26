@@ -32,8 +32,8 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       status.setAttribute("role","status");bar.append(status);
       const button=(name,fn,disabled=false)=>{const b=el("button",name);b.disabled=disabled;b.onclick=()=>{openSettings.add(view);fn()};bar.append(b)};
       if(typeof session.undo==="function"&&typeof session.redo==="function"){
-        button(en?"Undo":"Отменить действие",session.undo,!session.canUndo);
-        button(en?"Redo":"Повторить действие",session.redo,!session.canRedo);
+        button((en?"Undo":"Отменить действие")+" ("+(session.undoDepth??0)+")",session.undo,!session.canUndo);
+        button((en?"Redo":"Повторить действие")+" ("+(session.redoDepth??0)+")",session.redo,!session.canRedo);
       }
       button(en?"Publish changes":"Опубликовать изменения",session.publish,!session.draft);
       button(en?"Discard draft":"Отменить черновик",session.discard,!session.draft);
