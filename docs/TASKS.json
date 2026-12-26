@@ -220,9 +220,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "sec,audit",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t04",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -230,7 +230,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture-only row/field/action policy, scoped priority/mapping change. Real auth, API, protected audit, export and SQL ACL NOT RUN.",
+      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
     },
     {
       "task_id": "T05",
@@ -259,9 +261,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "catalog",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t05",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -269,7 +271,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture exact source/channel/organization/entity alias resolution, effective and recorded revisions, unknown and ambiguity, immutable preview. Real dictionaries, SQL and approval UI not yet implemented.",
+      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
     },
     {
       "task_id": "T06",
@@ -297,9 +301,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "jobs",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t06",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -307,7 +311,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture immutable job state machine: scoped idempotency, fencing, lease and renewal, checkpoint, retry/backoff, terminal failure, cancellation, C-06 snapshot and bounded fixed UTC slots. Durable SQL, transaction/worker kill and schedule service NOT RUN.",
+      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
     },
     {
       "task_id": "T07",
@@ -336,9 +342,9 @@
         "docs/REQUIREMENTS.md"
       ],
       "proposed_owned_area": "ops",
-      "status": "NOT STARTED",
+      "status": "BLOCKED",
       "test_status": "NOT RUN",
-      "branch": "candidate/t07",
+      "branch": "candidate/M00-T00-T02-foundation",
       "deliverables": [
         "candidate commit/diff",
         "реализация или согласуемый документ",
@@ -346,7 +352,9 @@
         "трассируемость",
         "HANDOFF"
       ],
-      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture C-11 channel health, lag, stale/unknown/error states; strict category allowlist. No live health endpoints, backup/restore or support bundle.",
+      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
     },
     {
       "task_id": "T08",

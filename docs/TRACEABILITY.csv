@@ -79,3 +79,7 @@ M05-FR-001,docs/modules/M05.md,PASS,Синтетический batch replay/curs
 M07-FR-001,docs/modules/M07.md,PASS,Чистые интервалы и unknown; реальные сеансы NOT RUN
 M10-FR-001,docs/modules/M10.md,PASS,Fixture day maturity/late revision и exact scope priority; API/SQL NOT RUN
 M12-FR-001,docs/modules/M12.md,PASS,Fixture interval metrics/rank sample/utilization; SQL/KPI/export NOT RUN
+M02-FR-001,docs/modules/M02.md,PASS,Fixture action/row/field/scope negative tests; API/auth/ACL NOT RUN
+M03-FR-001,docs/modules/M03.md,PASS,Fixture exact alias/version/as-of/unknown/preview; SQL NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture job leases/checkpoint/retry/cancel/schedule; SQL worker NOT RUN
+M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 health and error allowlist; backup/restore/live NOT RUN

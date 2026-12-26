@@ -16,3 +16,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T08/T10/T11/T12 (локальный срез)
 25 дополнительных fixture tests: replay, конфликт, quarantine/preview, разделение каналов, границы/пересечения/неизвестная длительность, предварительность и late revisions, строгий и резервный режимы, несовместимые единицы, 0/NULL, исторический as-of, формулы и неизвестная ёмкость. Всего 51 PASS. Не утверждается прохождение полного AC. Реальные транзакции/конкурентность/ретраи SQL, durable revisions, API/ACL, выравнивание снимков, пересчёт/кеш и интеграция NOT RUN.
+
+### T04–T07 (локальный срез)
+25 новых unit/contract tests: scope/field/filter/export/change отрицательные; версия alias и as-of, граница, неоднозначность и preview; job idempotency, параллельность отдельно по каналам, истечение и продление lease, fencing, восстановление checkpoint, backoff/dead letter, cancel, replay, bounded UTC slots; C-06/C-11 schema validation и health unknown/lag/error. Всего 76 PASS. Реальные SSO/AD, ACL API/export, audit, SQL транзакции и конкурентность, остановка процесса worker, реальные health/backup/restore NOT RUN.

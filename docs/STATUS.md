@@ -22,3 +22,6 @@ ADS-01: внешний агент уже работает, DashSpec читает
 
 ## Кандидат T08/T10/T11/T12 (26.12.2026)
 Продолжение единственного draft PR #2 от 5625838f03ea7a42fd6f37302062ce05f557b564. Начаты M05/M07/M10/M12: чистые алгоритмы batch/cursor/evidence, интервалы, зрелость, разрешение приоритета и функции метрик. 51 локальный unit/contract test PASS (25 новых); реальные SQL/API/CI/ACL/restore NOT RUN. T08/T10/T11/T12 BLOCKED до зависимостей и приёмки; T02 REVIEW; 0/38 VERIFIED, 11 начаты, 27 NOT STARTED. G0–G5 BLOCKED. Профиль приоритета не является фактическим сопоставлением систем. Подробности и ограничения — HANDOFF, TEST_PLAN.
+
+## Кандидат T04–T07 (26.12.2026)
+Продолжение draft PR #2 от ce51c9bd0e385ee7f5500264c2bd19562296a714. Независимые части M02/M03/M23/M24: fixture policy для scope/fields/actions; точные versioned aliases и неоднозначности; job state machine с lease/fence/checkpoint/retry/cancel; bounded UTC schedule; C-11 channel health. 76 локальных тестов PASS (25 новых); T04–T07 BLOCKED до интеграции и обязательных проверок. 0/38 VERIFIED, 15 начаты (14 BLOCKED, T02 REVIEW), 23 NOT STARTED. SQL/реальные источники/ACL/API/backup/restore/CI NOT RUN; G0–G5 BLOCKED. Без новых production-схем или прав.
