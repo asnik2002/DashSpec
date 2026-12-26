@@ -687,10 +687,17 @@
     "id": "c57",
     "label": "Matrix / Correlation Matrix",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "product-correlation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

@@ -1,6 +1,18 @@
 // Fixture-only product-aligned observations. No additive assumptions or source merging.
 import {assertCompatibleChartRows,channels} from "./model.mjs";
-export const multiTypes=Object.freeze(["grouped-bar","product-combo","product-range"]);
+export const multiTypes=Object.freeze(["grouped-bar","product-combo","product-range","product-correlation"]);
+// Pairwise Pearson correlation of simultaneous known fixture measurements.
+export function pairedCorrelation(a,b){
+  if(a.length!==b.length)throw Error("Unaligned correlation evidence");
+  let n=0,mx=0,my=0,sx=0,sy=0,c=0;
+  for(let i=0;i<a.length;i++){
+    const x=a[i],y=b[i];if(x===null||y===null)continue;
+    if(!Number.isFinite(x)||!Number.isFinite(y))throw Error("Invalid correlation evidence");
+    n++;const dx=x-mx,dy=y-my;mx+=dx/n;my+=dy/n;sx+=dx*(x-mx);sy+=dy*(y-my);c+=dx*(y-my);
+  }
+  const r=n>=3&&sx>0&&sy>0?c/Math.sqrt(sx*sy):null;
+  return {n,value:r===null||!Number.isFinite(r)?null:Math.max(-1,Math.min(1,r))};
+}
 export function prepareMulti(type,rows){
   if(!multiTypes.includes(type)||!Array.isArray(rows)||rows.length>5000)throw Error("Invalid multi-series workload");
   assertCompatibleChartRows(rows,{matrix:true});
@@ -30,13 +42,28 @@ export function prepareMulti(type,rows){
     const values=series.map(s=>s.points[i].value);
     return values.length&&values.every(v=>v!==null)?{from,min:Math.min(...values),max:Math.max(...values)}:{from,min:null,max:null};
   });
-  return {type,times,series,ranges,known:rows.filter(r=>r.value!==null).length,unknown:rows.filter(r=>r.value===null).length,
+  const correlation=type==="product-correlation"?series.map(a=>series.map(b=>pairedCorrelation(a.points.map(p=>p.value),b.points.map(p=>p.value)))):null;
+  return {type,times,series,ranges,correlation,known:rows.filter(r=>r.value!==null).length,unknown:rows.filter(r=>r.value===null).length,
     absent:products.length*times.length-rows.length,provisional:rows.filter(r=>r.day_status==="provisional").length};
 }
 export function drawMulti(ctx,width,height,m,settings,{fg,line,unit,tr}){
   const label=(ru,en)=>tr("date")==="Дата"?ru:en;
   const palette=[settings.color,"#e6a04c","#8b83e4","#58a778","#dd748c","#4b93df","#b99665","#8b9eaa"];
   const left=48,right=width-16,top=24,bottom=height-42,w=right-left,h=bottom-top;
+  if(m.type==="product-correlation"){
+    const n=m.series.length,size=Math.min((width-150)/Math.max(1,n),(height-52)/Math.max(1,n)),x0=135,y0=22;
+    const short=name=>name.length>18?name.slice(0,17)+"…":name;
+    ctx.fillStyle=fg;
+    m.series.forEach((s,i)=>{ctx.fillText(String(i+1),x0+(i+.5)*size-4,15);ctx.fillText((i+1)+" "+short(s.name),2,y0+(i+.5)*size+4)});
+    m.correlation.forEach((row,i)=>row.forEach((cell,j)=>{
+      const x=x0+j*size,y=y0+i*size,v=cell.value;
+      ctx.fillStyle=v===null?line:v>=0?"#258f88"+Math.round(55+200*v).toString(16).padStart(2,"0"):"#c86853"+Math.round(55-200*v).toString(16).padStart(2,"0");
+      ctx.fillRect(x+1,y+1,Math.max(1,size-2),Math.max(1,size-2));ctx.fillStyle=fg;
+      ctx.fillText(v===null?"—":v.toFixed(2),x+3,y+Math.min(size-3,15));
+      if(size>=30)ctx.fillText("n="+cell.n,x+3,y+Math.min(size-3,29));
+    }));
+    return {legend:[],text:label("Парная корреляция Пирсона; не причинность. Только совпадающие известные периоды; n≥3, постоянные ряды и менее трёх пар — без коэффициента.","Pairwise Pearson correlation; not causation. Matched known periods only; n≥3, constant series and insufficient samples have no coefficient.")+" · "+m.series.map((s,i)=>(i+1)+": "+s.name).join(" · ")+" · "+label("Коэффициенты и количество пар по ячейкам","Coefficients and pair counts by cell")+": "+m.correlation.map(row=>row.map(c=>(c.value===null?"—":c.value.toFixed(3))+" (n="+c.n+")").join(",")).join("; ")};
+  }
   const max=Math.max(1,...m.series.flatMap(s=>s.points.map(p=>p.value??0))),slot=w/Math.max(1,m.times.length),x=i=>left+(i+.5)*slot,y=v=>bottom-h*v/max;
   const fmt=v=>Number(v.toPrecision(4)).toString();
   ctx.fillStyle=fg;ctx.strokeStyle=line;

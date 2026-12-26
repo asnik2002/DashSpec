@@ -77,10 +77,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const t=k=>dict[lang]?.[k]??dict.ru[k]??k,base=buildReport(data,filters,view),k=JSON.stringify(filters);
   if(key!==k||!range){key=k;range=[0,base.days.length-1]}
   const f={...filters,from:base.days[range[0]],to:base.days[range[1]]},m=range[0]===0&&range[1]===base.days.length-1?base:buildReport(data,f,view);
-  const hours=m.poll&&config.widgets.trend.metric==="mean",effectiveMetric=hours?"estimated-hours":config.widgets.trend.metric;
+  const hours=m.poll&&config.widgets.trend.metric==="mean",pollMetric=view==="users"?"estimated-user-hours":"estimated-hours",effectiveMetric=hours?pollMetric:config.widgets.trend.metric;
   const measure=point=>reportMeasure(point,effectiveMetric),trendUnit=hours?(en?"h":"ч"):effectiveMetric==="mean"?null:"%";
-  const rankValue=g=>m.poll?(g.usage.deviceMinutes===null?null:g.usage.deviceMinutes/60):g.mean;
-  const heatValue=g=>m.poll?reportMeasure(g,"estimated-hours"):g.mean;
+  const rankValue=g=>m.poll?reportMeasure(g,pollMetric):g.mean;
+  const heatValue=g=>m.poll?reportMeasure(g,pollMetric):g.mean;
   const displayUnit=m.poll?(en?"estimated h":"расч. ч"):m.unit;
 
   const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter)};
@@ -166,7 +166,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const ctx=c.getContext("2d");ctx.scale(dpr,dpr);
     const css=getComputedStyle(document.documentElement);ctx.font=fontSize+"px system-ui";return {c,ctx,width,height,fg:css.getPropertyValue("--muted").trim(),line:css.getPropertyValue("--line").trim(),accent:color};
   }
-  const trend=panel("trend",(hours?(en?"Estimated software-device time":"Расчётное время ПО на ПК"):measureLabels[config.widgets.trend.metric])+" · "+(trendUnit??m.unit)),toolbar=el("div",undefined,"report-toolbar"),rangeText=el("span",f.from+" — "+f.to,"report-range");
+  const trend=panel("trend",(hours?(view==="users"?(en?"Estimated user time without overlap":"Расчётное время пользователей без наложений"):(en?"Estimated software-device time":"Расчётное время ПО на ПК")):measureLabels[config.widgets.trend.metric])+" · "+(trendUnit??m.unit)),toolbar=el("div",undefined,"report-toolbar"),rangeText=el("span",f.from+" — "+f.to,"report-range");
   toolbar.append(rangeText);
   for(const [label,action] of [["in",()=>redraw(zoomRange(base.days.length,range,.5,1))],["out",()=>redraw(zoomRange(base.days.length,range,.5,-1))],["reset",()=>redraw([0,base.days.length-1])]]){const b=el("button",t(label));b.onclick=action;toolbar.append(b)}
   trend.append(toolbar);const a=canvas(trend,t("trend"),"trend"),{c,ctx,width:w,height:h,fg,line,accent}=a;
@@ -224,14 +224,15 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
     const cs=el("div",undefined,"heat-scroll"),ct=el("table",undefined,"report-matrix cross-matrix"),ch=el("thead"),cr=el("tr");ct.setAttribute("data-filter-scope","identity-matrix:"+JSON.stringify(cross.columns));cr.append(el("th",content.group));for(const name of cross.columns)cr.append(el("th",name));ch.append(cr);ct.append(ch);
-    const cb=el("tbody"),scale=Math.max(1,...cross.rows.flatMap(r=>r.cells.map(c=>c.positive)));
+    const crossValue=c=>m.poll?reportMeasure(c,pollMetric):c.known?c.positive:null;
+    const cb=el("tbody"),scale=Math.max(1,...cross.rows.flatMap(r=>r.cells.map(c=>crossValue(c)??0)));
     for(const row of cross.rows){const tr=el("tr");tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
-      const td=el("td"),b=el("button",cell.known?fmt(m.poll?cell.positive*5/60:cell.positive):"·","cross-cell heat-cell");
-      if(cell.known){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*cell.positive/scale).toString(16).padStart(2,"0");if(cell.positive/scale>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");
+      const td=el("td"),b=el("button",crossValue(cell)===null?"·":fmt(crossValue(cell)),"cross-cell heat-cell");
+      if(cell.known){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*crossValue(cell)/scale).toString(16).padStart(2,"0");if(crossValue(cell)/scale>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");
       if(cell.provisional)b.classList.add("heat-preliminary");
-      b.title=row.name+" · "+cross.columns[i]+" · "+(m.poll?(en?"Estimated hours: ":"Расчётные часы: ")+fmt(cell.known?cell.positive/12:null)+" · ":"")+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
+      b.title=row.name+" · "+cross.columns[i]+" · "+(m.poll?(en?"Estimated hours: ":"Расчётные часы: ")+fmt(crossValue(cell))+" · ":"")+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
       b.onclick=()=>onFilter({[filterKey]:row.name,[crossKey]:cross.columns[i],from:f.from,to:f.to});td.append(b);tr.append(td)
-    });cb.append(tr)}ct.append(cb);cs.append(ct);heat.append(caption,cs,el("small",m.poll?(en?"Top 12 × 12; cells = estimated software-device hours. Click to filter both dimensions.":"До 12×12; ячейка = расчётные часы ПО на ПК. Клик фильтрует оба измерения."):(en?"Top 12 × 12; cell = positive known observations, not hours.":"До 12×12; ячейка = положительные известные записи, не часы.")));
+    });cb.append(tr)}ct.append(cb);cs.append(ct);heat.append(caption,cs,el("small",m.poll?(view==="users"?(en?"Top 12 × 12; each cell is estimated user hours for one product, with device overlap removed. Do not sum across products.":"До 12×12; часы пользователя по одному ПО без наложений ПК. Не суммировать между программами."):(en?"Top 12 × 12; cells = estimated software-device hours. Click to filter both dimensions.":"До 12×12; ячейка = расчётные часы ПО на ПК. Клик фильтрует оба измерения.")):(en?"Top 12 × 12; cell = positive known observations, not hours.":"До 12×12; ячейка = положительные известные записи, не часы.")));
   }
   const quality=panel("quality",(m.poll?(en?"Received record quality":"Качество полученных записей"):t("quality"))),q=canvas(quality,t("quality"),"quality"),parts=[[m.quality.knownClosed,"#38b9ba",t("closed")],[m.quality.knownPrelim,"#eab35b",t("prelim")],[m.quality.unknown,"#657487",t("unknown")]];
   let start=-Math.PI/2;const radius=Math.min(q.width/3,q.height/2-10,74),cx=q.width/2,cy=q.height/2;

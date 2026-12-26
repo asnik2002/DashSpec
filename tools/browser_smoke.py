@@ -118,7 +118,7 @@ def main():
             assert page.locator("#count").inner_text()=="1"
             page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
             page.select_option("#product","")
-            for cid in ("c7","c54","c90"):
+            for cid in ("c7","c54","c90","c57"):
                 page.select_option("#chartType",cid);page.click("#preview")
                 assert page.locator("#chartText").inner_text().find("fixture-CAD-A")>=0
             page.select_option("#product","fixture-CAD-A")

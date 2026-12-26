@@ -64,3 +64,6 @@ CI manual-only, не запускался: расход hosted runner не со�
 
 ### T10/T13/T14/T28/T33 — пятиминутные расчёты и UI
 2 Python, 4 Node новых теста: duplicate raw presence, CPU=0, gap, parallel VDI union, invalid source/time, empty unknown, deterministic five-field fixture and totals, JS aligned consecutive endpoints/duplicate failure, two-way date range correction, text matching, Ctrl modifier/pointer/target threshold. Existing regression and model/Canvas tests updated for bigger fixture. 159 Python + 118 Node PASS (277). Browser smoke updated for left settings/current section, title filter, conflicting dates, actual Ctrl drag; existing browser missing executable, runtime NOT RUN. Production SQL/API/ACL/source/restore/CI/UAT NOT RUN. Release Gate unchanged.
+
+### T10/T13/T14/T28 — user union и c57
+1 новый Python и 5 Node regression tests: поздняя строка связывает две оценки независимо от порядка (отдельно PC/VDI и user); zero vs unknown, invalid maturity/coverage/evidence; user union в daily trend, ranking, heat/cross matrix; c57 aligned fixture model and Canvas calls, Pearson ±1, constant/insufficient null, pair count. 160 Python + 123 Node PASS (283). Browser smoke сценарий c57 расширен; actual browser runtime NOT RUN (предыдущий launch FAIL: missing Chromium executable). Real SQL/late revision/API/ACL/source/restore/CI/UAT NOT RUN. Gate unchanged.

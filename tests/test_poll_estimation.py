@@ -17,3 +17,13 @@ class PollEstimateTests(unittest.TestCase):
         self.assertIsNone(estimate_poll_presence([])["device_minutes"])
         with self.assertRaises(ContractError):estimate_poll_presence([self.row(26)])
         with self.assertRaises(ContractError):estimate_poll_presence([{**self.row(25),"channel_id":"GUARD"}])
+    def test_late_slot_bridges_gap_without_cross_device_or_user_merge(self):
+        a,b=self.row(25),self.row(35)
+        vdi=self.row(30,"VDI")
+        other=self.row(30,user="U2")
+        before=estimate_poll_presence([b,a,vdi,other])
+        self.assertEqual((before["device_minutes"],before["user_minutes"],len(before["sessions"])),(20,20,4))
+        bridge=self.row(30)
+        after=estimate_poll_presence([b,bridge,a,vdi,other])
+        self.assertEqual((after["device_minutes"],after["user_minutes"],len(after["sessions"])),(25,20,3))
+        self.assertEqual(after,estimate_poll_presence([other,vdi,a,bridge,b]))

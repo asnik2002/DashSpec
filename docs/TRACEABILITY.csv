@@ -144,3 +144,5 @@ M22-FR-001,docs/modules/M22.md,PASS,Fixture strict voice allowlist and on-device
 ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture raw five-field poll presence rule and session gap and union across PC VDI; real source and C03 acceptance NOT RUN
 M07-FR-001,docs/modules/M07.md,PASS,Separate estimated intervals versus confirmed intervals and unknown; real late revisions NOT RUN
 ADS-02-FR-011,docs/REQUIREMENTS.md,PASS,Fixture date correction and Ctrl gesture model and text matching; browser runtime NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture user union in trend ranking and matrices; explicit zero vs unknown; late slot gap bridge; actual SQL and revision NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c57 pairwise Pearson on compatible fixture rows model and Canvas calls; actual browser acceptance NOT RUN

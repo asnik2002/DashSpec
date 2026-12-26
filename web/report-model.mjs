@@ -50,12 +50,12 @@ export function createReportFixture(){
 }
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
 function acc(){return {count:0,known:0,mean:0,positive:0,unknown:0,provisional:0,peak:null}}
-function add(a,r){
+function add(a,r,poll=false){
   a.count++;if(r.day_status==="provisional")a.provisional++;
   if(r.value===null){a.unknown++;return}
-  a.known++;if(r.value>0)a.positive++;a.mean+=(r.value-a.mean)/a.known;a.peak=a.peak===null?r.value:Math.max(a.peak,r.value);
+  a.known++;if(r.value>0){a.positive++;if(poll){a.userSlots??=new Set();a.userSlots.add(JSON.stringify([r.dimensions.user_id,Date.parse(r.period.to)]))}}a.mean+=(r.value-a.mean)/a.known;a.peak=a.peak===null?r.value:Math.max(a.peak,r.value);
 }
-function result(a){return {...a,mean:a.known?a.mean:null}}
+function result(a,poll=false){const {userSlots,...rest}=a;return {...rest,mean:a.known?a.mean:null,...(poll?{userMinutes:a.known?(userSlots?.size??0)*5:null}:{})}}
 function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
@@ -80,20 +80,20 @@ export function buildReport(data,filters,view){
     if(!["closed","corrected","provisional"].includes(r.day_status)||(r.period.from.slice(0,10)===data.business_day&&r.day_status!=="provisional"))throw Error("Unsupported report maturity");
     if(r.value!==null&&(!Number.isFinite(r.value)||r.value<0||!["confirmed","provisional"].includes(r.quality)||!Number.isFinite(r.coverage)||r.coverage<=0||r.coverage>1))throw Error("Invalid known report evidence");
     if(poll){if(!usageRows.has(name))usageRows.set(name,[]);usageRows.get(name).push(r)}
-    add(total,r);add(get(daily,date),r);add(get(group,name),r);add(get(heat,JSON.stringify([name,date])),r);
+    add(total,r,poll);add(get(daily,date),r,poll);add(get(group,name),r,poll);add(get(heat,JSON.stringify([name,date])),r,poll);
     if(!profiles.has(name))profiles.set(name,{products:new Set(),users:new Set(),computers:new Set(),days:new Set(),positiveDays:new Set()});
-    if(crossDimension){const secondary=r.dimensions[crossDimension];add(get(cross,JSON.stringify([name,secondary])),r);crossCounts.set(secondary,(crossCounts.get(secondary)??0)+1)}
+    if(crossDimension){const secondary=r.dimensions[crossDimension];add(get(cross,JSON.stringify([name,secondary])),r,poll);crossCounts.set(secondary,(crossCounts.get(secondary)??0)+1)}
     const profile=profiles.get(name);profile.products.add(r.dimensions.product_id);profile.users.add(r.dimensions.user_id);profile.computers.add(r.dimensions.device_id);profile.days.add(date);if(r.value!==null&&r.value>0)profile.positiveDays.add(date);
     unique.products.add(r.dimensions.product_id);unique.users.add(r.dimensions.user_id);unique.computers.add(r.dimensions.device_id);
     if(r.value===null)unknown++;else {values.push(r.value);if(r.day_status==="provisional")knownPrelim++;else knownClosed++}
   }
   const days=[];for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){if(days.length>=366)throw Error("Report range exceeds 366 days");days.push(day(t))}
-  const groups=[...group].map(([name,a])=>({name,...result(a),usage:poll?estimatePollUsage(usageRows.get(name)):null,...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))})).sort((a,b)=>(poll?(b.usage.deviceMinutes??-1)-(a.usage.deviceMinutes??-1):(b.mean??-1)-(a.mean??-1))||a.name.localeCompare(b.name));
-  const trend=days.map(date=>({date,...result(daily.get(date)??acc())}));
-  const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>result(heat.get(JSON.stringify([g.name,date]))??acc()))}));
+  const groups=[...group].map(([name,a])=>({name,...result(a,poll),usage:poll?estimatePollUsage(usageRows.get(name)):null,...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))})).sort((a,b)=>(poll?((view==="users"?b.usage.userMinutes:b.usage.deviceMinutes)??-1)-((view==="users"?a.usage.userMinutes:a.usage.deviceMinutes)??-1):(b.mean??-1)-(a.mean??-1))||a.name.localeCompare(b.name));
+  const trend=days.map(date=>({date,...result(daily.get(date)??acc(),poll)}));
+  const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>result(heat.get(JSON.stringify([g.name,date]))??acc(),poll))}));
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
-  const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>result(cross.get(JSON.stringify([g.name,c]))??acc()))}))}:null;
-  return {view,dimension,crossMatrix,poll,usage:poll?estimatePollUsage(rows):null,unit:channels[filters.channel].unit,rows:rows.length,total:result(total),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
+  const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>result(cross.get(JSON.stringify([g.name,c]))??acc(),poll))}))}:null;
+  return {view,dimension,crossMatrix,poll,usage:poll?estimatePollUsage(rows):null,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
 }
 export function zoomRange(length,current,anchor,direction){
   if(!Number.isInteger(length)||length<1||!Array.isArray(current)||current.length!==2||!current.every(Number.isInteger)||current[0]<0||current[1]>=length||current[0]>current[1]||!Number.isFinite(anchor)||anchor<0||anchor>1||![1,-1].includes(direction))throw Error("Invalid zoom");
@@ -122,6 +122,10 @@ export function reportMeasure(point,metric){
     (point.known?(!Number.isFinite(point.mean)||point.mean<0):point.mean!==null))throw Error("Invalid report measure evidence");
   if(metric==="mean")return point.mean;
   if(metric==="estimated-hours")return point.known?point.positive*5/60:null;
+  if(metric==="estimated-user-hours"){
+    if(!Object.hasOwn(point,"userMinutes")||(point.known?(!Number.isSafeInteger(point.userMinutes)||point.userMinutes<0||point.userMinutes%5!==0||point.userMinutes>point.positive*5):point.userMinutes!==null))throw Error("Invalid user union evidence");
+    return point.userMinutes===null?null:point.userMinutes/60;
+  }
   if(metric==="known-share")return point.count?100*point.known/point.count:null;
   if(metric==="positive-share")return point.known?100*point.positive/point.known:null;
   throw Error("Unknown report measure");
@@ -152,5 +156,5 @@ export function reportPresentation(m,lang="ru"){
   };
   const p=profiles[m.view];if(!p)throw Error("Unknown report presentation");if(!m.poll)return {...p,kpis:[...p.kpis,...common]};
   const hrs=v=>v===null?null:v/60;
-  return {...p,ranking:L("Расчётное время ПО на ПК, ч","Estimated software-device hours"),columns:[...p.columns,[L("ПО×ПК, ч (оценка)","Software-device h (est.)"),g=>hrs(g.usage.deviceMinutes)],[L("Пользователи, ч (без наложений)","User h (overlap removed)"),g=>hrs(g.usage.userMinutes)],[L("Расчётные сеансы","Estimated sessions"),g=>g.usage.sessionCount]],kpis:[...p.kpis.slice(0,2),count(L("ПО×ПК, ч (оценка)","Software-device hours (est.)"),hrs(m.usage.deviceMinutes)),count(L("Пользователи, ч (без наложений)","User hours (overlap removed)"),hrs(m.usage.userMinutes)),count(L("Расчётные сеансы","Estimated sessions"),m.usage.sessionCount),...common]};
+  return {...p,ranking:m.view==="users"?L("Расчётное время пользователей без наложений, ч","Estimated user hours without overlap"):L("Расчётное время ПО на ПК, ч","Estimated software-device hours"),columns:[...p.columns,[L("ПО×ПК, ч (оценка)","Software-device h (est.)"),g=>hrs(g.usage.deviceMinutes)],[L("Пользователи, ч (без наложений)","User h (overlap removed)"),g=>hrs(g.usage.userMinutes)],[L("Расчётные сеансы","Estimated sessions"),g=>g.usage.sessionCount]],kpis:[...p.kpis.slice(0,2),count(L("ПО×ПК, ч (оценка)","Software-device hours (est.)"),hrs(m.usage.deviceMinutes)),count(L("Пользователи, ч (без наложений)","User hours (overlap removed)"),hrs(m.usage.userMinutes)),count(L("Расчётные сеансы","Estimated sessions"),m.usage.sessionCount),...common]};
 }

@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,46);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,47);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -668,4 +668,55 @@ test("Ctrl dragging must retain modifier, valid pointer and a distinct widget ta
   assert.equal(ctrlDropTarget(g,e,"table"),"table");assert.equal(ctrlDropTarget(g,{...e,ctrlKey:false},"table"),null);
   assert.equal(ctrlDropTarget(g,{...e,pointerId:2},"table"),null);assert.equal(ctrlDropTarget(g,e,"trend"),null);
   assert.equal(ctrlDropTarget(g,{...e,clientX:1,clientY:1},"table"),null);
+});
+
+test("POLL zero evidence is not unknown; invalid evidence fails closed",()=>{
+  const row={...structuredClone(reportData.metrics[0]),value:0};
+  assert.deepEqual(estimatePollUsage([row]),{deviceMinutes:0,userMinutes:0,sessionCount:0,sessions:[]});
+  assert.equal(estimatePollUsage([{...row,value:null}]).userMinutes,null);
+  for(const patch of [{value:2},{coverage:0},{coverage:2},{quality:"conflict"},{day_status:"incomplete"}])
+    assert.throws(()=>estimatePollUsage([{...row,...patch}]));
+});
+test("late POLL slot bridges two estimates irrespective of arrival order; provisional retained",()=>{
+  const r=structuredClone(reportData.metrics[0]),slot=(minute,day_status="closed")=>({...r,day_status,period:{from:new Date(Date.UTC(2026,11,25,8,minute-5)).toISOString(),to:new Date(Date.UTC(2026,11,25,8,minute)).toISOString()}});
+  const a=slot(25),b=slot(35),bridge=slot(30,"provisional");
+  assert.equal(estimatePollUsage([b,a]).sessionCount,2);
+  const e=estimatePollUsage([b,a,bridge]);
+  assert.deepEqual(e,estimatePollUsage([bridge,a,b]));
+  assert.equal(e.sessionCount,1);assert.equal(e.deviceMinutes,15);assert.equal(e.sessions[0].preliminary,true);
+});
+test("user trend, heat and cross-matrix union across concurrent software and PC/VDI",()=>{
+  const base=structuredClone(reportData.metrics[0]),record=(product_id,user_id,device_id,minute,value=1)=>({...base,dimensions:{product_id,user_id,device_id},period:{from:new Date(Date.UTC(2026,11,25,8,minute-5)).toISOString(),to:new Date(Date.UTC(2026,11,25,8,minute)).toISOString()},value,day_status:"closed"});
+  const metrics=[record("CAD","U1","PC",25),record("CAD","U1","VDI",25),record("CAD2","U1","PC",25),record("CAD","U2","PC",25),record("CAD","U2","PC",30)];
+  const m=buildReport({data_mode:"fixture",business_day:"2026-12-26",metrics},{...rf,from:"2026-12-25",to:"2026-12-26"},"users");
+  assert.deepEqual(m.groups.map(g=>[g.name,g.usage.userMinutes,g.usage.deviceMinutes]),[["U2",10,10],["U1",5,15]]);
+  assert.equal(m.total.userMinutes,15);assert.equal(m.usage.userMinutes,15);
+  assert.equal(reportMeasure(m.trend[0],"estimated-user-hours"),15/60);assert.equal(reportMeasure(m.trend[0],"estimated-hours"),25/60);
+  assert.equal(reportMeasure(m.trend[1],"estimated-user-hours"),null);
+  assert.equal(m.matrix.find(r=>r.name==="U1").cells[0].userMinutes,5);
+  const cross=m.crossMatrix;assert.equal(cross.rows.find(r=>r.name==="U1").cells[cross.columns.indexOf("CAD")].userMinutes,5);
+  assert.equal(reportTrendSeries(m,[0,1])[0].points[0].userMinutes,10);
+  assert.throws(()=>reportMeasure({...m.trend[0],userMinutes:50},"estimated-user-hours"));
+});
+
+import {pairedCorrelation} from "../web/multi-charts.mjs";
+test("c57 correlation matrix uses only paired known readings and reports sample counts",()=>{
+  const c=catalog.find(r=>r.id==="c57");assert.equal(c.renderer,"product-correlation");
+  assert.equal(validateSettings({chart:"c57"},catalog).chart,"c57");
+  const m=prepareMulti(c.renderer,multiRows),{ctx,calls}=fakeCanvas();
+  assert.equal(m.correlation.length,3);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    assert.equal(m.correlation[i][j].n,m.correlation[j][i].n);
+    const a=m.correlation[i][j].value,b=m.correlation[j][i].value;
+    if(a===null)assert.equal(b,null);else assert.ok(Math.abs(a-b)<1e-12);
+  }
+  const result=drawMulti(ctx,640,300,m,defaultSettings,{fg:"#fff",line:"#aaa",unit:"process",tr:k=>k});
+  assert.ok(calls.length>10);assert.match(result.text,/pair counts by cell/);
+});
+test("correlation exact positive and negative relation, zero variance, missing and count limits",()=>{
+  const a=[1,2,null,4,0],b=[2,4,100,8,0];assert.deepEqual(pairedCorrelation(a,b),{n:4,value:1});
+  assert.equal(pairedCorrelation([0,1,2],[4,2,0]).value,-1);
+  assert.deepEqual(pairedCorrelation([1,1,1],[1,2,3]),{n:3,value:null});
+  assert.deepEqual(pairedCorrelation([1,null,2],[2,5,4]),{n:2,value:null});
+  assert.throws(()=>pairedCorrelation([1],[1,2]));
 });
