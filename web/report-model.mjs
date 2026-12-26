@@ -51,7 +51,7 @@ export function createReportFixture(){
 }
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
-const reportCache=new WeakMap();
+const reportCache=new WeakMap(),sharedPollSessions=new WeakMap();
 function cacheBucket(data){
   if(!data||!Array.isArray(data.metrics)||!Object.isFrozen(data.metrics)||!data.metrics.length||!Object.isFrozen(data.metrics[0])||!Object.isFrozen(data.metrics[0].period))return null;
   let bucket=reportCache.get(data);if(!bucket){bucket=new Map();reportCache.set(data,bucket)}return bucket;
@@ -99,7 +99,21 @@ export function buildReport(data,filters,view){
   }
   const days=[];for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){if(days.length>=366)throw Error("Report range exceeds 366 days");days.push(day(t))}
   const trend=days.map(date=>({date,...result(daily.get(date)??acc(),poll)}));
-  const usage=poll?aggregatePollStream(rows,{collectSessions:true}):null;
+  // The session estimator is independent of the report group dimension. Share only for immutable evidence.
+  let usage=null;
+  if(poll){
+    const sessionKey=bucket?JSON.stringify([filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
+    let sessionBucket=bucket?sharedPollSessions.get(data):null;
+    usage=sessionBucket?.get(sessionKey)??null;
+    if(!usage){
+      usage=aggregatePollStream(rows,{collectSessions:true});
+      if(bucket){
+        if(!sessionBucket){sessionBucket=new Map();sharedPollSessions.set(data,sessionBucket)}
+        if(sessionBucket.size>=6)sessionBucket.delete(sessionBucket.keys().next().value);
+        sessionBucket.set(sessionKey,usage);
+      }
+    }
+  }
   // Consume the existing session estimator once. Avoid retaining duplicate per-group session arrays.
   const byGroup=new Map(),sessionByDay=new Map(),sessionByCross=new Map();
   if(usage)for(const s of usage.sessions){
