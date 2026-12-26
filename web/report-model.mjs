@@ -252,3 +252,19 @@ export function concurrentUserDayPoints(entry){
  const start=Date.parse(entry.date);
  return Array.from({length:288},(_,i)=>{const t=start+i*POLL_STEP,users=entry.slots.get(t);return {time:iso(t+POLL_STEP),count:users?users.size:null,users:users?[...users].sort():[]}});
 }
+
+export function concurrentComputersByDay(data,filters){
+ const days=new Map();
+ for(const r of filterRows(data,filters)){
+  if(r.source.channel_id!=="POLL"||r.definition_version!=="fixture-poll-presence-v2")throw Error("Unsupported computer presence evidence");
+  if(r.value===null)continue;
+  const date=r.period.from.slice(0,10),slot=Date.parse(r.period.from);
+  if(!days.has(date))days.set(date,new Map());const slots=days.get(date);
+  if(!slots.has(slot))slots.set(slot,new Map());const devices=slots.get(slot);
+  if(r.value>0){const id=r.dimensions.device_id;if(!devices.has(id))devices.set(id,new Set());devices.get(id).add(r.dimensions.product_id)}
+ }
+ const result=[];for(let t=Date.parse(filters.from);t<=Date.parse(filters.to);t+=DAY){const date=day(t),slots=days.get(date)??new Map();result.push({date,peak:slots.size?[...slots.values()].reduce((a,b)=>Math.max(a,b.size),0):null,observed:slots.size,slots})}return result;
+}
+export function concurrentComputerDayPoints(entry){
+ const start=Date.parse(entry.date);return Array.from({length:288},(_,i)=>{const t=start+i*POLL_STEP,devices=entry.slots.get(t);return {time:iso(t+POLL_STEP),count:devices?devices.size:null,devices:devices?[...devices].map(([device,products])=>({device,products:[...products].sort()})).sort((a,b)=>a.device.localeCompare(b.device)):[]}});
+}
