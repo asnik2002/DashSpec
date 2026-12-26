@@ -106,7 +106,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     for(const id of ep.zoomOrder){const card=el("fieldset",undefined,"report-element-card"),l=el("label",t(id)),i=el("input");i.type="checkbox";i.checked=ep.zoom[id].visible;i.disabled=id==="reset";i.onchange=()=>{const next=structuredClone(ep);next.zoom[id].visible=i.checked;changeElements(next)};l.append(i);card.append(l);orderTools(card,"zoom",id,ep.zoomOrder);elementGrid.append(card)}
     elements.append(elementGrid);details.append(elements);
     // Column profiles share the existing report draft/history rather than a second storage path.
-    const tableDetails=el("details",undefined,"report-elements-config");tableDetails.append(el("summary",en?"Table columns: order, width, pinning, formats":"Колонки таблиц: порядок, ширина, закрепление, формат");
+    const tableDetails=el("details",undefined,"report-elements-config");tableDetails.append(el("summary",en?"Table columns: order, width, pinning, formats":"Колонки таблиц: порядок, ширина, закрепление, формат"));
     for(const kind of ["groups","sessions"]){
       const columns=config.tables[kind],block=el("fieldset",undefined,"report-config-card");
       block.append(el("legend",kind==="groups"?(en?"Group table":"Таблица групп"):(en?"Session table":"Таблица сеансов"));
