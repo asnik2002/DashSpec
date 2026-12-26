@@ -1,5 +1,5 @@
 import {updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "./report-columns.mjs";
-import {pageReportRows,boundedFrequency} from "./report-window.mjs";
+import {pageReportRows,boundedFrequency,virtualReportWindow} from "./report-window.mjs";
 import {kpiIds,kpiCaptions,zoomIds,validateReportElements,reorderReportElement,reportKpiPresentation} from "./report-elements.mjs";
 import {renderPollGantt} from "./poll-gantt-ui.mjs";
 import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs";
@@ -353,8 +353,30 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const hd=el("thead");hd.append(header);tt.append(hd);const bd=el("tbody");
   const tableFilters={};
   function pagedRows(source,scope,body,parent,size,values,renderRow){
-    let page=0;const bar=el("div",undefined,"report-toolbar paged-report"),prev=el("button",en?"Previous":"Назад"),next=el("button",en?"Next":"Далее"),status=el("span");status.setAttribute("role","status");bar.append(prev,next,status);parent.append(bar);
-    function draw(reset=false){if(reset)page=0;const active=hasTableRecordFilter(view,scope),p=pageReportRows(source,{page,size,match:r=>!active||tableRecordMatches(view,scope,values(r))});page=p.index;body.replaceChildren(...p.rows.map(renderRow));prev.disabled=page===0;next.disabled=page>=p.pages-1;status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+p.pages+" · "+p.total+"/"+p.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");}
+    let page=0,pageData=null,virtual=false,lastWindow=-1;
+    const viewport=body.closest?.(".table-wrap"),bar=el("div",undefined,"report-toolbar paged-report"),prev=el("button",en?"Previous":"Назад"),next=el("button",en?"Next":"Далее"),status=el("span");
+    status.setAttribute("role","status");bar.append(prev,next,status);parent.append(bar);
+    const spacer=(height,cols)=>{const tr=el("tr",undefined,"report-virtual-spacer"),td=el("td");td.colSpan=cols;td.style.height=height+"px";tr.append(td);return tr};
+    function paint(){
+      if(!pageData)return;
+      if(!virtual){body.replaceChildren(...pageData.rows.map(renderRow));return}
+      const window=virtualReportWindow(pageData.rows.length,viewport?.scrollTop??0,34,viewport?.clientHeight||420);
+      if(window.start===lastWindow)return;lastWindow=window.start;
+      const nodes=[];if(window.top)nodes.push(spacer(window.top,body.parentElement?.tHead?.rows?.[0]?.cells?.length??1));
+      for(const item of pageData.rows.slice(window.start,window.end)){const node=renderRow(item);node.classList.add("report-virtual-row");nodes.push(node)}
+      if(window.bottom)nodes.push(spacer(window.bottom,body.parentElement?.tHead?.rows?.[0]?.cells?.length??1));
+      body.replaceChildren(...nodes);
+    }
+    function draw(reset=false){
+      if(reset)page=0;
+      const active=hasTableRecordFilter(view,scope);
+      pageData=pageReportRows(source,{page,size,match:r=>!active||tableRecordMatches(view,scope,values(r))});page=pageData.index;
+      virtual=Boolean(viewport&&pageData.rows.length>80);
+      if(viewport){viewport.classList.toggle("report-virtual-viewport",virtual);viewport.scrollTop=0}
+      lastWindow=-1;paint();prev.disabled=page===0;next.disabled=page>=pageData.pages-1;
+      status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+pageData.pages+" · "+pageData.total+"/"+pageData.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");
+    }
+    viewport?.addEventListener?.("scroll",()=>{if(virtual)paint()},{passive:true});
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
   }
   const groupValues=g=>[g.name,...[...content.columns.map(c=>c[1](g)),g.count,g.known,g.unknown,g.provisional,...(m.poll?[]:[g.mean,g.peak])].map(v=>typeof v==="number"?fmt(v):v===null?"—":String(v))];
