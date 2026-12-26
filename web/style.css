@@ -153,3 +153,16 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .gantt-tick:last-child{text-align:right}
 .gantt-tick-major{font-weight:700;color:var(--text)}
 .gantt-track{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) calc(4.1667% - 1px),color-mix(in srgb,var(--line) 55%,transparent) 4.1667%)}
+
+.concurrent-users{margin-bottom:12px;min-width:0}
+.concurrent-users-detail{display:grid;grid-template-columns:minmax(0,3fr) minmax(160px,1fr);gap:12px;margin-top:12px}
+.concurrent-users-detail>*{min-width:0}
+.concurrent-user-plot{height:180px;display:grid;grid-template-columns:repeat(288,minmax(3px,1fr));align-items:stretch;overflow-x:auto;gap:0}
+.concurrent-user-bar{position:relative;padding:0!important;min-width:0;border:0!important;border-radius:0!important;background:transparent!important}
+.concurrent-user-bar:after{content:"";position:absolute;bottom:0;left:0;right:0;height:max(2px,var(--bar-height));background:#39b7bd}
+.concurrent-user-bar.unknown:after{height:2px;background:#687581}
+.concurrent-user-bar[aria-pressed=true]:after,.concurrent-user-bar:hover:after{background:#eab35b}
+.concurrent-user-axis{display:flex;justify-content:space-between;font-size:10px;min-width:864px}
+.concurrent-users-detail>div:first-child{overflow-x:auto}
+.concurrent-user-list{max-height:290px;overflow:auto}
+@media(max-width:750px){.concurrent-users-detail{grid-template-columns:minmax(0,1fr)}}
