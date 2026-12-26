@@ -8,14 +8,14 @@ export const kpiCaptions=Object.freeze({
  primary1:["Основной показатель 1","Primary metric 1"],primary2:["Основной показатель 2","Primary metric 2"],primary3:["Основной показатель 3 (не POLL)","Primary metric 3 (non-POLL)"],primary4:["Основной показатель 4 (не POLL)","Primary metric 4 (non-POLL)"],deviceHours:["ПО × ПК, расч. ч","Software-device hours"],userHours:["Пользователи без наложений, ч","User hours without overlap"],sessions:["Расчётные сеансы","Estimated sessions"],received:["Получено наблюдений","Received observations"],provisional:["Предварительные","Provisional"]
 });
 export function defaultReportElements(){
- return {columns:7,kpiOrder:[...kpiIds],kpis:Object.fromEntries(kpiIds.map(id=>[id,{visible:true,titleRu:"",titleEn:"",color:"#39b7bd",fontSize:24,span:1}])),zoomOrder:[...zoomIds],zoom:Object.fromEntries(zoomIds.map(id=>[id,{visible:true}]))};
+ return {columns:7,kpiOrder:[...kpiIds],kpis:Object.fromEntries(kpiIds.map(id=>[id,{visible:true,titleRu:"",titleEn:"",color:"#39b7bd",fontSize:24,span:1,minHeight:0,labelSize:14}])),zoomOrder:[...zoomIds],zoom:Object.fromEntries(zoomIds.map(id=>[id,{visible:true}]))};
 }
 const order=(a,ids)=>Array.isArray(a)&&a.length===ids.length&&new Set(a).size===ids.length&&a.every(x=>ids.includes(x));
 export function validateReportElements(c){
  if(!exact(c,["columns","kpiOrder","kpis","zoomOrder","zoom"])||![2,3,4,5,6,7].includes(c.columns)||!order(c.kpiOrder,kpiIds)||!order(c.zoomOrder,zoomIds)||!exact(c.kpis,kpiIds)||!exact(c.zoom,zoomIds))throw Error("Invalid report elements");
- for(const id of kpiIds){const v=c.kpis[id];if(!(exact(v,["visible","titleRu","titleEn","color","fontSize"])||exact(v,["visible","titleRu","titleEn","color","fontSize","span"]))||Object.hasOwn(v,"span")&&(!Number.isInteger(v.span)||v.span<1||v.span>7)||typeof v.visible!=="boolean"||mandatory.includes(id)&&!v.visible||!text(v.titleRu)||!text(v.titleEn)||!/^#[0-9a-f]{6}$/i.test(v.color)||!Number.isInteger(v.fontSize)||v.fontSize<14||v.fontSize>36)throw Error("Invalid KPI "+id)}
+ for(const id of kpiIds){const v=c.kpis[id];if(!v||!exact(v,["visible","titleRu","titleEn","color","fontSize",...["span","minHeight","labelSize"].filter(k=>Object.hasOwn(v,k))])||Object.hasOwn(v,"minHeight")&&(!Number.isInteger(v.minHeight)||v.minHeight<0||v.minHeight>320)||Object.hasOwn(v,"labelSize")&&(!Number.isInteger(v.labelSize)||v.labelSize<10||v.labelSize>24)||Object.hasOwn(v,"span")&&(!Number.isInteger(v.span)||v.span<1||v.span>7)||typeof v.visible!=="boolean"||mandatory.includes(id)&&!v.visible||!text(v.titleRu)||!text(v.titleEn)||!/^#[0-9a-f]{6}$/i.test(v.color)||!Number.isInteger(v.fontSize)||v.fontSize<14||v.fontSize>36)throw Error("Invalid KPI "+id)}
  for(const id of zoomIds)if(!exact(c.zoom[id],["visible"])||typeof c.zoom[id].visible!=="boolean"||id==="reset"&&!c.zoom[id].visible)throw Error("Reset zoom must remain available");
- const next=structuredClone(c);for(const id of kpiIds)next.kpis[id].span??=1;return next;
+ const next=structuredClone(c);for(const id of kpiIds){next.kpis[id].span??=1;next.kpis[id].minHeight??=0;next.kpis[id].labelSize??=14;}return next;
 }
 export function reorderReportElement(c,kind,from,to){
  const next=validateReportElements(c),key=kind==="kpi"?"kpiOrder":kind==="zoom"?"zoomOrder":null;if(!key||!next[key].includes(from)||!next[key].includes(to))throw Error("Invalid element reorder");
