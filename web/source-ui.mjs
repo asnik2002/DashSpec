@@ -171,3 +171,5 @@ export function renderExecutive(host,report,source,f,lang,config=defaultExecutiv
  const top=el("div",undefined,"utility-grid");top.append(rankPanel(L("По средней утилизации лицензий (DEMO), %","By mean license utilization (DEMO), %"),s.licenseRanking,lang),rankPanel(L("Недоиспользуемые лицензии (<20%, DEMO)","Underused licenses (<20%, DEMO)"),s.licenseUnderused,lang),rankPanel(L("Риск насыщения (≥85%, DEMO)","Near-capacity risk (≥85%, DEMO)"),s.licenseNearCapacity,lang),rankPanel(L("По одновременному ПО","By concurrent software"),s.users,lang),rankPanel(L("ПО по числу пользователей","Software by user count"),s.products,lang),rankPanel(L("По часам пользователей без наложений","By user hours without overlaps"),s.hours,lang));section.append(el("p",L("Средняя утилизация лицензий (DEMO), %: ","Mean license utilization (DEMO), %: ")+format(s.licenseAverage,lang)),el("h3",L("Топ-10","Top 10")),top);
  if(s.provisional)section.append(el("p",L("Есть предварительные наблюдения текущего дня.","Contains provisional observations from the current day."),"report-note"));host.prepend(section);
 }
+
+/* analytics-statistics-ui: revision 2026-12-27 */
