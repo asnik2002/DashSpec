@@ -1,0 +1,19 @@
+{
+  "contracts_approved": "NOT RUN",
+  "sql_environment": "NOT RUN",
+  "source_permissions": "NOT RUN",
+  "unit_contract": "PASS",
+  "sql_migrations": "NOT RUN",
+  "security_negative": "NOT RUN",
+  "real_source_integrations": "NOT RUN",
+  "integration": "NOT RUN",
+  "late_revision": "NOT RUN",
+  "acl_export": "NOT RUN",
+  "sql_load": "NOT RUN",
+  "restore": "NOT RUN",
+  "upgrade": "NOT RUN",
+  "uat": "NOT RUN",
+  "operations_approval": "NOT RUN",
+  "production_approval": "NOT RUN",
+  "rollback_verified": "NOT RUN"
+}

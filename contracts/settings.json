@@ -1,0 +1,14 @@
+{
+  "schema_version": "0.1.0",
+  "status": "PROPOSED_NOT_FROZEN",
+  "scope_order": ["system", "organization", "role", "user", "dashboard", "widget", "axis_series"],
+  "definitions": {
+    "ingest.refresh_minutes": {"owner":"M06","type":"integer","minimum":1,"maximum":1440,"default":5},
+    "ingest.batch_size": {"owner":"M05","type":"integer","minimum":1,"maximum":100000,"default":1000},
+    "ingest.timeout_seconds": {"owner":"M05","type":"integer","minimum":1,"maximum":3600,"default":30},
+    "ingest.retry_limit": {"owner":"M23","type":"integer","minimum":0,"maximum":20,"default":3},
+    "ui.theme": {"owner":"M14","type":"enum","values":["light","dark","high-contrast"],"default":"light"},
+    "ui.font_size": {"owner":"M14","type":"integer","minimum":8,"maximum":72,"default":12},
+    "api.page_size_max": {"owner":"M00","type":"integer","minimum":1,"maximum":10000,"default":1000}
+  }
+}

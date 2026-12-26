@@ -1,0 +1,256 @@
+{
+  "synthetic": true,
+  "contracts": {
+    "C-01": {
+      "organization_id": "fixture-org",
+      "department_id": null,
+      "user_id": null,
+      "device_id": null,
+      "product_id": "fixture-product",
+      "version_id": null,
+      "project_id": null,
+      "mapping_version": "fixture-map-v1",
+      "valid_from": "2026-12-25T08:00:00Z",
+      "valid_to": null
+    },
+    "C-02": {
+      "source_id": "SRC-POLL",
+      "channel_id": "POLL",
+      "event_id": "fixture:1",
+      "event_type": "fixture-observation",
+      "event_time_utc": "2026-12-25T08:00:00Z",
+      "received_at_utc": "2026-12-25T09:00:00Z",
+      "device_id": null,
+      "user_id": null,
+      "executable_id": null,
+      "process_instance_id": null,
+      "payload": {},
+      "quality": "provisional",
+      "schema_version": "0.1.0",
+      "revision": 1,
+      "data_mode": "fixture",
+      "day_status": "provisional"
+    },
+    "C-03": {
+      "session_id": "fixture-session",
+      "start": "2026-12-25T08:00:00Z",
+      "end": null,
+      "process_state": "unknown",
+      "segments": [],
+      "metrics": [
+        {
+          "metric_id": "fixture.runtime",
+          "value": null,
+          "unit": "s",
+          "quality": "unknown",
+          "provenance": {
+            "source_id": "SRC-POLL",
+            "channel_id": "POLL",
+            "source_record_refs": [
+              "fixture:1"
+            ],
+            "mapping_version": "fixture-map-v1",
+            "rule_version": "fixture-rule-v1",
+            "resolution_reason": "fixture",
+            "revision": 1
+          }
+        }
+      ],
+      "provenance": {
+        "source_id": "SRC-POLL",
+        "channel_id": "POLL",
+        "source_record_refs": [
+          "fixture:1"
+        ],
+        "mapping_version": "fixture-map-v1",
+        "rule_version": "fixture-rule-v1",
+        "resolution_reason": "fixture",
+        "revision": 1
+      },
+      "completeness": null,
+      "day_status": "provisional"
+    },
+    "C-04": {
+      "vendor": "fixture-vendor",
+      "pool": "fixture-pool",
+      "feature": "fixture-feature",
+      "entitlement_snapshot": {},
+      "event_type": "snapshot",
+      "license_session": null,
+      "event_time_utc": "2026-12-25T08:00:00Z",
+      "provenance": {
+        "source_id": "SRC-GUARD",
+        "channel_id": "GUARD",
+        "source_record_refs": [
+          "fixture:1"
+        ],
+        "mapping_version": "fixture-map-v1",
+        "rule_version": "fixture-rule-v1",
+        "resolution_reason": "fixture",
+        "revision": 1
+      },
+      "reason": null,
+      "confidence": null,
+      "billable_units": null,
+      "capacity_history": []
+    },
+    "C-05": {
+      "metric_id": "fixture.runtime",
+      "definition_version": "1",
+      "dimensions": {},
+      "period": {
+        "from": "2026-12-25T08:00:00Z",
+        "to": "2026-12-25T09:00:00Z"
+      },
+      "grain": "hour",
+      "value": null,
+      "unit": "s",
+      "quality": "unknown",
+      "coverage": null,
+      "source": {
+        "source_id": "SRC-POLL",
+        "channel_id": "POLL",
+        "source_record_refs": [
+          "fixture:1"
+        ],
+        "mapping_version": "fixture-map-v1",
+        "rule_version": "fixture-rule-v1",
+        "resolution_reason": "fixture",
+        "revision": 1
+      },
+      "authorization_context": "fixture",
+      "computed_at": "2026-12-25T09:00:00Z",
+      "day_status": "provisional",
+      "comparison_compatible": false
+    },
+    "C-06": {
+      "job_id": "fixture-job",
+      "type": "fixture-import",
+      "idempotency_key": "fixture-key",
+      "status": "queued",
+      "attempt": 0,
+      "cursor": null,
+      "progress": 0,
+      "error_code": null,
+      "created_at": "2026-12-25T08:00:00Z",
+      "updated_at": "2026-12-25T08:00:00Z",
+      "cancellation_requested": false,
+      "retry_policy": {}
+    },
+    "C-07": {
+      "definition_id": "fixture-board",
+      "version": 1,
+      "datasets": [],
+      "filters": {},
+      "widget_bindings": {},
+      "visualizations": [],
+      "layout": {},
+      "theme": "light",
+      "authorized_action": "view",
+      "state": "draft",
+      "source_profile_version": null,
+      "settings": {}
+    },
+    "C-08": {
+      "principal": "fixture-principal",
+      "roles": [
+        "viewer"
+      ],
+      "scope": [
+        "fixture-org"
+      ],
+      "field_policy": {},
+      "row_policy": {},
+      "audit_event": "fixture-read",
+      "correlation_id": "fixture-request"
+    },
+    "C-09": {
+      "report_id": "fixture-report",
+      "criteria": {},
+      "data_version": "fixture-v1",
+      "metric_versions": {},
+      "output_format": "csv",
+      "job_id": "fixture-job",
+      "status": "queued",
+      "access_scope": [
+        "fixture-org"
+      ],
+      "snapshot_lineage": [
+        {
+          "source_id": "SRC-POLL",
+          "channel_id": "POLL",
+          "source_record_refs": [
+            "fixture:1"
+          ],
+          "mapping_version": "fixture-map-v1",
+          "rule_version": "fixture-rule-v1",
+          "resolution_reason": "fixture",
+          "revision": 1
+        }
+      ],
+      "day_status": "provisional"
+    },
+    "C-10": {
+      "scenario_id": "fixture-scenario",
+      "input": {},
+      "version": 1,
+      "baseline": {},
+      "proposed_result": {},
+      "assumptions": [],
+      "uncertainty": {},
+      "evidence_refs": [],
+      "status": "draft",
+      "approval": null
+    },
+    "C-11": {
+      "component": "fixture-source",
+      "source_id": "SRC-POLL",
+      "channel_id": "POLL",
+      "observed_at": "2026-12-25T09:00:00Z",
+      "status": "unknown",
+      "lag_seconds": null,
+      "backlog": null,
+      "last_success": null,
+      "error_category": null
+    },
+    "SourceCapability": {
+      "source": {
+        "source_id": "SRC-POLL",
+        "channel_id": "POLL"
+      },
+      "metric_id": "fixture.runtime",
+      "unit": "s",
+      "semantic_id": "fixture.process-runtime",
+      "available": true,
+      "history_available": true,
+      "mapping_version": "fixture-map-v1"
+    },
+    "PriorityProfile": {
+      "product_id": "fixture-product",
+      "metric_id": "fixture.runtime",
+      "version": 1,
+      "mode": "strict",
+      "ordered_sources": [
+        {
+          "source_id": "SRC-POLL",
+          "channel_id": "POLL"
+        }
+      ],
+      "max_lag_seconds": 600,
+      "min_coverage": 0.9,
+      "scope": "fixture-org"
+    },
+    "Error": {
+      "code": "INVALID_INPUT",
+      "message": "fixture error",
+      "correlation_id": "fixture-request"
+    },
+    "Page": {
+      "items": [],
+      "offset": 0,
+      "limit": 10,
+      "total": 0,
+      "next_offset": null
+    }
+  }
+}
