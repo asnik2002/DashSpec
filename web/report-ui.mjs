@@ -109,7 +109,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     const tableDetails=el("details",undefined,"report-elements-config");tableDetails.append(el("summary",en?"Table columns: order, width, pinning, formats":"Колонки таблиц: порядок, ширина, закрепление, формат"));
     for(const kind of ["groups","sessions"]){
       const columns=config.tables[kind],block=el("fieldset",undefined,"report-config-card");
-      block.append(el("legend",kind==="groups"?(en?"Group table":"Таблица групп"):(en?"Session table":"Таблица сеансов"));
+      block.append(el("legend",kind==="groups"?(en?"Group table":"Таблица групп"):(en?"Session table":"Таблица сеансов")));
       const patch=(next)=>{resetTableColumnFilterScope(view,kind);update({...config,tables:{...config.tables,[kind]:next}})};
       for(const id of columns.order){
         const item=columns.items[id],line=el("div",undefined,"report-toolbar");line.append(el("strong",id));
