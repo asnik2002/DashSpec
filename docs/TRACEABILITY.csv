@@ -107,3 +107,7 @@ M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped as-of revision resolver on th
 M24-FR-002,docs/modules/M24.md,PASS,Fixture batch/job recovery and fencing/health sequence; real SQL backup restore upgrade NOT RUN
 M25-FR-004,docs/modules/M25.md,PASS,Bounded local CPU-only benchmark 100k fixtures; SQL concurrent load and SLO NOT RUN
 M14-FR-004,docs/modules/M14.md,PASS,Fixture ECDF and Tukey box model; runtime and complete visual acceptance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,13 new fixture catalog positions model and Canvas call tests; runtime and full visual acceptance NOT RUN
+M14-FR-006,docs/modules/M14.md,PASS,Fixture config import preview export append version and rejection tests; production ACL/browser NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture provenance UTC quality and chart scope negative tests; actual API ACL browser NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture comparison quality guards; actual source reconciliation NOT RUN

@@ -5,7 +5,7 @@ import {defaultSettings,validateSettings,effectiveSettings,publish,rollback,deco
 const catalog=JSON.parse(readFileSync(new URL("../web/catalog.json",import.meta.url),"utf8"));
 const data=parseFixtures(JSON.parse(readFileSync(new URL("../web/fixture.json",import.meta.url),"utf8")));
 const f={channel:"POLL",product:"fixture-CAD-A",user:"",device:"",from:"2026-12-21",to:"2026-12-26"};
-test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,11);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
+test("119 ordered entries and explicit unsupported",()=>{assert.equal(catalog.length,119);assert.equal(new Set(catalog.map(x=>x.id)).size,119);assert.equal(catalog.filter(x=>x.status==="fixture-renderer").length,24);assert.equal(catalog.find(x=>x.id==="c26").status,"not-implemented")});
 test("zero and unknown separate, today provisional",()=>{const rows=filterRows(data,f);assert.equal(rows.length,6);assert.equal(rows[2].value,0);assert.equal(rows[3].value,null);assert.equal(summary(rows).known,5);assert.equal(summary(rows).provisional,1)});
 test("scoped filter, no source addition",()=>{assert.equal(filterRows(data,{...f,channel:"GUARD"}).every(x=>x.source.channel_id==="GUARD"),true);assert.equal(filterRows(data,{...f,user:"not-present"}).length,0)});
 test("reject invalid range",()=>assert.throws(()=>filterRows(data,{...f,from:"2026-12-27"})));
@@ -38,3 +38,89 @@ test("ECDF ties, zero, missing and terminal fraction",()=>{assert.deepEqual(ecdf
 test("Tukey box uses explicit quantile and observed whiskers",()=>{const r=boxSummary([0,1,2,3,100,null]);assert.deepEqual(r,{known:5,missing:1,summary:{q1:1,median:2,q3:3,lower:0,upper:3,outliers:[100],min:0,max:100}});assert.equal(boxSummary([null]).summary,null);assert.equal(boxSummary([5]).summary.median,5);assert.equal(validateSettings({chart:"c27"},catalog).chart,"c27")});
 
 test("comparison rejects unequal coverage or grain",()=>{const changed=structuredClone(data);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT")r.coverage=.5;assert.equal(compare(changed,f,"GUARD","SESS-COUNT").every(x=>x.delta===null),true);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT"){r.coverage=1;r.grain="day"}assert.equal(compare(changed,f,"GUARD","SESS-COUNT").every(x=>!x.compatible),true)});
+
+import {advancedTypes,prepareAdvanced,drawAdvanced} from "../web/advanced-charts.mjs";
+import {exportConfig,importConfig,assertCompatibleChartRows} from "../web/model.mjs";
+const sampleRows=values=>values.map((value,i)=>({period:{from:new Date(Date.UTC(2026,11,21+i,8)).toISOString()},value,day_status:i===values.length-1?"provisional":"closed"}));
+const advancedIds=["c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"];
+// Canvas call-level smoke, not a real browser or visual acceptance.
+function fakeCanvas(){
+  const calls=[];
+  return {calls,ctx:new Proxy({},{
+    get(target,prop){if(prop in target)return target[prop];return (...args)=>{
+      assert.ok(args.filter(x=>typeof x==="number").every(Number.isFinite),String(prop));calls.push([prop,...args]);
+    }},
+    set(target,prop,value){target[prop]=value;return true;}
+  })};
+}
+for(const id of advancedIds)test("advanced fixture preset "+id+" model and canvas calls",()=>{
+  const entry=catalog.find(r=>r.id===id);
+  assert.equal(entry.status,"fixture-renderer");assert.ok(Object.hasOwn(advancedTypes,entry.renderer));
+  assert.equal(validateSettings({chart:id},catalog).chart,id);
+  const model=prepareAdvanced(entry.renderer,sampleRows([0,3,3,7]));
+  const {ctx,calls}=fakeCanvas(),text=drawAdvanced(ctx,640,300,entry.renderer,model,defaultSettings,{fg:"#ffffff",line:"#aaaaaa",unit:"process",tr:k=>k});
+  assert.ok(calls.length>=8);assert.match(text,/provisional: 1/);assert.equal(model.known,4);
+  assert.equal(prepareAdvanced(entry.renderer,sampleRows([null])).empty,true);
+});
+test("frequency presets count samples not summed observations",()=>{
+  for(const renderer of ["pie","doughnut","pareto"]){
+    const m=prepareAdvanced(renderer,sampleRows([0,0,10,null]));assert.equal(m.known,3);assert.equal(m.missing,1);
+    assert.deepEqual(m.frequencies.map(r=>[r.value,r.count]),[[0,2],[10,1]]);assert.equal(m.frequencies.at(-1).cumulative,1);
+  }
+});
+test("waterfall is signed change and never bridges missing observations",()=>{
+  const m=prepareAdvanced("waterfall",sampleRows([5,2,8]));
+  assert.deepEqual(m.steps.map(r=>[r.from,r.to]),[[0,5],[5,2],[2,8]]);
+  assert.throws(()=>prepareAdvanced("waterfall",sampleRows([5,null,8])));
+});
+test("endpoints reject unknown endpoint and display actual zero",()=>{
+  for(const renderer of ["slope","dumbbell"]){
+    assert.equal(prepareAdvanced(renderer,sampleRows([0,null,3])).delta,3);
+    assert.throws(()=>prepareAdvanced(renderer,sampleRows([null,3])));
+  }
+});
+test("calendar never fabricates daily aggregation or absent samples",()=>{
+  const rows=sampleRows([0,null,3]);rows[2].period.from="2026-12-25T08:00:00Z";
+  const m=prepareAdvanced("calendar",rows);
+  assert.equal(m.cells.find(c=>c.day==="2026-12-21").value,0);
+  assert.equal(m.cells.find(c=>c.day==="2026-12-22").present,true);
+  assert.equal(m.cells.find(c=>c.day==="2026-12-23").present,false);
+  rows[1].period.from="2026-12-21T09:00:00Z";assert.throws(()=>prepareAdvanced("calendar",rows));
+});
+test("jitter only separates repeated samples on categorical axis",()=>{
+  const m=prepareAdvanced("jitter",sampleRows([4,4,4,0,null]));
+  assert.deepEqual(m.points.map(p=>p.value),[4,4,4,0]);assert.deepEqual(m.points.map(p=>p.offset),[0,1,-1,0]);assert.equal(m.missing,1);
+});
+test("timestamp scatter and timeline preserve unequal real UTC intervals",()=>{
+  const r=sampleRows([1,null,3]);r[2].period.from="2026-12-26T08:00:00Z";
+  const m=prepareAdvanced("scatter-time",r);assert.equal(m.points[2].t-m.points[0].t,5*86400000);
+  assert.equal(m.points[1].value,null);assert.equal(prepareAdvanced("timeline",r).points.length,3);
+  r[1].period.from=r[0].period.from;assert.throws(()=>prepareAdvanced("timeline",r));
+});
+test("portable configuration round-trip is preview-only local version append",()=>{
+  const original=[{version:1,settings:defaultSettings}],exported=exportConfig({...defaultSettings,chart:"c111",fontSize:17},97,catalog);
+  const imported=importConfig(exported,catalog);assert.equal(imported.sourceVersion,97);assert.equal(original.at(-1).settings.chart,"c1");
+  const published=publish(original,imported.settings,1,catalog);assert.equal(published.at(-1).version,2);assert.equal(published.at(-1).settings.chart,"c111");
+  assert.equal(rollback(published,1,2,catalog).at(-1).settings.chart,"c1");
+});
+test("configuration import rejects unknown fields, versions, unsupported types, size and polluted scopes",()=>{
+  const envelope=JSON.parse(exportConfig(defaultSettings,1,catalog));
+  for(const bad of [{...envelope,schemaVersion:2},{...envelope,extra:1},{...envelope,settings:{chart:"c26"}},{...envelope,settings:{fontSize:100}},{...envelope,sourceVersion:0}]){
+    assert.throws(()=>importConfig(JSON.stringify(bad),catalog));
+  }
+  assert.throws(()=>importConfig(" ".repeat(16385),catalog));
+  assert.throws(()=>effectiveSettings([JSON.parse('{"__proto__":{"chart":"c26"}}')],catalog));
+});
+test("fixture boundary validates provenance, day, source, UTC and coverage",()=>{
+  for(const patch of [
+    {authorization_context:"observed"},{coverage:1.1},{computed_at:"2026-02-30T00:00:00Z"},
+    {comparison_compatible:"true"},{day_status:"made_up"},{source:{...data.metrics[0].source,revision:-1}},
+    {period:{from:"2026-12-21T08:00:00+00:00",to:"2026-12-21T08:05:00Z"}}
+  ]){const bad=structuredClone(data);Object.assign(bad.metrics[0],patch);assert.throws(()=>parseFixtures(bad))}
+  assert.throws(()=>filterRows(data,{...f,channel:"constructor"}));
+  assert.throws(()=>filterRows(data,{...f,from:"2026-02-30"}));
+});
+
+test("chart scope guard rejects mixed series but permits product matrix",()=>{const rows=filterRows(data,f);assert.equal(assertCompatibleChartRows(rows),rows);const mixed=structuredClone(rows);mixed[1].dimensions.user_id="another";assert.throws(()=>assertCompatibleChartRows(mixed));const all=filterRows(data,{...f,product:""});assert.throws(()=>assertCompatibleChartRows(all));assert.equal(assertCompatibleChartRows(all,{matrix:true}),all);mixed[1].dimensions.user_id=mixed[0].dimensions.user_id;mixed[1].source.rule_version="different";assert.throws(()=>assertCompatibleChartRows(mixed))});
+
+test("conflicting or unknown quality cannot produce numeric comparison delta",()=>{const changed=structuredClone(data);for(const r of changed.metrics)if(r.source.channel_id==="SESS-COUNT")r.quality="conflict";assert.ok(compare(changed,f,"GUARD","SESS-COUNT").every(x=>!x.compatible&&x.delta===null));});

@@ -1,7 +1,8 @@
-import {channels,defaultSettings,parseFixtures,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv,histogram,ecdf,boxSummary} from "./model.mjs";
+import {advancedTypes,prepareAdvanced,drawAdvanced} from "./advanced-charts.mjs";
+import {channels,defaultSettings,parseFixtures,filterRows,summary,compare,paginate,validateSettings,publish,rollback,decodeHistory,exportFixtureCsv,histogram,ecdf,boxSummary,exportConfig,importConfig,assertCompatibleChartRows} from "./model.mjs";
 const $=id=>document.getElementById(id);
-const ru={fraction:"Доля наблюдений",quartiles:"Квартили",whiskers:"Усы",outliers:"Выбросы",bins:"Интервалы гистограммы",frequency:"Частота",helpTitle:"Справка и учебные сценарии",overview:"Обзор",compare:"Сравнение источников",catalog:"Каталог визуализаций",offline:"Автономный режим",fixture:"Только синтетические данные",notConnected:"SQL Server и источники не подключены",language:"Язык",theme:"Тема",from:"С даты",to:"По дату",product:"ПО",channel:"Канал",user:"Пользователь",device:"Устройство",reset:"Сброс",observations:"Наблюдения",known:"Известные значения",peak:"Максимум наблюдений",provisional:"Предварительные",chart:"Динамика наблюдений",settings:"Настройки",type:"Тип диаграммы",color:"Цвет",font:"Шрифт, px",legend:"Легенда",preview:"Предпросмотр",save:"Сохранить",rollback:"Откат",records:"Наблюдения",sort:"Сортировка",date:"Дата",value:"Значение",pageSize:"Строк",unit:"Единица",status:"Статус",details:"Детали",reference:"Другой канал",comparisonNote:"Источники не суммируются. Разность только для совместимых метрик, единиц, периода и области.",search:"Поиск",requires:"Поля",acceptance:"Приёмка",footer:"NON-RELEASE · Локальный кандидат · G0–G5 BLOCKED",all:"Все",unknown:"Неизвестно",closed:"Закрытые",incomplete:"Неполные",corrected:"Уточнённые",awaiting_close:"Ожидает закрытия",available:"Рендерер fixture",unsupported:"Не реализовано",empty:"Нет наблюдений",incompatible:"Несопоставимо",compatible:"Сопоставимо",chooseProduct:"Для ряда выберите один продукт; матрица поддерживает несколько продуктов.",title:"Обзор использования ПО",subtitle:"Снимок демонстрационных наблюдений",snapshot:"Предварительный день примера",saved:"Версия",draft:"Предпросмотр",error:"Настройки не применены",dayStatus:"Статус дня",observed:"наблюдений",legendLabel:"Наблюдаемые значения",export:"CSV (демо)",left:"Основной канал",right:"Другой канал"};
-const en={fraction:"Sample fraction",quartiles:"Quartiles",whiskers:"Whiskers",outliers:"Outliers",bins:"Histogram bins",frequency:"Frequency",helpTitle:"Help and learning scenarios",overview:"Overview",compare:"Source comparison",catalog:"Visualization catalog",offline:"Offline mode",fixture:"Synthetic data only",notConnected:"SQL Server and sources not connected",language:"Language",theme:"Theme",from:"From",to:"To",product:"Software",channel:"Channel",user:"User",device:"Device",reset:"Reset",observations:"Observations",known:"Known values",peak:"Maximum observation",provisional:"Provisional",chart:"Observation trend",settings:"Settings",type:"Chart type",color:"Color",font:"Font, px",legend:"Legend",preview:"Preview",save:"Save",rollback:"Rollback",records:"Observations",sort:"Sort",date:"Date",value:"Value",pageSize:"Rows",unit:"Unit",status:"Status",details:"Details",reference:"Other channel",comparisonNote:"Sources are not added. Difference requires compatible metric, unit, period and scope.",search:"Search",requires:"Fields",acceptance:"Acceptance",footer:"NON-RELEASE · Local candidate · G0–G5 BLOCKED",all:"All",unknown:"Unknown",closed:"Closed",incomplete:"Incomplete",corrected:"Corrected",awaiting_close:"Awaiting closure",available:"Fixture renderer",unsupported:"Not implemented",empty:"No observations",incompatible:"Incompatible",compatible:"Comparable",chooseProduct:"Select one product for a series; matrix supports multiple products.",title:"Software usage overview",subtitle:"Demonstration observation snapshot",snapshot:"Provisional fixture day",saved:"Version",draft:"Preview",error:"Settings not applied",dayStatus:"Day status",observed:"observations",legendLabel:"Observed values",export:"CSV (fixture)",left:"Primary channel",right:"Other channel"};
+const ru={absentDays:"Дни без наблюдения",exportConfig:"Экспорт настроек",importConfig:"Импорт настроек",sampleFrequency:"Частота наблюдаемых значений (не сумма метрик)",endpoints:"Первое и последнее наблюдения",fraction:"Доля наблюдений",quartiles:"Квартили",whiskers:"Усы",outliers:"Выбросы",bins:"Интервалы гистограммы",frequency:"Частота",helpTitle:"Справка и учебные сценарии",overview:"Обзор",compare:"Сравнение источников",catalog:"Каталог визуализаций",offline:"Автономный режим",fixture:"Только синтетические данные",notConnected:"SQL Server и источники не подключены",language:"Язык",theme:"Тема",from:"С даты",to:"По дату",product:"ПО",channel:"Канал",user:"Пользователь",device:"Устройство",reset:"Сброс",observations:"Наблюдения",known:"Известные значения",peak:"Максимум наблюдений",provisional:"Предварительные",chart:"Динамика наблюдений",settings:"Настройки",type:"Тип диаграммы",color:"Цвет",font:"Шрифт, px",legend:"Легенда",preview:"Предпросмотр",save:"Сохранить",rollback:"Откат",records:"Наблюдения",sort:"Сортировка",date:"Дата",value:"Значение",pageSize:"Строк",unit:"Единица",status:"Статус",details:"Детали",reference:"Другой канал",comparisonNote:"Источники не суммируются. Разность только для совместимых метрик, единиц, периода и области.",search:"Поиск",requires:"Поля",acceptance:"Приёмка",footer:"NON-RELEASE · Локальный кандидат · G0–G5 BLOCKED",all:"Все",unknown:"Неизвестно",closed:"Закрытые",incomplete:"Неполные",corrected:"Уточнённые",awaiting_close:"Ожидает закрытия",available:"Рендерер fixture",unsupported:"Не реализовано",empty:"Нет наблюдений",incompatible:"Несопоставимо",compatible:"Сопоставимо",chooseProduct:"Для ряда выберите один продукт; матрица поддерживает несколько продуктов.",title:"Обзор использования ПО",subtitle:"Снимок демонстрационных наблюдений",snapshot:"Предварительный день примера",saved:"Версия",draft:"Предпросмотр",error:"Настройки не применены",dayStatus:"Статус дня",observed:"наблюдений",legendLabel:"Наблюдаемые значения",export:"CSV (демо)",left:"Основной канал",right:"Другой канал"};
+const en={absentDays:"Days without observations",exportConfig:"Export settings",importConfig:"Import settings",sampleFrequency:"Sample value frequency (not metric sum)",endpoints:"First and last observations",fraction:"Sample fraction",quartiles:"Quartiles",whiskers:"Whiskers",outliers:"Outliers",bins:"Histogram bins",frequency:"Frequency",helpTitle:"Help and learning scenarios",overview:"Overview",compare:"Source comparison",catalog:"Visualization catalog",offline:"Offline mode",fixture:"Synthetic data only",notConnected:"SQL Server and sources not connected",language:"Language",theme:"Theme",from:"From",to:"To",product:"Software",channel:"Channel",user:"User",device:"Device",reset:"Reset",observations:"Observations",known:"Known values",peak:"Maximum observation",provisional:"Provisional",chart:"Observation trend",settings:"Settings",type:"Chart type",color:"Color",font:"Font, px",legend:"Legend",preview:"Preview",save:"Save",rollback:"Rollback",records:"Observations",sort:"Sort",date:"Date",value:"Value",pageSize:"Rows",unit:"Unit",status:"Status",details:"Details",reference:"Other channel",comparisonNote:"Sources are not added. Difference requires compatible metric, unit, period and scope.",search:"Search",requires:"Fields",acceptance:"Acceptance",footer:"NON-RELEASE · Local candidate · G0–G5 BLOCKED",all:"All",unknown:"Unknown",closed:"Closed",incomplete:"Incomplete",corrected:"Corrected",awaiting_close:"Awaiting closure",available:"Fixture renderer",unsupported:"Not implemented",empty:"No observations",incompatible:"Incompatible",compatible:"Comparable",chooseProduct:"Select one product for a series; matrix supports multiple products.",title:"Software usage overview",subtitle:"Demonstration observation snapshot",snapshot:"Provisional fixture day",saved:"Version",draft:"Preview",error:"Settings not applied",dayStatus:"Day status",observed:"observations",legendLabel:"Observed values",export:"CSV (fixture)",left:"Primary channel",right:"Other channel"};
 let lang="ru",view="overview",catalog,data,history,settings,page=0,previewing=false;
 const tr=k=>(lang==="en"?en:ru)[k]??k;
 const fmt=v=>v===null||v===undefined?"—":String(v);
@@ -54,7 +55,7 @@ function chart(rows){
   const entry=catalog.find(x=>x.id===settings.chart);
   $("chartMeta").textContent=entry.label+" · "+channels[filters().channel].metric+" · "+tr("fixture");
   $("chartText").textContent="";
-  const matrix=entry.dataset_shape==="matrix";$("chart").hidden=matrix;$("matrix").hidden=!matrix;
+  const matrix=entry.dataset_shape==="matrix";$("chart").hidden=matrix;$("matrix").hidden=!matrix;$("matrix").replaceChildren();$("chart").width=$("chart").width;assertCompatibleChartRows(rows,{matrix});
   if(matrix){
     const days=[...new Set(rows.map(r=>r.period.from))].sort(),products=[...new Set(rows.map(r=>r.dimensions.product_id))].sort();
     const lookup=new Map(rows.map(r=>[r.dimensions.product_id+"|"+r.period.from,r]));
@@ -72,6 +73,11 @@ function chart(rows){
   ctx.font=settings.fontSize+"px system-ui";ctx.fillStyle=fg;ctx.strokeStyle=line;
   if(!rows.length||!filters().product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
   const known=rows.filter(x=>x.value!==null);if(!known.length){$("chartText").textContent=tr("unknown");return}
+  if(Object.hasOwn(advancedTypes,entry.renderer)){
+    const model=prepareAdvanced(entry.renderer,rows);
+    $("chartText").textContent=drawAdvanced(ctx,width,height,entry.renderer,model,settings,{fg,line,unit:channels[filters().channel].unit,tr});
+    return;
+  }
   if(entry.renderer==="histogram"){
     const dist=histogram(rows.map(r=>r.value),settings.bins),left=58,right=width-22,top=28,bottom=height-42;
     const n=dist.bins.length,w=(right-left)/n,maxCount=Math.max(1,...dist.bins.map(b=>b.count));
@@ -134,7 +140,7 @@ function chart(rows){
   }
   ctx.fillStyle=fg;ctx.fillText(settings.xLabel||tr("date"),left,height-5);ctx.fillText(settings.yLabel||channels[filters().channel].unit,left,16);
   if(settings.legend){ctx.fillStyle=settings.color;ctx.fillRect(right-105,7,9,9);ctx.fillStyle=fg;ctx.fillText(tr("value"),right-90,16)}
-  $("chartText").textContent=rows.length+" "+tr("observed")+" · "+tr("dayStatus")+": "+(rows.some(r=>r.day_status==="provisional")?tr("provisional"):tr("closed"));
+  $("chartText").textContent=rows.length+" "+tr("observed")+" · "+tr("dayStatus")+": "+[...new Set(rows.map(r=>r.day_status))].map(tr).join(" / ");
 }
 function renderRows(rows){
   const p=paginate(rows,page,settings.pageSize,$("sort").value);page=p.index;
@@ -143,7 +149,7 @@ function renderRows(rows){
 }
 function renderCompare(){
   const f=filters(),b=$("other").value;$("leftHead").textContent=f.channel;$("rightHead").textContent=b;
-  replaceChildren("comparisonRows",compare(data,f,f.channel,b).map(x=>{const r=el("tr"),v=x.left??x.right;cell(r,v.period.from.slice(0,10));cell(r,v.dimensions.product_id);cell(r,fmt(x.left?.value)+" "+(x.left?.unit??""));cell(r,fmt(x.right?.value)+" "+(x.right?.unit??""));cell(r,fmt(x.delta),"num");cell(r,tr(x.compatible?"compatible":"incompatible")+" · "+tr(v.day_status),v.day_status==="provisional"?"prelim":"");return r}));
+  replaceChildren("comparisonRows",compare(data,f,f.channel,b).map(x=>{const r=el("tr"),v=x.left??x.right;cell(r,v.period.from.slice(0,10));cell(r,v.dimensions.product_id);cell(r,fmt(x.left?.value)+" "+(x.left?.unit??""));cell(r,fmt(x.right?.value)+" "+(x.right?.unit??""));cell(r,fmt(x.delta),"num");cell(r,tr(x.compatible?"compatible":"incompatible")+" · "+[x.left?.day_status,x.right?.day_status].map(s=>s?tr(s):"—").join(" / "),[x.left?.day_status,x.right?.day_status].includes("provisional")?"prelim":"");return r}));
 }
 function renderCatalog(){
   const q=$("search").value.toLowerCase();
@@ -184,6 +190,17 @@ async function boot(){
   $("preview").onclick=()=>{try{settings=draft();previewing=true;render()}catch(e){error(e)}};
   $("publish").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(publish(base,draft(),history.at(-1).version,catalog))}catch(e){error(e)}};
   $("rollback").onclick=()=>{try{const current=localStorage.getItem("dashspec.fixture.history.v1");const base=current?decodeHistory(current,catalog):history;persist(rollback(base,Math.max(1,history.at(-1).version-1),history.at(-1).version,catalog))}catch(e){error(e)}};
+  $("exportConfig").onclick=()=>{try{
+    if(previewing)throw Error("Publish configuration before export");
+    const body=exportConfig(history.at(-1).settings,history.at(-1).version,catalog);
+    const url=URL.createObjectURL(new Blob([body],{type:"application/json"})),link=el("a");
+    link.href=url;link.download="DashSpec_fixture_config.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){error(e)}};
+  $("importConfig").onclick=()=>$("configFile").click();
+  $("configFile").onchange=async()=>{try{
+    const file=$("configFile").files[0];if(!file)return;if(file.size>16384)throw Error("Configuration exceeds size limit");
+    const next=importConfig(await file.text(),catalog);settings=next.settings;previewing=true;syncControls();render();
+  }catch(e){error(e)}finally{$("configFile").value=""}};
   $("resetConfig").onclick=()=>{settings={...defaultSettings};previewing=true;syncControls();render()};
   window.addEventListener("resize",()=>{if(view==="overview")render()});
 }

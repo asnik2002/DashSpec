@@ -16,7 +16,10 @@ export function validateSettings(input,catalog){
     [s.xLabel,s.yLabel].some(x=>typeof x!=="string"||x.length>80||/[\u0000-\u001f]/.test(x)))throw Error("Invalid visual setting");
   return s;
 }
-export function effectiveSettings(scopes,catalog){return validateSettings(Object.assign({},...scopes),catalog)}
+export function effectiveSettings(scopes,catalog){
+  if(!Array.isArray(scopes)||scopes.some(s=>!s||typeof s!=="object"||Array.isArray(s)||Object.keys(s).some(k=>!keys.includes(k))))throw Error("Unknown setting scope");
+  return validateSettings(Object.assign({},...scopes),catalog);
+}
 export function publish(history,draft,expectedVersion,catalog){
   const current=history.at(-1);
   if(!current||current.version!==expectedVersion)throw Error("Version conflict");
@@ -32,16 +35,27 @@ export function decodeHistory(text,catalog){
   if(!Array.isArray(x)||!x.length||x.length>100||x.some((r,i)=>!r||r.version!==i+1||Object.keys(r).sort().join()!=="settings,version"))throw Error("Invalid history");
   return x.map(r=>({version:r.version,settings:validateSettings(r.settings,catalog)}));
 }
+const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
+function validDay(v){return typeof v==="string"&&dayPattern.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v}
+function validUtc(v){return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)&&validDay(v.slice(0,10))&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,19)===v.slice(0,19)}
+const nonblank=v=>typeof v==="string"&&v.trim().length>0;
 export function parseFixtures(data){
-  if(data.data_mode!=="fixture"||!/^\d{4}-\d{2}-\d{2}$/.test(data.business_day)||!Array.isArray(data.metrics))throw Error("Fixture only");
+  if(!data||data.data_mode!=="fixture"||!validDay(data.business_day)||!Array.isArray(data.metrics))throw Error("Fixture only");
   const seen=new Set();
   for(const r of data.metrics){
-    const c=channels[r.source?.channel_id];
-    const date=r.period?.from?.slice(0,10);
-    const k=[r.source?.channel_id,r.dimensions?.product_id,r.period?.from].join("|");
-    if(!c||r.source.source_id!==c.source||r.metric_id!==c.metric||r.unit!==c.unit||seen.has(k)||
-      typeof r.dimensions?.product_id!=="string"||typeof r.dimensions?.user_id!=="string"||typeof r.dimensions?.device_id!=="string"||
-      !Number.isFinite(Date.parse(r.period.from))||!Number.isFinite(Date.parse(r.period.to))||r.period.to<=r.period.from||
+    const c=Object.hasOwn(channels,r?.source?.channel_id)?channels[r.source.channel_id]:null;
+    const date=r?.period?.from?.slice?.(0,10);
+    const k=JSON.stringify([r?.source?.channel_id,r?.dimensions?.product_id,r?.period?.from]);
+    if(!c||r.authorization_context!=="fixture-only"||r.source.source_id!==c.source||r.metric_id!==c.metric||r.unit!==c.unit||seen.has(k)||
+      !nonblank(r.dimensions?.product_id)||!nonblank(r.dimensions?.user_id)||!nonblank(r.dimensions?.device_id)||
+      !validUtc(r.period?.from)||!validUtc(r.period?.to)||Date.parse(r.period.to)<=Date.parse(r.period.from)||
+      !validUtc(r.computed_at)||!nonblank(r.grain)||!nonblank(r.definition_version)||typeof r.comparison_compatible!=="boolean"||
+      !["confirmed","provisional","unknown","incomplete","conflict"].includes(r.quality)||
+      !(r.coverage===null||(Number.isFinite(r.coverage)&&r.coverage>=0&&r.coverage<=1))||
+      !["provisional","awaiting_close","closed","corrected","incomplete"].includes(r.day_status)||
+      !Array.isArray(r.source.source_record_refs)||!r.source.source_record_refs.every(nonblank)||
+      !nonblank(r.source.mapping_version)||!nonblank(r.source.rule_version)||!nonblank(r.source.resolution_reason)||
+      !Number.isInteger(r.source.revision)||r.source.revision<0||
       !(r.value===null||(typeof r.value==="number"&&Number.isFinite(r.value)&&r.value>=0))||
       (date===data.business_day&&r.day_status!=="provisional"))throw Error("Invalid fixture metric");
     seen.add(k);
@@ -49,7 +63,7 @@ export function parseFixtures(data){
   return data;
 }
 export function filterRows(data,{channel,product,user,device,from,to}){
-  if(!(channel in channels)||!from||!to||from>to)throw Error("Invalid filters");
+  if(!Object.hasOwn(channels,channel)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
   return data.metrics.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
     (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to)
     .sort((a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id));
@@ -61,11 +75,11 @@ export function summary(rows){
 }
 export function compare(data,filters,a,b){
   const left=filterRows(data,{...filters,channel:a}),right=filterRows(data,{...filters,channel:b});
-  const key=r=>[r.period.from,r.period.to,r.dimensions.product_id,r.dimensions.user_id,r.dimensions.device_id,r.definition_version].join("|");
+  const key=r=>JSON.stringify([r.period.from,r.period.to,r.dimensions.product_id,r.dimensions.user_id,r.dimensions.device_id,r.definition_version]);
   const byKey=new Map(right.map(r=>[key(r),r]));const pairs=[];
   for(const x of left){
     const y=byKey.get(key(x));byKey.delete(key(x));
-    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage);
+    const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage&&["confirmed","provisional"].includes(x.quality)&&["confirmed","provisional"].includes(y.quality));
     pairs.push({left:x,right:y??null,compatible,delta:compatible&&x.value!==null&&y.value!==null?y.value-x.value:null});
   }
   for(const y of byKey.values())pairs.push({left:null,right:y,compatible:false,delta:null});
@@ -130,4 +144,30 @@ export function boxSummary(values){
   const inside=known.filter(v=>v>=lowerFence&&v<=upperFence);
   return {known:n,missing,summary:{q1,median,q3,lower:inside[0],upper:inside.at(-1),
     outliers:known.filter(v=>v<lowerFence||v>upperFence),min:known[0],max:known.at(-1)}};
+}
+
+
+// Portable fixture preview only. A foreign version never overwrites local history.
+export function exportConfig(settings,version,catalog){
+  if(!Number.isInteger(version)||version<1)throw Error("Invalid configuration version");
+  return JSON.stringify({format:"dashspec.fixture.config",schemaVersion:1,sourceVersion:version,settings:validateSettings(settings,catalog)},null,2);
+}
+export function importConfig(text,catalog){
+  if(typeof text!=="string"||text.length>16384)throw Error("Configuration exceeds size limit");
+  const doc=JSON.parse(text);
+  if(!doc||typeof doc!=="object"||Array.isArray(doc)||Object.keys(doc).sort().join(",")!=="format,schemaVersion,settings,sourceVersion"||
+    doc.format!=="dashspec.fixture.config"||doc.schemaVersion!==1||!Number.isInteger(doc.sourceVersion)||doc.sourceVersion<1)
+    throw Error("Unsupported configuration format");
+  return {sourceVersion:doc.sourceVersion,settings:validateSettings(doc.settings,catalog)};
+}
+
+// The fixture renderer never silently concatenates multiple scopes, grains or definitions.
+// A matrix may vary product only; no implicit aggregation across users/devices.
+export function assertCompatibleChartRows(rows,{matrix=false}={}){
+  if(!Array.isArray(rows))throw Error("Invalid chart rows");
+  const keys=new Set(rows.map(r=>JSON.stringify([r.source?.source_id,r.source?.channel_id,r.metric_id,r.unit,
+    r.definition_version,r.grain,r.source?.mapping_version,r.source?.rule_version,
+    matrix?null:r.dimensions?.product_id,r.dimensions?.user_id,r.dimensions?.device_id])));
+  if(keys.size>1)throw Error("Mixed series scope, metric, grain or revision rules; filter or explicitly aggregate");
+  return rows;
 }

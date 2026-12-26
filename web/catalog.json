@@ -105,26 +105,28 @@
     "id": "c10",
     "label": "Pie Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "pie",
+    "dataset_shape": "series",
     "required_fields": [
-      "disjoint_category",
-      "value"
+      "period",
+      "value",
+      "unit"
     ],
-    "status": "not-implemented",
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c11",
     "label": "Doughnut",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "doughnut",
+    "dataset_shape": "series",
     "required_fields": [
-      "disjoint_category",
-      "value"
+      "period",
+      "value",
+      "unit"
     ],
-    "status": "not-implemented",
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -161,10 +163,14 @@
     "id": "c15",
     "label": "Scatter Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "scatter-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -229,10 +235,14 @@
     "id": "c21",
     "label": "Waterfall",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "waterfall",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -434,10 +444,14 @@
     "id": "c40",
     "label": "Calendar Heatmap",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "calendar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -561,20 +575,28 @@
     "id": "c51",
     "label": "Slope Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "slope",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
     "id": "c52",
     "label": "Dumbbell Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "dumbbell",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -743,10 +765,14 @@
     "id": "c68",
     "label": "Pareto Chart",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pareto",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -793,10 +819,14 @@
     "id": "c73",
     "label": "Jitter Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "jitter",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -973,10 +1003,14 @@
     "id": "c91",
     "label": "Pareto Chart",
     "reference": "description",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "pareto",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1040,14 +1074,14 @@
     "id": "c97",
     "label": "Timeline",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
+    "renderer": "timeline",
+    "dataset_shape": "series",
     "required_fields": [
-      "interval_start",
-      "interval_end",
-      "entity"
+      "period",
+      "value",
+      "unit"
     ],
-    "status": "not-implemented",
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1157,10 +1191,14 @@
     "id": "c108",
     "label": "Strip Plot",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "strip",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {
@@ -1187,10 +1225,14 @@
     "id": "c111",
     "label": "Calendar Heatmap",
     "reference": "card",
-    "renderer": null,
-    "dataset_shape": null,
-    "required_fields": [],
-    "status": "not-implemented",
+    "renderer": "calendar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
     "acceptance": "NOT RUN"
   },
   {

@@ -34,6 +34,16 @@ def main():
             page.click("#rollback");assert page.input_value("#chartType")=="c1"
             page.select_option("#chartType","c17");page.click("#preview")
             assert page.locator("#matrix").is_visible()
+            page.select_option("#channel","GUARD")
+            for id in ["c10","c11","c15","c21","c40","c51","c52","c68","c73","c91","c97","c108","c111"]:
+                page.select_option("#chartType",id);page.click("#preview")
+                assert page.locator("#error").is_hidden(),id
+                assert page.locator("#chart").is_visible(),id
+                assert page.locator("#chartText").inner_text(),id
+            page.set_input_files("#configFile",files={"name":"config.json","mimeType":"application/json","buffer":b'{"format":"dashspec.fixture.config","schemaVersion":1,"sourceVersion":99,"settings":{"chart":"c15"}}'})
+            page.wait_for_function("document.querySelector('#chartType').value==='c15'")
+            assert "Предпросмотр" in page.locator("#version").inner_text()
+            page.select_option("#channel","POLL")
             page.click("[data-view=compare]");assert "Несопоставимо" in page.locator("#comparisonRows").inner_text()
             page.select_option("#channel","GUARD");page.select_option("#other","SESS-COUNT")
             assert "Сопоставимо" in page.locator("#comparisonRows").inner_text()
