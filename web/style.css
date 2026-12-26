@@ -123,3 +123,5 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .report-panel .report-virtual-spacer td{padding:0!important;border:0!important;line-height:0!important;background:transparent!important}
 
 .nav-divider{border:0;border-top:1px solid #888;opacity:.65;margin:5px 8px;width:auto;align-self:stretch}
+
+.catalog-thumbnail{display:inline-flex;width:62px;height:32px;vertical-align:middle;margin-inline-end:8px;color:var(--accent,#5797c8)}.catalog-thumbnail svg{width:100%;height:100%}
