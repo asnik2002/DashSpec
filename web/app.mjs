@@ -434,16 +434,18 @@ function setupDialogs(){
   $("settingsDialog").addEventListener("close",restoreEditorConfig);
   window.addEventListener("pagehide",()=>stopVoice?.());
 }
-let overviewSummary=null,overviewWorker=null,overviewFailure=false;
+let overviewSummary=null,overviewWorker=null,overviewFailure=false,overviewKey="",overviewRequest=0;
 function renderStartupOverview(){
- const host=$("reports"),en=lang==="en",L=(ru,eng)=>en?eng:ru;host.replaceChildren();
- const note=document.createElement("p");note.textContent=L("Вся история · активность за последние 90 дней · DEMO","All history · last 90 days activity · DEMO");host.append(note);
+ const host=$("reports"),en=lang==="en",L=(ru,eng)=>en?eng:ru;const scope=filters(),key=JSON.stringify(scope),changed=key!==overviewKey;if(changed){overviewKey=key;overviewSummary=null;overviewFailure=false}host.replaceChildren();
+ const note=document.createElement("p");note.textContent=L("Итоги и записи — вся история · активность, рейтинги и пики — выбранный период","Totals and records — all history · activity, rankings and peaks — selected period");host.append(note);
  const grid=document.createElement("div");grid.className="startup-overview";host.append(grid);
  const labels=[L("Программ в каталоге","Software in catalog"),L("Пользователей за всю историю","Historical users"),L("Компьютеров за всю историю","Historical computers"),L("Утилит за всю историю","Historical utilities"),L("Активных программ","Active software"),L("Активных пользователей","Active users"),L("Активных компьютеров","Active computers"),L("Активных утилит","Active utilities"),L("Топ-5 программ, ч","Top 5 software, h"),L("Топ-5 пользователей, ч","Top 5 users, h"),L("Топ-5 компьютеров, ч","Top 5 computers, h"),L("Топ-5 утилит, вызовы","Top 5 utilities, calls"),L("Пик присутствий ПО","Peak software presences"),L("Пик пользователей","Peak users"),L("Пик компьютеров","Peak computers"),L("Максимум вызовов утилит за день","Peak daily utility calls"),L("Записей по программам","Software records"),L("Записей по утилитам","Utility records"),L("Типов диаграмм в каталоге","Chart types in catalog"),L("Таблиц SQL Server","SQL Server tables")];
  labels.forEach((label,i)=>{const tile=document.createElement("button");tile.className="panel startup-tile";const h=document.createElement("h3");h.textContent=label;tile.append(h);const v=overviewSummary;if(i>=8&&i<12&&v){const list=document.createElement("ol");for(const [name,n] of v.top[i-8]){const li=document.createElement("li");li.textContent=name+" — "+n.toLocaleString(lang,{maximumFractionDigits:1});list.append(li)}tile.append(list)}else{const strong=document.createElement("strong");strong.textContent=v?String(i<4?v.totals[i]:i<8?v.active[i-4]:i<16?v.peaks[i-12]:i<18?v.records[i-16]:i===18?119:L("Не подключено","Not connected")):overviewFailure?L("Недоступно","Unavailable"):"…";tile.append(strong)}tile.onclick=()=>{if(i<16)showView(["programs","users","computers","utilities"][i%4]);else if(i===16)showView("sources");else if(i===17)showView("utilitySources");else if(i===18)showView("catalog")};grid.append(tile)});
- if(!overviewSummary&&!overviewWorker&&!overviewFailure){try{overviewWorker=new Worker(new URL("./overview-worker.mjs",import.meta.url),{type:"module"});overviewWorker.onmessage=e=>{overviewSummary=e.data;const elapsed=e.data.elapsedMs;if(elapsed>0)$("updateRate").textContent=(lang==="ru"?"Обработка: ":"Processing: ")+Math.round(e.data.records.reduce((a,b)=>a+b,0)*1000/elapsed).toLocaleString(lang)+(lang==="ru"?" зап./с":" rows/s");overviewWorker.terminate();overviewWorker=null;if(view==="overview")renderStartupOverview()};overviewWorker.onerror=()=>{overviewWorker.terminate();overviewWorker=null;overviewFailure=true;if(view==="overview")renderStartupOverview()}}catch{overviewFailure=true}}
+ if(!overviewWorker&&!overviewFailure){try{overviewWorker=new Worker(new URL("./overview-worker.mjs",import.meta.url),{type:"module"});overviewWorker.onmessage=e=>{if(e.data.requestId!==overviewRequest)return;overviewSummary=e.data;if(view==="overview"){const elapsed=e.data.elapsedMs;if(elapsed>0)$("updateRate").textContent=(lang==="ru"?"Обработка: ":"Processing: ")+Math.round(e.data.records.reduce((a,b)=>a+b,0)*1000/elapsed).toLocaleString(lang)+(lang==="ru"?" зап./с":" rows/s");renderStartupOverview()}};overviewWorker.onerror=()=>{overviewWorker.terminate();overviewWorker=null;overviewFailure=true;if(view==="overview")renderStartupOverview()}}catch{overviewFailure=true}}
+ if(changed&&overviewWorker){overviewWorker.postMessage({...scope,requestId:++overviewRequest})}
 }
 function render(refreshSettings=true){
+ const renderStarted=performance.now();
   if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(view))sourceData=createSourceFixture();
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
@@ -456,6 +458,7 @@ function render(refreshSettings=true){
   if(["editor","sources","compare","catalog","agent"].includes(view))applyFormLayout($(view),view);
   if(refreshSettings!==false)renderSettings();
   installTableFilters(document,lang,view,["editor","compare","catalog"].includes(view)?()=>{page=0;render()}:null);installButtonTips(document,lang);
+ if(view!=="overview")$("updateRate").textContent=(lang==="ru"?"Обновление раздела: ":"Section refresh: ")+Math.round(performance.now()-renderStarted)+" ms";
 }
 function showView(v){
   if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();
@@ -477,7 +480,7 @@ async function boot(){
   catalog=await responses[0].json();editorData=indexFixtureData(await responses[1].json());
   const loading=document.createElement("p");loading.setAttribute("role","status");loading.textContent="Подготовка данных первого раздела…";$("reports").hidden=false;$("reports").replaceChildren(loading);
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
-  reportData=indexFixtureData(createReportFixture());data=reportData;
+  data=editorData;
   if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
   try{const stored=localStorage.getItem("dashspec.fixture.history.v1");if(stored)history=decodeHistory(stored,catalog)}catch{invalidHistory=true}
