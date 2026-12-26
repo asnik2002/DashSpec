@@ -161,6 +161,23 @@ export function sampleQuantiles(values){
 }
 
 
+// Descriptive sample statistics only; no person performance or license utilization inference.
+export function describeReportSamples(values){
+ if(!Array.isArray(values))throw Error("Invalid sample collection");
+ let n=0,mean=0,m2=0,min=null,max=null;const frequencies=new Map();
+ for(const x of values){
+  if(!Number.isFinite(x)||x<0)throw Error("Invalid known sample");
+  n++;const delta=x-mean;mean+=delta/n;m2+=delta*(x-mean);
+  min=min===null?x:Math.min(min,x);max=max===null?x:Math.max(max,x);
+  frequencies.set(x,(frequencies.get(x)??0)+1);
+ }
+ if(!n)return {count:0,min:null,max:null,mean:null,sampleStd:null,p25:null,p50:null,p75:null,p95:null,iqr:null};
+ const ranks=[.25,.5,.75,.95].map(q=>Math.ceil(n*q));const quantiles=[],ordered=[...frequencies].sort((a,b)=>a[0]-b[0]);let seen=0;
+ for(const [x,count] of ordered){seen+=count;while(quantiles.length<ranks.length&&seen>=ranks[quantiles.length])quantiles.push(x)}
+ const [p25,p50,p75,p95]=quantiles;
+ return {count:n,min,max,mean,sampleStd:n>1?Math.sqrt(Math.max(0,m2/(n-1))):null,p25,p50,p75,p95,iqr:p75-p25};
+}
+
 // Distinct report semantics: counts are received identities, never inferred time or capacity.
 export function reportPresentation(m,lang="ru"){
   const en=lang==="en",L=(ru,enText)=>en?enText:ru,unique=m.unique;
