@@ -183,3 +183,6 @@ M12-FR-002,docs/modules/M12.md,PASS,Fixture finite license integral and denial i
 ADS-01-FR-005,tests/test_poll_maturity_cache.py,PASS,Fixture explicit business timezone/cutoff and current-day provisional state; actual source policy NOT RUN
 ADS-01-FR-006,tests/test_poll_maturity_cache.py,PASS,Fixture late correction invalidates prior maturity proof and affected aggregate windows; historical as-of and unrelated cache reuse; SQL NOT RUN
 ADS-01-FR-007,tests/test_poll_maturity_cache.py,PASS,Fixture closed-only guard rejects mixed/unknown local business-day maturity; actual API/report policy NOT RUN
+M13-FR-001,tests/test_source_pager.mjs,PASS,Immutable scoped fixture selection and pager cache; page/CSV conservation; real browser/server pagination and ACL NOT RUN
+ADS-02-FR-008,tests/test_source_pager.mjs,PASS,Fixture page-size and direct page index model; filter/sort changes recalculate; actual UI NOT RUN
+ADS-02-FR-008,tests/test_heat_palette.mjs,PASS,Integrated nine preset IDs and explicit foreground with automatic fallback; actual browser NOT RUN

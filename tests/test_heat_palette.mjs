@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {heatColor,heatPaletteNames,heatTextColor,paintHeatCell,validateHeatColor} from "../web/heat-palette.mjs";
 import {utilityHourMatrix} from "../web/source-data.mjs";
-test("eight legacy heat palettes have visible endpoints; custom colours are retained, missing is not zero",()=>{
- assert.equal(Object.keys(heatPaletteNames).length,8);
+test("legacy heat palettes and classic teal have visible endpoints; custom colours retained, missing is not zero",()=>{
+ assert.deepEqual(Object.keys(heatPaletteNames).sort(),["#35aeb8","#39b7bd","#247a3b","#2457c5","#a13acb","#008f9d","#cf3c21","#39804a","#777777"].sort());
+ assert.equal(heatColor(0,100,"#35aeb8"),"#e1f5f6");assert.equal(heatColor(100,100,"#35aeb8"),"#087580");
  assert.equal(heatColor(0,100),"#00a83b");assert.equal(heatColor(100,100),"#e60026");
  for(const key of Object.keys(heatPaletteNames)){assert.notEqual(heatColor(0,20,key),heatColor(20,20,key));assert.equal(heatColor(null,20,key),null)}
  assert.equal(heatColor(0,0),"#00a83b");assert.notEqual(heatColor(10,20,"#123456"),heatColor(10,20));
@@ -24,4 +25,11 @@ test("utility hour matrix reconciles events in one pass without treating unobser
  const rows=[{utility:"A",time:"2026-12-26T08:00:00Z"},{utility:"A",time:"2026-12-26T08:05:00Z"},{utility:"A",time:"2026-12-26T09:00:00Z"},{utility:"B",time:"2026-12-26T08:00:00Z"}];
  const m=utilityHourMatrix(rows);assert.equal(m.max,2);assert.equal(m.rows[0].cells[8],2);assert.equal(m.rows[0].cells[9],1);assert.equal(m.rows[1].cells[9],null);assert.equal(m.rows.reduce((a,b)=>a+b.total,0),rows.length);assert.deepEqual(utilityHourMatrix([]),{max:0,rows:[]});
  assert.throws(()=>utilityHourMatrix([{utility:"A",time:"2026-12-26T25:00:00Z"}]));
+});
+
+test("explicit heatmap foreground remains configurable; invalid colours rejected",()=>{
+ const cell={style:{},classList:{add(){throw Error("Unexpected missing")}}};
+ for(const color of ["#000000","#ffffff","#223344"]){paintHeatCell(cell,5,10,"#35aeb8",color);assert.equal(cell.style.color,color)}
+ paintHeatCell(cell,5,10,"#35aeb8","auto");assert.equal(cell.style.color,heatTextColor(cell.style.backgroundColor));
+ assert.throws(()=>paintHeatCell(cell,5,10,"#35aeb8","url(x)"));
 });

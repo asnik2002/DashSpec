@@ -137,3 +137,10 @@ CI manual-only, не запускался: расход hosted runner не со�
 - Explicit business timezone and cutoff; Moscow fixture midnight endpoint, current day provisional, next day not automatically closed, empty/unknown and closed-only mixed-window rejection, no raw status mutation. Fixture settings are not actual corporate policy.
 - `node --test tests/*.mjs`: 243/243 PASS (58.8 s), model/Canvas only. No new browser evidence.
 - SQL, actual source maturity, scheduler/transaction persistence, API/ACL, restore/CI/UAT/browser NOT RUN. No production migration or frozen contract change.
+
+### 27.12.2026 — raw source table paging
+- `python -m unittest discover -s tests -q`: 199/199 PASS.
+- `node --test tests/*.mjs`: 250/250 PASS (+7 tests, test_source_pager.mjs and test_heat_palette.mjs). Cache scope includes immutable source/report and global/local filters, separate table/channel, bounded eviction, mutable/unindexed bypass, invalid control rejection, cached order isolation, page clamps/size changes and complete CSV row order.
+- `node tools/source_pager_benchmark.mjs`: 302 052 synthetic process rows, 40 page requests ×50; 258.089 ms cold sorted model; 7232.049 ms repeated uncached tablePage; 0.248 ms cached page slicing; identical pages and one sort asserted. Single CPU-only run, no DOM/network/SQL/concurrency; no throughput/SLA claim.
+- Actual UI jump/fullscreen/handlers and keyboard browser acceptance NOT RUN (known browser environment blocker); server pagination/virtualization/SQL/API/ACL/actual sources/restore/CI/UAT NOT RUN. No DDL/contract changes.
+- Интеграция remote 07f488a: исходный focused test FAIL (ожидалось 8 палитр, фактически 9). Проверка теперь требует все 9 конкретных ID, дополнительные teal endpoints и manual/auto foreground/invalid colour; focused suite 4/4 PASS.

@@ -130,3 +130,7 @@ T35: buildReport вызывает потоковую агрегацию с colle
 
 ## 27.12.2026 · T10/T11/T12/T16/T35 — зрелость POLL и агрегаты
 От 0c0cb65a497b1134cabe62c2104d6b3357f9dbe8, draft PR #2. M10 fixture решения зрелости связаны с M12 cache lineage, late revision аннулирует старый proof; независимая смена зрелости, локальная дата endpoint, explicit closed-only query и as-of replay. 199 Python +243 Node PASS (442, +8). 36/38 начаты, 35 BLOCKED, T02 REVIEW, 0 VERIFIED, T36/T37 NOT STARTED; 97+22 fixture/technical positions, 0 accepted. Real SQL/API/ACL/sources/restore/CI/UAT/browser NOT RUN, G0–G5 BLOCKED. Без DDL/контрактных изменений; HANDOFF/TEST_PLAN.
+
+## 27.12.2026 · T13/T14/T35 — ускорение raw tables
+От 9ddc1c4261ba4cc595407f2895c4720bcb2bf023, draft PR #2. Bounded immutable fixture selection LRU, mounted sort cache + прямой page index, CSV conservation, fullscreen handler replacement. Локальный benchmark 302 052 rows/40 pages: cold 258.089 ms; repeated uncached 7232.049 ms, cached slices 0.248 ms (не DOM/SQL/API). 199 Python +250 Node PASS (449; +7). 36 начаты, 35 BLOCKED, T02 REVIEW, 0 VERIFIED, T36/T37 NOT STARTED, 97+22 fixture/technical positions, 0 accepted. SQL/API/ACL/sources/restore/CI/UAT/browser NOT RUN; G0–G5 BLOCKED. HANDOFF/TEST_PLAN.
+Перед публикацией учтены 3 новых remote commits до 07f488acb5b1ab61add8ad94126125b0faa7090f, сохранены изменения палитры/цвета цифр, устранена устаревшая проверка числа палитр, +1 regression test.

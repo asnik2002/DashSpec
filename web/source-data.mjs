@@ -37,6 +37,7 @@ const vendorNames=["Autodesk","Autodesk","Autodesk","Autodesk","Dassault Systèm
 const exe=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
 const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"R&D":"CAD";
 function classifyDevice(device){const n=Number(device.match(/\d+$/)?.[0]);return n%5===0?"SPI":n%7===0?"R&D":"CAD"}
+const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
 export function createSourceFixture(){
  const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));
  const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
@@ -58,32 +59,76 @@ export function createSourceFixture(){
  const licenseSamples=[];
  for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*((d*13+h*7+i*11)%96)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
  for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list)Object.freeze(row);Object.freeze(list)}
- return Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
+ const result=Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
+ canonicalSources.add(result);return result;
 }
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
- return rows.filter(r=>day(r.time)>=f.from&&day(r.time)<=f.to&&["product","user","device"].every(k=>!f[k]||r[k]===f[k])&&["utility","location","project","hour","product","user","device"].every(k=>!local[k]||(k==="hour"?r.time.slice(11,13)===local[k]:r[k]===local[k])));
+ const global=[["product",f.product],["user",f.user],["device",f.device]].filter(([,v])=>v),extra=["utility","location","project","hour","product","user","device"].map(k=>[k,local[k]]).filter(([,v])=>v);
+ return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&global.every(([k,v])=>r[k]===v)&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
 }
 export function selectSourceRows(source,report,key,f,local={}){
  if(source?.data_mode!=="fixture"||report?.data_mode!=="fixture"||!Object.hasOwn(dataTables,key))throw Error("Fixture table required");
+ // Only source snapshots created here and explicitly indexed reports qualify.
+ // Mutable callers and non-string filter values always use the uncached path.
+ const globalKeys=["from","to","product","user","device"],localKeys=["utility","location","project","hour","product","user","device"];
+ const plain=(obj,keys)=>obj&&[Object.prototype,null].includes(Object.getPrototypeOf(obj))&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(obj,k);return d?Object.hasOwn(d,"value")&&d.enumerable&&(d.value===undefined||typeof d.value==="string"):!(k in obj)});
+ if(canonicalSources.has(source)&&isIndexedFixtureData(report)&&plain(f,globalKeys)&&plain(local,localKeys)){
+  const values=[...globalKeys.map(k=>f[k]),...localKeys.map(k=>local[k])];
+  let reports=selectionCache.get(source);if(!reports){reports=new WeakMap();selectionCache.set(source,reports)}
+  let cache=reports.get(report);if(!cache){cache=new Map();reports.set(report,cache)}
+  const token=JSON.stringify([key,...values.map(v=>v===undefined?null:v)]);
+  if(cache.has(token)){const hit=cache.get(token);cache.delete(token);cache.set(token,hit);return hit}
+  const rows=computeSourceRows(source,report,key,f,local);
+  for(const row of rows)Object.freeze(row);Object.freeze(rows);immutableSelections.add(rows);
+  if(cache.size>=4)cache.delete(cache.keys().next().value);cache.set(token,rows);return rows;
+ }
+ return computeSourceRows(source,report,key,f,local);
+}
+function computeSourceRows(source,report,key,f,local){
  const def=dataTables[key];
  if(def.unavailable)return [];
  if(def.channel)return filterRows(report,{...f,channel:def.channel}).map(r=>({time:r.period.from,end:r.period.to,product:r.dimensions.product_id,user:r.dimensions.user_id,device:r.dimensions.device_id,metric:r.metric_id,value:r.value,unit:r.unit,source:r.source.channel_id,record:r.source.source_record_refs.join("; "),quality:r.quality,status:r.day_status,revision:r.source.revision,coverage:r.coverage}));
  if(def.reference)return source[key]; // Reference snapshot, not period events; explicitly labelled in UI.
  return filterEvents(source[key],f,local);
 }
-export function sortedSourceRows(rows,cols,query,sort){
+function tableControls(rows,cols,query,sort){
  if(!Array.isArray(rows)||!Array.isArray(cols)||!query||typeof query!=="object"||Array.isArray(query)||!sort||typeof sort!=="object")throw Error("Invalid table controls");
  const keys=new Set(cols.map(c=>c.key));if(!keys.has(sort.key)||![1,-1].includes(sort.direction)||Object.keys(query).some(k=>!keys.has(k)||typeof query[k]!=="string"||query[k].length>200))throw Error("Invalid table controls");
- const predicates=Object.entries(query).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim().toLocaleLowerCase()]);
+ const predicates=Object.entries(query).filter(([,v])=>v.trim()).map(([k,v])=>[k,v.trim().toLocaleLowerCase()]).sort((a,b)=>a[0].localeCompare(b[0]));
+ return predicates;
+}
+export function sortedSourceRows(rows,cols,query,sort){
+ const predicates=tableControls(rows,cols,query,sort);
+ return applyTableControls(rows,predicates,sort);
+}
+function applyTableControls(rows,predicates,sort){
  const found=rows.filter(r=>predicates.every(([k,v])=>String(r[k]??"").toLocaleLowerCase().includes(v)));
  const compare=(a,b)=>{const x=a[sort.key],y=b[sort.key];if(x==null)return y==null?0:1;if(y==null)return -1;return sort.direction*(typeof x==="number"&&typeof y==="number"?x-y:(sort.key==="time"||sort.key==="date"||sort.key==="received"||sort.key==="end"?String(x)<String(y)?-1:String(x)>String(y)?1:0:String(x).localeCompare(String(y))))};
  return found.sort(compare);
 }
-export function tablePage(rows,cols,query,sort,offset,size){
+function validatePage(offset,size){
  if(!Number.isSafeInteger(offset)||offset<0||![25,50,100,200].includes(size))throw Error("Invalid table page");
- const found=sortedSourceRows(rows,cols,query,sort);const last=Math.max(0,Math.ceil(found.length/size)-1),page=Math.min(offset,last);
+}
+function slicePage(found,offset,size){
+ const last=Math.max(0,Math.ceil(found.length/size)-1),page=Math.min(offset,last);
  return {rows:found.slice(page*size,(page+1)*size),total:found.length,page,last};
+}
+export function tablePage(rows,cols,query,sort,offset,size){
+ validatePage(offset,size);return slicePage(sortedSourceRows(rows,cols,query,sort),offset,size);
+}
+// Keep only the current query and its sort per mounted table. Paging and size
+// changes do not refilter/resort the immutable fixture selection.
+export function createSourcePager(rows,cols){
+ let token=null,found=null,calculations=0;
+ return Object.freeze({get calculations(){return calculations},page(query,sort,offset,size){
+  validatePage(offset,size);const predicates=tableControls(rows,cols,query,sort);
+  const next=JSON.stringify([sort.key,sort.direction,predicates]);
+  if(!immutableSelections.has(rows)||next!==token){
+   found=applyTableControls(rows,predicates,sort);token=next;calculations++;
+  }
+  return slicePage(found,offset,size);
+ }});
 }
 const countBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=key==="hour"?r.time.slice(11,13):r[key];m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
 export function utilityHourMatrix(rows){
