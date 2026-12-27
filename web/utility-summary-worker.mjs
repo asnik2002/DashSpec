@@ -1,3 +1,3 @@
 import {summarizePackedUtilities} from "./utility-summary-transfer.mjs";
 import {utilitySummary} from "./source-data.mjs";
-self.onmessage=({data})=>{try{self.postMessage({summary:data.values?summarizePackedUtilities(data):utilitySummary(data.rows)})}catch(error){self.postMessage({error:String(error?.message??error)})}};
+self.onmessage=({data})=>{const started=performance.now();try{const summary=data.values?summarizePackedUtilities(data):utilitySummary(data.rows);self.postMessage({summary,diagnostics:{durationMs:Math.round((performance.now()-started)*100)/100,events:summary.total,bufferBytes:data.values?.byteLength??null,dimensions:Object.keys(summary.groups).length}})}catch(error){self.postMessage({error:String(error?.message??error),diagnostics:{durationMs:Math.round((performance.now()-started)*100)/100}})}};
