@@ -38,7 +38,7 @@ Cache hit = **повтор идентичных bounds на том же snapshot
 | 100k | 7.59 | 102.37 | 100000 | 93.52 |
 | 1M | 68.87 | 427.16 | 288000 | 170.73 |
 | 5M | 468.58 | 457.55 | 288000 | 324.14 |
-10M текущий harness не поддерживает. Это не доказательство ускорения native подготовки новым патчем, а контроль масштабируемости существующего движка.
+На момент этого предыдущего прогона harness не поддерживал 10M; см. расширенный прогон ниже. Это не доказательство ускорения native подготовки новым патчем, а контроль масштабируемости существующего движка.
 
 ## Follow-up 28.12.2026 — filters, source pager and forecast
 
@@ -56,3 +56,16 @@ Baseline: d4773db4b7f5e87722d390ce63801fe2672d4be8 (tree verified); Node v24.24.
 | Repeated utility searches | 46 592 rows | 75.996 / 125.195 | 30.687 / 46.188 | 2.48× |
 
 Catalogue construction: 6.876 / 35.767 / 351.778 ms, respectively; observed process RSS 53 / 128.9 / 413.3 MiB, not comparative heap allocations or evidence of no leakage. Pager retains at most one full ordered array and one current result; cache release on picker close. New sort key/direction invalidates ordered view. Browser timing, 5M/10M catalogue, source table 100k/1M and SQL NOT RUN. Microbenchmark ratios at very small durations are noisy and must not be interpreted as whole-app acceleration or CI thresholds.
+
+### Extended native Gantt input (same date filter)
+
+`node --expose-gc tools/benchmark-gantt-native.mjs 1 1000000 5000000 10000000`, Node v24.24.0, Linux, one run per size; range spans multiple days but output is one day only. Fixed harness assertion for inputs smaller than one lane set and allowed 10M input.
+
+| Input | Packed build ms | Native calc ms | Output intervals | Typed buffers MiB | Process RSS MiB |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.31 | 0.92 | 1 | 0.00 | 40.20 |
+| 1M | 75.74 | 414.34 | 288000 | 20.03 | 166.18 |
+| 5M | 372.95 | 499.09 | 288000 | 100.14 | 342.24 |
+| 10M | 326.00 | 317.54 | 288000 | 200.27 | 423.77 |
+
+All count assertions PASS. This is not an end-to-end 10M interval display or comparative speedup; warmup/GC effects are uncontrolled, and SQL, browser traces and 100-cycle leak analysis remain NOT RUN.

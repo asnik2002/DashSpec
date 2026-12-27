@@ -15,7 +15,7 @@
 | 10 | D / P1 | SQL Server actual execution plans, reads, waits | 10k–10M, real test SQL, 3 dimensions | BLOCKED |
 | 11 | D / P1 | Server API/filter catalog, safe keyset if approved | stable revision, ACL, no dirty day data | BLOCKED contract/SQL |
 | 12 | D / P1 | Forecast one-pass & server aggregation | exact maturity, saturation, p95, unknown policy | Client one-pass and exact A/B PASS; server SQL BLOCKED |
-| 13 | E / P1 | Worker delta buffers + bounded cache | memory budget, cancel, no duplicate buffers | Требует работы |
+| 13 | E / P1 | Worker delta buffers + bounded cache | memory budget, cancel, no duplicate buffers | Защита generation/dictionary/delta до allocation PASS; chunked buffers и heap budget не завершены |
 | 14 | F / P0 | Performance regression bench and CI | explicit thresholds only after stable baseline; no waived checks | Paired filter/forecast bench added; hosted CI pending |
 | 15 | F / P0 | RU/EN, themes, source fallback, restore/ACL/UAT/gate | все обязательные evidence PASS | BLOCKED |
 
@@ -37,3 +37,9 @@ PR #3, candidate/performance-audit-8dc13ad; исходный HEAD d4773db4b7f5e8
 - Browser smoke: BLOCKED (Playwright установлен, /usr/bin/chromium wrapper не находит /usr/lib/chromium/chromium). SQL/real API/ACL/UAT NOT RUN. G0–G5 без изменений.
 - Следом: diff multi-day canvas rows, проверка лимитов памяти и generation при append, benchmark больших process/utility tables, browser trace 100 циклов, SQL actual plans при доступе, проверка hosted CI и RU/EN браузерная приёмка.
 - Final local checks: 275 Python + 529 Node = 804 PASS (7 new Node tests vs baseline 522), JS syntax/compileall PASS, staged repository check 291 files/0 violations, sensitive scan 0 findings. Full Node 35.945 s; Python 4.860 s. No hosted CI claim.
+
+### Follow-up: native 10M and incremental admission
+- c0bd5820454c503cb21486ab59fe051803acb9e7 published in candidate branch, tree 78754737b79ffdebed429d2ace90718746355794 verified. Hosted CI 52185301913 FAILURE; job 161372099334 has no step summaries and log returns 404 BlobNotFound. Cause unconfirmed; no CI waiver.
+- PERF-09: fail closed for invalid/unsafe generation, malformed or sparse identity dictionary, and invalid delta records before allocating output buffers. Valid delta retains old buffers untouched and exact changed-window UTC semantics; no production contract change. Full-copy append still in use, chunked storage needs design/integration.
+- PERF-14 regression harness extended to 10M packed input; one-day output capped at 288k and exact count assertions pass. See paired and extended benchmark notes; no browser/SQL acceptance claim.
+- Final local rerun after incremental validation: 275 Python + 531 Node = 806 PASS (9 more Node tests than initial HEAD), Node 33.232s, Python 4.278s. Native 1/1M/5M/10M harness PASS, no new archives.
