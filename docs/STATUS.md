@@ -158,3 +158,7 @@ T35: buildReport вызывает потоковую агрегацию с colle
 
 ## Report performance follow-up
 SQL result UI paginates 100 rows; exports retain returned rows. Input size checked before projection. Forecast calculations cached per saturation threshold within a report render. Product column locked first; duplicate test imports removed. Load color thresholds configurable and stored locally; defaults 50/80/95/100. No benchmark, CI or browser execution confirmed. True virtual scrolling remains pending.
+
+
+## Performance follow-up
+Bounded worker-local SQL LRU cache (8 queries, 100000 cells); exact SQL keys, immutable demo source, reset on worker termination. Unordered nonaggregate SELECT streams matching rows and materializes only LIMIT rows while counting total. SQL status displays cache hits and entry count. Added unit tests; execution NOT RUN. No measured memory or browser performance claims.
