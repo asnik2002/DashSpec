@@ -17,6 +17,7 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null,renderedModel=null,renderedKey="",renderedGrid=null;
  const selectionCache=createGanttSelectionCache(ganttRangeStats);let renderedStats=null;
  const modelCache=createGanttModelCache({maxEntries:4,maxIntervals:1500000}),generation=String(style.dataGeneration??"initial");let transferredBytes=0;
+ const syncCacheBudget=()=>modelCache.resize({maxEntries:style.cacheMaxEntries??4,maxIntervals:style.cacheMaxIntervals??1500000});
  let worker=null,pendingKey=null,pendingKind=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null,queuedRequest=null;
  function cancelPending(dispose=false){body.removeAttribute("aria-busy");body.inert=false;queuedRequest=null;pendingKey=null;pendingKind=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false;transferredBytes=0;workerObserver?.disconnect();workerObserver=null}}
  function disposeWorker(){selectionCache.clear();renderedStats=null;renderedModel=null;renderedKey="";renderedGrid=null;cancelPending(true);workerObserver?.disconnect();workerObserver=null;window.removeEventListener("pagehide",disposeWorker);stopVirtual();transferredBytes=0;modelCache.clear();prepared=null;multi=null}
@@ -73,6 +74,7 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  }
 
  function draw(){
+  syncCacheBudget();
   if(mode.value!=="1"){stopVirtual();drawMulti();return}customFrom.hidden=customTo.hidden=true;zoom.disabled=false;offset.disabled=Number(zoom.value)===1440;
   if(!prepared||prepared.date!==date.value){prepared=modelCache.get(generation,"day",date.value,date.value);if(!prepared){if(prepareAsync("day",date.value,date.value))return;prepared=prepareGanttDay(sessions,date.value);modelCache.set(generation,"day",date.value,date.value,prepared)}selection=null}if(pendingKey){if(workerReady)worker.postMessage({kind:"cancel"});cancelPending(false)}
   clearRange.disabled=!selection;rangeCsv.disabled=!selection;rangeJson.disabled=!selection;const stats=selectionCache.get(prepared,selection);rangeStatus.textContent=stats?L("Выделено UTC: ","Selected UTC: ")+[stats.from,stats.to].map(v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0")).join("–")+" · "+stats.identities+" "+L("связок","identities")+" · "+stats.minutes+" "+L("суммарных минут по связкам","total identity-minutes")+" · "+stats.preliminaryMinutes+" "+L("предварительных минут","provisional minutes"):L("Протяните мышью по шкале для выделения интервала.","Drag across the timeline to select an interval.");
