@@ -201,3 +201,20 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .poll-gantt.chart-expanded .gantt-ticks{font-size:10px}
 
 .executive-statistics{margin:18px 0 20px}.executive-stat-controls{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.executive-stat-controls label{display:flex;flex-direction:column;gap:5px;min-width:240px;font-size:12px;color:var(--muted)}.executive-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.executive-stat-card{min-width:0;min-height:76px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.executive-stat-card span{font-size:11px;line-height:1.3;color:var(--muted)}.executive-stat-card strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}@media(max-width:1100px){.executive-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.executive-stat-grid{grid-template-columns:1fr}}
+
+.utility-filter-toolbar{align-items:flex-end}
+.utility-custom-grid{align-items:stretch}
+.utility-custom-grid>[data-utility-widget]:is([data-utility-widget="location"],[data-utility-widget="project"],[data-utility-widget="utility"],[data-utility-widget="product"],[data-utility-widget="user"],[data-utility-widget="hour"]):not(.chart-expanded){height:340px;overflow:auto;min-width:0}
+.utility-custom-grid .rank-bar{background:var(--accent)}
+.utility-custom-grid .rank-row:disabled{opacity:1}
+.utility-heat-pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(150px,1fr);gap:12px;align-items:start}
+.utility-user-list{max-height:420px;overflow:auto}
+.utility-user-list td,.utility-user-list th{padding:2px 5px;font-size:11px;line-height:15px}
+.utility-user-list tr{cursor:pointer}
+.chart-expanded .utility-legend{max-height:calc(100vh - 100px);align-self:start}
+.chart-expanded .utility-donut-layout{align-items:start;flex-wrap:nowrap}
+.source-panel.chart-expanded{display:flex;flex-direction:column;overflow:hidden!important;box-sizing:border-box}
+.source-panel.chart-expanded .source-table-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.source-panel.chart-expanded .source-table-wrap{flex:1;min-height:0;max-height:none!important}
+.source-panel.chart-expanded .source-toolbar,.source-panel.chart-expanded .pager{flex:none}
+@media(max-width:650px){.utility-heat-pair{grid-template-columns:1fr}}
