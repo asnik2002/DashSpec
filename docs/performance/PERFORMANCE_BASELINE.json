@@ -1,0 +1,72 @@
+{
+  "baseline_commit": "8dc13ad08fd45d1ce310f72cafc1a7c1e6015fa2",
+  "control_commit": "4e1525758b0710ddb1707b66b0c021704f1aa5cf",
+  "date": "2026-12-28",
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "browser": "NOT RUN",
+    "sql_server": "NOT RUN"
+  },
+  "unit": "ms",
+  "fixture": "same-day nonoverlapping POLL sessions, 20 products, 5 windows",
+  "selection_baseline": [
+    {
+      "count": 10000,
+      "lanes": 70,
+      "iterations": 10,
+      "range_stats": {
+        "mean": 5.422,
+        "median": 4.625,
+        "p95": 13.952,
+        "worst": 13.952
+      },
+      "zoom_linear_scan": {
+        "mean": 0.183,
+        "median": 0.126,
+        "p95": 0.518,
+        "worst": 0.518
+      }
+    },
+    {
+      "count": 100000,
+      "lanes": 695,
+      "iterations": 10,
+      "range_stats": {
+        "mean": 47.358,
+        "median": 53.783,
+        "p95": 114.355,
+        "worst": 114.355
+      },
+      "zoom_linear_scan": {
+        "mean": 0.907,
+        "median": 0.796,
+        "p95": 2.195,
+        "worst": 2.195
+      }
+    },
+    {
+      "count": 1000000,
+      "lanes": 6945,
+      "iterations": 10,
+      "range_stats": {
+        "mean": 651.718,
+        "median": 737.312,
+        "p95": 1206.841,
+        "worst": 1206.841
+      },
+      "zoom_linear_scan": {
+        "mean": 0.788,
+        "median": 0.911,
+        "p95": 1.318,
+        "worst": 1.318
+      }
+    }
+  ],
+  "unmeasured": [
+    "5000000/10000000 full-day selection",
+    "browser DOM/long tasks/p95",
+    "SQL I/O",
+    "memory peak before/after"
+  ]
+}
