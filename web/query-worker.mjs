@@ -1,0 +1,1 @@
+import {createSourceFixture} from "./source-data.mjs";import {execute} from "./query-engine.mjs";let source;self.onmessage=({data})=>{const start=performance.now();try{postMessage({result:execute(data,source??=createSourceFixture()),ms:performance.now()-start})}catch(e){postMessage({error:e.message})}};
