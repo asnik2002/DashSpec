@@ -91,3 +91,11 @@ test("genuinely absent purchased capacity stays unknown, not zero or synthetic e
  const [r]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:null,status:"fixture-synthetic-entitlement"}]},"2026-12-31");
  assert.equal(r.purchased,null);assert.equal(r.saturatedDays,null);assert.equal(r.reserve,null);assert.equal(r.supportDue,null);assert.equal(r.actualGap,null);assert.equal(r.forecastGap,null);
 });
+
+test("unsorted mixed-day peaks retain exact counters, percentile and date extrema",()=>{
+ const history=[{date:"2026-09-21",peak:10},{date:"2026-01-05",peak:0},{date:"2026-09-02",peak:7},{date:"2026-09-30",peak:100,provisional:true},{date:"2026-02-01",peak:0}];
+ const [r]=licenseForecast(annual(history),{products:[{product:"AutoCAD",purchased:7}]},"2026-12-31");
+ assert.equal(r.p95,10);assert.equal(r.annualMax,10);assert.equal(r.provisionalPeak,100);
+ assert.equal(r.activeDays,2);assert.equal(r.idleDays,2);assert.equal(r.saturatedDays,2);
+ assert.equal(r.firstDate,"2026-09-02");assert.equal(r.lastDate,"2026-09-21");assert.equal(r.spanDays,20);assert.equal(r.rentalRecommended,true);
+});

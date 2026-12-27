@@ -1,4 +1,4 @@
-import {compileDimensionSearch,dimensionValues,compactDimension,selectDimension,selectedDimension,scopeAvailable} from "./dimension-filters.mjs";
+import {createDimensionSearchIndex,dimensionValues,compactDimension,selectDimension,selectedDimension,scopeAvailable} from "./dimension-filters.mjs";
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node};
 const PAGE=100;
 export function attachDimensionPicker(select,caption,language,onApply){
@@ -7,12 +7,14 @@ export function attachDimensionPicker(select,caption,language,onApply){
  box.className="dimension-picker";panel.className="dimension-menu";actions.className="dimension-actions";list.className="dimension-list";nav.className="dimension-actions";
  search.type="search";search.className="dimension-search";search.maxLength=200;
  for(const button of [all,clear,exclude,apply,prev,next])button.type="button";
- let draft=new Set(),page=0,lang=language,lastSelection="";
+ let draft=new Set(),page=0,lang=language,lastSelection="",catalogue=null;
  const L=(ru,en)=>lang==="ru"?ru:en;
  const options=()=>[...select.options].filter(o=>o.value);
+ const rebuild=()=>{catalogue=createDimensionSearchIndex(options());};
+ const matching=()=>{if(!catalogue)rebuild();return catalogue.search(search.value)};
  function updateSummary(){const chosen=dimensionValues(selectedDimension(select));summary.textContent=chosen.length===1?chosen[0]:chosen.length?L("Выбрано: ","Selected: ")+chosen.length:L("Все","All");summary.title=chosen.join(", ");summary.setAttribute("aria-label",caption+" · "+summary.textContent)}
  function draw(){
-  const available=options(),match=compileDimensionSearch(search.value),found=available.filter(o=>match(o.text));
+  const found=matching();
   page=Math.max(0,Math.min(page,Math.ceil(found.length/PAGE)-1));list.replaceChildren();
   for(const o of found.slice(page*PAGE,(page+1)*PAGE)){
    const label=el("label"),check=el("input");check.type="checkbox";check.checked=draft.has(o.value);label.append(check,el("span",o.text));
@@ -22,14 +24,15 @@ export function attachDimensionPicker(select,caption,language,onApply){
   updateInfo(found.length);
  }
  function updateInfo(found){info.textContent=L("Выбрано: ","Selected: ")+draft.size+" · "+L("Найдено: ","Found: ")+found+" · "+(page+1)+"/"+Math.max(1,Math.ceil(found/PAGE))}
- function refresh(newLang=lang){
+ function refresh(newLang=lang,optionsChanged=false){
+  if(optionsChanged)catalogue=null;
   lang=newLang;search.placeholder=L("Поиск…","Search…");search.setAttribute("aria-label",search.placeholder+" "+caption);
   all.textContent=L("Выбрать найденные","Select matches");clear.textContent=L("Очистить","Clear");exclude.textContent=L("Исключить отмеченные","Exclude checked");apply.textContent=L("Применить","Apply");prev.textContent="‹";next.textContent="›";prev.setAttribute("aria-label",L("Предыдущая страница","Previous page"));next.setAttribute("aria-label",L("Следующая страница","Next page"));updateSummary();
   if(box.open){const selected=JSON.stringify(selectedDimension(select));if(selected!==lastSelection){draft=new Set(dimensionValues(selectedDimension(select)));lastSelection=selected}draw()}
  }
- box.ontoggle=()=>{if(box.open){draft=new Set(dimensionValues(selectedDimension(select)));lastSelection=JSON.stringify(selectedDimension(select));page=0;draw();search.focus()}};
+ box.ontoggle=()=>{if(box.open){rebuild();draft=new Set(dimensionValues(selectedDimension(select)));lastSelection=JSON.stringify(selectedDimension(select));page=0;draw();search.focus()}else catalogue=null};
  search.oninput=()=>{page=0;draw()};prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};
- all.onclick=()=>{const match=compileDimensionSearch(search.value);for(const o of options())if(match(o.text))draft.add(o.value);draw()};
+ all.onclick=()=>{for(const o of matching())draft.add(o.value);draw()};
  clear.onclick=()=>{draft.clear();draw()};
  exclude.onclick=()=>{const remaining=options().filter(o=>!draft.has(o.value)).map(o=>o.value);if(!remaining.length){info.textContent=L("Нельзя исключить все: пустой выбор означает «Все».","Cannot exclude all: empty selection means All.");return}draft=new Set(remaining);draw()};
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGanttModelCache} from "./poll-gantt-cache.mjs";
+import {createGanttModelCache,ganttCacheBudget} from "./poll-gantt-cache.mjs";
 const model=(intervals)=>({intervals});
 test("cache returns model for exact generation and window",()=>{const c=createGanttModelCache();const m=model(10);c.set("g1","day","2026-01-01","2026-01-01",m);assert.equal(c.get("g1","day","2026-01-01","2026-01-01"),m);assert.equal(c.get("g2","day","2026-01-01","2026-01-01"),null)});
 test("cache isolates different periods and kinds",()=>{const c=createGanttModelCache();c.set("g","day","a","a",model(1));c.set("g","range","a","b",model(2));assert.equal(c.stats.entries,2);assert.equal(c.get("g","day","a","b"),null)});
@@ -10,3 +10,19 @@ test("generation invalidation removes only matching generation",()=>{const c=cre
 test("clear releases all cached models",()=>{const c=createGanttModelCache();c.set("g","day","a","a",model(4));c.clear();assert.deepEqual(c.stats.entries,0);assert.equal(c.stats.intervals,0)});
 
 test("identity invalidation removes only matching generation and lane models",()=>{const c=createGanttModelCache();const a={intervals:2,lanes:[{key:"A"}]},b={intervals:3,lanes:[{key:"B"}]},other={intervals:4,lanes:[{key:"A"}]};c.set("g","day","a","a",a);c.set("g","range","a","b",b);c.set("other","day","a","a",other);assert.equal(c.invalidateIdentities("g",["A"]),1);assert.equal(c.get("g","day","a","a"),null);assert.equal(c.get("g","range","a","b"),b);assert.equal(c.get("other","day","a","a"),other)});
+
+test("runtime resize evicts least recently used entries immediately",()=>{const c=createGanttModelCache({maxEntries:4,maxIntervals:100});const a=model(10),b=model(20),d=model(30);c.set("g","day","a","a",a);c.set("g","day","b","b",b);c.set("g","day","d","d",d);c.get("g","day","a","a");c.resize({maxEntries:2,maxIntervals:100});assert.equal(c.stats.entries,2);assert.equal(c.get("g","day","b","b"),null);assert.equal(c.get("g","day","a","a"),a);assert.equal(c.stats.intervals,40)});
+test("runtime resize enforces interval budget and rejects invalid limits",()=>{const c=createGanttModelCache({maxIntervals:100});c.set("g","day","a","a",model(40));c.set("g","day","b","b",model(30));c.resize({maxIntervals:50});assert.equal(c.stats.intervals,30);assert.equal(c.stats.entries,1);assert.throws(()=>c.resize({maxEntries:0}));assert.throws(()=>c.resize({maxIntervals:1.5}));assert.equal(c.stats.maxIntervals,50)});
+test("runtime resize preserves unspecified limits",()=>{const c=createGanttModelCache({maxEntries:3,maxIntervals:90});c.resize({maxEntries:2});assert.equal(c.stats.maxEntries,2);assert.equal(c.stats.maxIntervals,90);c.resize({maxIntervals:45});assert.equal(c.stats.maxEntries,2);assert.equal(c.stats.maxIntervals,45)});
+
+test("cache rejects invalid interval accounting without changing retained entries",()=>{const c=createGanttModelCache();const valid=model(8);c.set("g","day","a","a",valid);for(const bad of [{},{intervals:-1},{intervals:1.5},{intervals:Number.MAX_SAFE_INTEGER+1}])assert.equal(c.set("g","day","b","b",bad),false);assert.equal(c.get("g","day","a","a"),valid);assert.equal(c.stats.entries,1);assert.equal(c.stats.intervals,8)});
+test("replacing an entry updates interval accounting exactly once",()=>{const c=createGanttModelCache({maxIntervals:20});c.set("g","day","a","a",model(7));assert.equal(c.set("g","day","a","a",model(12)),true);assert.equal(c.stats.entries,1);assert.equal(c.stats.intervals,12)});
+test("oversized replacement removes old model but never exceeds budget",()=>{const c=createGanttModelCache({maxIntervals:10});const old=model(5);c.set("g","day","a","a",old);assert.equal(c.set("g","day","a","a",model(11)),false);assert.equal(c.get("g","day","a","a"),null);assert.deepEqual(c.stats.entries,0);assert.equal(c.stats.intervals,0)});
+test("identity invalidation accepts empty input and leaves cache untouched",()=>{const c=createGanttModelCache();c.set("g","day","a","a",{intervals:4,lanes:[{key:"A"}]});assert.equal(c.invalidateIdentities("g",[]),0);assert.equal(c.stats.entries,1);assert.equal(c.stats.intervals,4)});
+
+test("device-aware cache defaults are conservative on small devices",()=>{assert.deepEqual(ganttCacheBudget(2),{maxEntries:2,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4),{maxEntries:3,maxIntervals:750000});assert.deepEqual(ganttCacheBudget(8),{maxEntries:4,maxIntervals:1500000})});
+test("unknown device memory preserves legacy defaults",()=>{for(const value of [undefined,null,NaN,Infinity,0,-1,"2"])assert.deepEqual(ganttCacheBudget(value),{maxEntries:4,maxIntervals:1500000})});
+test("explicit valid overrides take precedence independently",()=>{assert.deepEqual(ganttCacheBudget(2,{maxEntries:5,maxIntervals:-1}),{maxEntries:5,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4,{maxEntries:1.5,maxIntervals:100}),{maxEntries:3,maxIntervals:100})});
+
+test("constructor rejects unsafe integer cache budgets",()=>{for(const value of [0,-1,1.5,Infinity,Number.MAX_SAFE_INTEGER+1]){assert.throws(()=>createGanttModelCache({maxEntries:value}));assert.throws(()=>createGanttModelCache({maxIntervals:value}))}});
+test("cache budget tiers switch at documented boundaries",()=>{assert.deepEqual(ganttCacheBudget(2.01),{maxEntries:3,maxIntervals:750000});assert.deepEqual(ganttCacheBudget(4.01),{maxEntries:4,maxIntervals:1500000})});

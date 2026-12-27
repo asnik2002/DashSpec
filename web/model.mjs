@@ -85,27 +85,45 @@ export function indexFixtureData(data){
 export function filterRows(data,{channel,product,user,device,from,to}){
   if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>!validDimension(v))||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
   const predicates=[dimensionPredicate(product),dimensionPredicate(user),dimensionPredicate(device,true)];
-  const indexed=fixtureIndexes.get(data)?.get(channel);let rows=indexed??data.metrics;
-  if(indexed&&(product||user||device)){
+  const indexed=fixtureIndexes.get(data)?.get(channel);
+  const matches=r=>predicates[0](r.dimensions.product_id)&&predicates[1](r.dimensions.user_id)&&predicates[2](r.dimensions.device_id);
+  if(!indexed)return data.metrics.filter(r=>r.source.channel_id===channel&&matches(r)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to).sort(compareObservation);
+  // Index positions rather than row references preserve original stable order even
+  // when several OR groups contain observations with identical sort keys.
+  const bound=(positions,date,upper)=>{let lo=0,hi=positions?.length??indexed.length;while(lo<hi){const mid=lo+Math.floor((hi-lo)/2),d=indexed[positions?positions[mid]:mid].period.from.slice(0,10);if(d<date||(upper&&d===date))lo=mid+1;else hi=mid}return lo};
+  const first=bound(null,from,false),last=bound(null,to,true);
+  let best=null,count=last-first;
+  if(!count)return [];
+  if(product||user||device){
     let maps=dimensionIndexes.get(indexed);if(!maps){maps=new Map();dimensionIndexes.set(indexed,maps)}
     for(const [key,value] of [["product_id",product],["user_id",user],["device_id",device]]){
-      const values=dimensionValues(value);if(!values.length||(key==="device_id"&&values.some(v=>v.startsWith("@contains:"))))continue;let map=maps.get(key);if(!map){map=new Map();for(const row of indexed){const id=row.dimensions[key];let group=map.get(id);if(!group)map.set(id,group=[]);group.push(row)}maps.set(key,map)}
-      const groups=values.map(v=>map.get(v)??[]),count=groups.reduce((n,g)=>n+g.length,0);if(count<rows.length)rows=groups.length===1?groups[0]:groups.flat().sort(compareObservation);
+      const values=dimensionValues(value);
+      if(!values.length||(key==="device_id"&&values.some(v=>v.startsWith("@contains:"))))continue;
+      let map=maps.get(key);
+      if(!map){map=new Map();for(let i=0;i<indexed.length;i++){const id=indexed[i].dimensions[key];let group=map.get(id);if(!group)map.set(id,group=[]);group.push(i)}maps.set(key,map)}
+      const ranges=values.map(v=>{const positions=map.get(v)??[];return {positions,lo:bound(positions,from,false),hi:bound(positions,to,true)}}).filter(r=>r.hi>r.lo);
+      const size=ranges.reduce((n,r)=>n+r.hi-r.lo,0);
+      if(size<count){count=size;best=ranges}
+      if(!count)return [];
     }
   }
-  let candidates=rows;
-  if(indexed){
-    const bound=(date,upper)=>{let lo=0,hi=rows.length;while(lo<hi){const mid=lo+Math.floor((hi-lo)/2),d=rows[mid].period.from.slice(0,10);if(d<date||(upper&&d===date))lo=mid+1;else hi=mid}return lo};
-    candidates=rows.slice(bound(from,false),bound(to,true));
+  const result=[];
+  if(best===null){for(let i=first;i<last;i++){const r=indexed[i];if(matches(r))result.push(r)}}
+  else if(best.length===1){const {positions,lo,hi}=best[0];for(let i=lo;i<hi;i++){const r=indexed[positions[i]];if(matches(r))result.push(r)}}
+  else{
+    const positions=[];for(const range of best)for(let i=range.lo;i<range.hi;i++)positions.push(range.positions[i]);
+    positions.sort((a,b)=>a-b);
+    for(const i of positions){const r=indexed[i];if(matches(r))result.push(r)}
   }
-  const result=candidates.filter(r=>r.source.channel_id===channel&&predicates[0](r.dimensions.product_id)&&predicates[1](r.dimensions.user_id)&&predicates[2](r.dimensions.device_id)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
-  return indexed?result:result.sort(compareObservation);
+  return result;
 }
 export function summary(rows){
-  const known=rows.filter(r=>r.value!==null);
-  let mean=0;known.forEach((r,i)=>{mean+=(r.value-mean)/(i+1)});
-  return {observations:rows.length,known:known.length,mean:known.length?mean:null,max:known.length?known.reduce((m,r)=>Math.max(m,r.value),0):null,
-    provisional:rows.filter(r=>r.day_status==="provisional").length};
+  let known=0,mean=0,max=null,provisional=0;
+  for(const r of rows){
+    if(r.value!==null){known++;mean+=(r.value-mean)/known;max=Math.max(max??0,r.value)}
+    if(r.day_status==="provisional")provisional++;
+  }
+  return {observations:rows.length,known,mean:known?mean:null,max,provisional};
 }
 export function compare(data,filters,a,b){
   const left=filterRows(data,{...filters,channel:a}),right=filterRows(data,{...filters,channel:b});

@@ -11,3 +11,19 @@ test("append rejects invalid timestamps, identity indexes, flags and array shape
 test("append rejects malformed existing base records",()=>{const bad={...base,identityIndex:new Uint32Array([9,1])};assert.throws(()=>appendPackedGantt(bad,pack([])))});
 
 test("generation increases monotonically across repeated appends",()=>{const a=appendPackedGantt(base,pack([]));const b=appendPackedGantt(a.packed,pack([]));assert.equal(a.generation,1);assert.equal(b.generation,2);assert.equal(b.packed.generation,2)});
+
+test("append rejects unsafe generation and malformed existing dictionary before buffer copy",()=>{
+ const delta=pack([{identity:"C",start:900000,end:1200000}]);
+ for(const generation of [-1,1.5,"1",NaN,Number.MAX_SAFE_INTEGER])assert.throws(()=>appendPackedGantt({...base,generation},delta),/Invalid Gantt generation/);
+ for(const identity of [null,{}, "x".repeat(4097)])assert.throws(()=>appendPackedGantt({...base,identities:[identity,"B"]},delta),/Invalid Gantt identity/);
+ assert.throws(()=>appendPackedGantt({...base,identities:new Array(2)},delta),/Invalid Gantt identity/);
+ assert.deepEqual([...base.starts],[300000,600000]);assert.deepEqual([...delta.starts],[900000]);
+});
+test("append reports exact changed UTC window at midnight and retains source buffers",()=>{
+ const before=Date.parse("2026-12-26T23:55:00Z"),midnight=before+300000;
+ const p=pack([{identity:"A",start:before-300000,end:before}]);
+ const d=pack([{identity:"A",start:before,end:midnight}]);
+ const r=appendPackedGantt(p,d);
+ assert.deepEqual(r.changedWindow,{from:"2026-12-26",to:"2026-12-26"});
+ assert.equal(r.previousCount,1);assert.equal(r.count,2);assert.equal(p.starts.length,1);
+});

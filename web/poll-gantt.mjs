@@ -37,9 +37,12 @@ export function ganttCsv(model){
 export function ganttRangeStats(model,from,to){
  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>1440||from>=to)throw Error("Invalid selection");
  const start=Date.parse(model.date+"T00:00:00Z"),lo=start+from*60000,hi=start+to*60000;
- let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=[],products=new Map();
- for(const lane of model.lanes){let active=false;for(const s of ganttVisibleIntervals(lane,lo,hi)){const overlap=Math.max(0,Math.min(hi,(s.endMs??Date.parse(s.end)))-Math.max(lo,(s.startMs??Date.parse(s.start))))/60000;if(!overlap)continue;active=true;intervals++;minutes+=overlap;const a=Math.max(lo,(s.startMs??Date.parse(s.start))),b=Math.min(hi,(s.endMs??Date.parse(s.end)));const pair=[[a,1],[b,-1]];events.push(...pair);if(!products.has(lane.product))products.set(lane.product,[]);products.get(lane.product).push(...pair);if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
- const peak=items=>{let active=0,max=0;items.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const [,delta] of items){active+=delta;max=Math.max(max,active)}return max};
+ let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=new Map(),products=new Map();
+ // Aggregate equal timestamps first: adjacent intervals contribute a net delta of zero.
+ // Non-overlapping intervals within each identity preserve the half-open peak semantics.
+ const add=(items,a,b)=>{items.set(a,(items.get(a)??0)+1);items.set(b,(items.get(b)??0)-1)};
+ for(const lane of model.lanes){let active=false,productEvents=products.get(lane.product);for(const s of ganttVisibleIntervals(lane,lo,hi)){const a=Math.max(lo,s.startMs??Date.parse(s.start)),b=Math.min(hi,s.endMs??Date.parse(s.end)),overlap=(b-a)/60000;if(overlap<=0)continue;active=true;intervals++;minutes+=overlap;add(events,a,b);if(!productEvents){productEvents=new Map();products.set(lane.product,productEvents)}add(productEvents,a,b);if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
+ const peak=items=>{let active=0,max=0;for(const [,delta] of [...items].sort((a,b)=>a[0]-b[0])){active+=delta;max=Math.max(max,active)}return max};
  return {from,to,minutes,preliminaryMinutes,intervals,identities,peakConcurrentIdentities:peak(events),productPeaks:[...products].map(([product,items])=>({product,peak:peak(items)})).sort((a,b)=>b.peak-a.peak||a.product.localeCompare(b.product))};
 }
 
@@ -103,14 +106,21 @@ export function filterGanttLanes(model,{product,user,device}={}){
   const map=model.index[field],keys=new Set();
   if(field==="device"&&values.some(v=>v.startsWith("@contains:"))){const match=dimensionPredicate(value,true);for(const [name,items] of map)if(match(name))for(const key of items)keys.add(key)}
   else for(const v of values)for(const key of map.get(v)??[])keys.add(key);
+  if(!keys.size)return [];
   sets.push(keys);
  }
  if(!sets.length)return model.lanes;
- sets.sort((a,b)=>a.size-b.size);return [...sets[0]].filter(k=>sets.every(set=>set.has(k))).sort((a,b)=>a.localeCompare(b)).map(k=>model.laneByKey.get(k));
+ sets.sort((a,b)=>a.size-b.size);const result=[];
+ for(const key of sets[0]){let matches=true;for(let i=1;i<sets.length;i++){if(!sets[i].has(key)){matches=false;break}}if(matches)result.push(key)}
+ return result.sort((a,b)=>a.localeCompare(b)).map(k=>model.laneByKey.get(k));
 }
 
 // Packed input stays resident as numeric columns; only output intervals are materialized.
 export function preparePackedGantt(p,from,to=from,onProgress,kind="range"){
+ const iterator=iteratePackedGantt(p,from,to,kind);
+ let finalizing=false;for(;;){const step=iterator.next();if(step.done)return step.value;if(step.value.phase==="finalize"){if(finalizing)continue;finalizing=true}onProgress?.(step.value)}
+}
+export function* iteratePackedGantt(p,from,to=from,kind="range"){
  const start=Date.parse(from+"T00:00:00Z"),end=Date.parse(to+"T00:00:00Z")+DAY;
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||new Date(start).toISOString().slice(0,10)!==from||new Date(end-DAY).toISOString().slice(0,10)!==to||!["day","range"].includes(kind)||(kind==="day"&&from!==to))throw Error("Invalid Gantt range");
  if(!p||!Array.isArray(p.identities)||!(p.starts instanceof Float64Array)||!(p.ends instanceof Float64Array)||!(p.identityIndex instanceof Uint32Array)||!(p.flags instanceof Uint8Array))throw Error("Invalid packed Gantt dataset");
@@ -122,11 +132,12 @@ export function preparePackedGantt(p,from,to=from,onProgress,kind="range"){
   if(idx>=p.identities.length||typeof p.identities[idx]!=="string"||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||flag>1)throw Error("Invalid packed Gantt record");
   let identity=identities.get(idx);if(!identity){const parts=JSON.parse(p.identities[idx]);if(!Array.isArray(parts)||parts.length!==3||!parts.every(x=>typeof x==="string"&&x.trim()))throw Error("Invalid estimated session");identity={parts,key:JSON.stringify(parts)};identities.set(idx,identity)}
   if(a<end&&b>start){const {parts:[product,user,device],key}=identity,lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:iso(lo),end:iso(hi),startMs:lo,endMs:hi,left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:!!flag,clippedStart:a<start,clippedEnd:b>end});intervals++}
-  if(onProgress&&(i+1)%10000===0)onProgress({phase:"scan",processed:i+1,total:n});
+  if((i+1)%10000===0)yield {phase:"scan",processed:i+1,total:n};
  }
- onProgress?.({phase:"finalize",processed:n,total:n});
+ yield {phase:"finalize",processed:n,total:n};
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));
- const index={product:new Map(),user:new Map(),device:new Map()};
- for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(kind==="range")for(const field of Object.keys(index)){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}}
- return kind==="day"?{date:from,lanes:sorted,intervals}:{startDate:from,endDate:to,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey:new Map(sorted.map(lane=>[lane.key,lane]))};
+ const index={product:new Map(),user:new Map(),device:new Map()},laneByKey=new Map();
+ let finalized=0,work=0;
+ for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++){if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(++work>=10000){work=0;yield {phase:"finalize",processed:n,total:n}}}if(kind==="range")laneByKey.set(lane.key,lane);if(kind==="range")for(const field of ["product","user","device"]){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}if(++finalized%1000===0)yield {phase:"finalize",processed:n,total:n}}
+ return kind==="day"?{date:from,lanes:sorted,intervals}:{startDate:from,endDate:to,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey};
 }

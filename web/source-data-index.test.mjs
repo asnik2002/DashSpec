@@ -4,3 +4,7 @@ test("indexed process filters preserve exact and pattern semantics",()=>{const s
 test("indexed utility filters combine dimensions and hour",()=>{const s=createSourceFixture(),r=filterEvents(s.utilities,{...scope,product:"AutoCAD",user:"DEMO-U01"},{hour:"08"});assert.ok(r.every(x=>x.product==="AutoCAD"&&x.user==="DEMO-U01"&&x.time.slice(11,13)==="08"))});
 test("mutable external rows retain uncached filtering behavior",()=>{const rows=[{time:"2026-01-02T08:00:00.000Z",product:"A",user:"U",device:"PC"}];assert.equal(filterEvents(rows,{from:"2026-01-01",to:"2026-01-03"}).length,1);rows.push({time:"2026-01-03T08:00:00.000Z",product:"B",user:"U",device:"PC"});assert.equal(filterEvents(rows,{from:"2026-01-01",to:"2026-01-03"}).length,2)});
 test("date index narrows a one-day process selection",()=>{const s=createSourceFixture(),r=filterEvents(s.processes,{from:"2026-06-01",to:"2026-06-01"});assert.ok(r.length>0);assert.ok(r.every(x=>x.time.startsWith("2026-06-01")))});
+test("indexed OR union and date selection preserve raw scan order",()=>{
+ const s=createSourceFixture(),filters={...scope,from:"2026-06-01",to:"2026-06-03",product:["AutoCAD","Revit","missing"],user:["DEMO-U01","DEMO-U04"],device:["@contains:CAD","DEMO-SPI-PC05"]};
+ for(const rows of [s.processes,s.utilities])for(const f of [filters,{...filters,user:"",device:"",from:"2026-01-01",to:"2026-12-26"}])assert.deepEqual(filterEvents(rows,f),filterEvents([...rows],f));
+});

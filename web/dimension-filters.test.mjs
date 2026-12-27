@@ -60,3 +60,42 @@ test("multi-ID daily response rejects out-of-scope rows and mixed window revisio
  assert.equal((await provider.daily(args)).items[0].product_id,7);ident=8;await assert.rejects(provider.daily(args),/Invalid daily row/);
  ident=9;window="c".repeat(64);await assert.rejects(provider.daily(args),/Invalid window revision/);
 });
+
+test("specialized predicates preserve unrestricted, exact and mixed matching",()=>{
+ assert.equal(dimensionPredicate("")(null),true);
+ assert.equal(dimensionPredicate(["A","B"])("a"),false);
+ assert.equal(dimensionPredicate(["A","B"])("B"),true);
+ const match=dimensionPredicate(["@contains:CAD","@contains:REV","PC1"],true);
+ for(const [value,expected] of [["cad-01",true],["rev-02",true],["PC1",true],["pc1",false],[null,false]])assert.equal(match(value),expected);
+});
+test("duplicate alternatives and all-star patterns preserve search semantics",()=>{
+ for(const [q,v,expected] of [["CAD;cad;CAD","AutoCAD",true],["CAD;CAD","Revit",false],["***","",true],["no|**","😀",true],[";|","",false]])assert.equal(compileDimensionSearch(q)(v),expected);
+});
+
+test("catalogue normalization is snapshot-scoped and repeated pages reuse matches",async()=>{
+ const {createDimensionSearchIndex}=await import("./dimension-filters.mjs");
+ const entries=[{value:"1",text:"AutoCAD"},{value:"2",text:"КОМПАС-3D"},{value:"3",text:"PC-a2"}];
+ const idx=createDimensionSearchIndex(entries);
+ const first=idx.search("CAD|PC-[A-Z][0-9]");
+ assert.deepEqual(first.map(r=>r.value),["1","3"]);
+ assert.equal(idx.search(" cad|pc-[a-z][0-9] "),first);
+ assert.ok(Object.isFrozen(first)&&Object.isFrozen(first[0]));
+ entries[0].text="Revit";assert.equal(idx.search("revit").length,0);
+ assert.equal(createDimensionSearchIndex(entries).search("revit").length,1);
+ assert.equal(idx.search("компас").length,1);
+});
+test("multi-user indexed filtering preserves original ties, date order and mixed computer groups",()=>{
+ const raw=fixtures(),base=raw.metrics.find(r=>r.source.channel_id==="POLL");
+ raw.metrics=[];
+ for(const [i,user] of ["Z","A","M","Z","A","Q"].entries()){
+  const row=structuredClone(base),date=i<3?"2026-12-22":"2026-12-23";
+  row.period.from=date+"T09:00:00.000Z";row.period.to=date+"T09:05:00.000Z";
+  row.dimensions.user_id=user;row.dimensions.device_id=i%2?"CAD-1":"PC2";row.day_status="closed";
+  raw.metrics.push(row);
+ }
+ const filters={...scope,user:["A","Z"],device:["@contains:CAD","PC2"]};
+ const cases=[filters,{...filters,from:"2026-12-23"},{...filters,user:["Z","A","M"]},{...filters,device:"PC2"},{...filters,user:["missing"]}];
+ const expected=cases.map(f=>filterRows(raw,f));indexFixtureData(raw);
+ cases.forEach((f,i)=>assert.deepEqual(filterRows(raw,f),expected[i]));
+ assert.deepEqual(expected[0].map(r=>r.dimensions.user_id),["Z","A","Z","A"]);
+});

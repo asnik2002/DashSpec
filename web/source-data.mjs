@@ -1,4 +1,4 @@
-import {dimensionPredicate} from "./dimension-filters.mjs";
+import {dimensionPredicate,dimensionValues} from "./dimension-filters.mjs";
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
 import {createAgentFixture,demoProducts,demoDeviceName} from "./report-model.mjs";
 import {filterRows,isIndexedFixtureData} from "./model.mjs";
@@ -84,9 +84,19 @@ export function filterEvents(rows,f,local={}){
  const predicates=global.map(([k,v])=>[k,dimensionPredicate(v,k==="device")]);
  const index=eventIndexes.get(rows);
  if(index){
-  const constraints=[...global.filter(([k,v])=>typeof v==="string"&&(k!=="device"||!v.startsWith("@contains:"))),...extra];let candidate=null;
-  for(const [key,value] of constraints){const map=index.fields.get(key);if(!map)continue;const ids=map.get(value)??new Uint32Array();if(candidate===null||ids.length<candidate.length)candidate=ids;if(!ids.length)break}
-  let dateCount=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to)dateCount+=ids.length;let dateCandidates=null;if(dateCount<(candidate?.length??index.times.length)){dateCandidates=new Uint32Array(dateCount);let offset=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to){dateCandidates.set(ids,offset);offset+=ids.length}}if(dateCandidates&&(candidate===null||dateCandidates.length<candidate.length))candidate=dateCandidates;const source=candidate??index.times,result=[];
+  const constraints=[...global.map(([k,v])=>[k,dimensionValues(v)]).filter(([k,v])=>v.length&&(k!=="device"||!v.some(x=>x.startsWith("@contains:")))),...extra.map(([k,v])=>[k,[v]])];
+  let groups=null,count=rows.length;
+  for(const [key,values] of constraints){
+   const map=index.fields.get(key);if(!map)continue;
+   const lists=values.map(v=>map.get(v)).filter(Boolean),size=lists.reduce((n,ids)=>n+ids.length,0);
+   if(size<count){groups=lists;count=size}if(!count)return [];
+  }
+  const days=[];let dayCount=0;
+  for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to){days.push(ids);dayCount+=ids.length}
+  if(dayCount<count){groups=days;count=dayCount}
+  let source=index.times;
+  if(groups){if(groups.length===1)source=groups[0];else{source=new Uint32Array(count);let offset=0;for(const ids of groups){source.set(ids,offset);offset+=ids.length}source.sort()}}
+  const result=[];
   for(const id of source){const r=rows[id],d=day(r.time);if(d<f.from||d>f.to)continue;if(!predicates.every(([k,match])=>match(r[k]))||!extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v))continue;result.push(r)}
   return result;
  }
@@ -127,8 +137,9 @@ export function sortedSourceRows(rows,cols,query,sort){
  const predicates=tableControls(rows,cols,query,sort);
  return applyTableControls(rows,predicates,sort);
 }
+const matchesTable=(r,predicates)=>predicates.every(([k,v])=>String(r[k]??"").toLocaleLowerCase().includes(v));
 function applyTableControls(rows,predicates,sort){
- const found=rows.filter(r=>predicates.every(([k,v])=>String(r[k]??"").toLocaleLowerCase().includes(v)));
+ const found=rows.filter(r=>matchesTable(r,predicates));
  const compare=(a,b)=>{const x=a[sort.key],y=b[sort.key];if(x==null)return y==null?0:1;if(y==null)return -1;return sort.direction*(typeof x==="number"&&typeof y==="number"?x-y:(sort.key==="time"||sort.key==="date"||sort.key==="received"||sort.key==="end"?String(x)<String(y)?-1:String(x)>String(y)?1:0:String(x).localeCompare(String(y))))};
  return found.sort(compare);
 }
@@ -145,12 +156,16 @@ export function tablePage(rows,cols,query,sort,offset,size){
 // Keep only the current query and its sort per mounted table. Paging and size
 // changes do not refilter/resort the immutable fixture selection.
 export function createSourcePager(rows,cols){
- let token=null,found=null,calculations=0;
- return Object.freeze({get calculations(){return calculations},page(query,sort,offset,size){
+ let token=null,found=null,calculations=0,sorts=0,ordered=null,orderKey=null;
+ return Object.freeze({get calculations(){return calculations},get sorts(){return sorts},page(query,sort,offset,size){
   validatePage(offset,size);const predicates=tableControls(rows,cols,query,sort);
   const next=JSON.stringify([sort.key,sort.direction,predicates]);
   if(!immutableSelections.has(rows)||next!==token){
-   found=applyTableControls(rows,predicates,sort);token=next;calculations++;
+   const key=JSON.stringify([sort.key,sort.direction]),immutable=immutableSelections.has(rows);
+   if(!immutable||key!==orderKey){ordered=null;orderKey=key}
+   if(immutable&&ordered)found=predicates.length?ordered.filter(r=>matchesTable(r,predicates)):ordered;
+   else{found=applyTableControls(rows,predicates,sort);sorts++;if(immutable&&!predicates.length)ordered=found}
+   token=next;calculations++;
   }
   return slicePage(found,offset,size);
  }});

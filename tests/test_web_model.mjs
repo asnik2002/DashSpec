@@ -324,7 +324,7 @@ import {renderReport,resetReportZoom,reportConfigPanel} from "../web/report-ui.m
 test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter callbacks",()=>{
   // Local call-level mock, not browser/visual acceptance.
   class E{
-    constructor(tag){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.listeners={};this.clientWidth=640;this.classList={add:(name)=>{this.className=((this.className??"")+" "+name).trim()},toggle(){},remove(){},contains: name=>(this.className??"").split(" ").includes(name)}}
+    constructor(tag){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v},removeProperty(k){const old=this[k]??"";delete this[k];return old}};this.dataset={};this.listeners={};this.clientWidth=640;this.classList={add:(name)=>{this.className=((this.className??"")+" "+name).trim()},toggle(){},remove(){},contains: name=>(this.className??"").split(" ").includes(name)}}
     append(...nodes){for(const n of nodes){this.children.push(n);n.parent=this;if(this.tag==="select"&&n.tag==="option"&&this.value===undefined)this.value=n.value??n.textContent??""}}
     prepend(...nodes){for(const n of nodes)n.parent=this;this.children.unshift(...nodes)}
     insertBefore(node,ref){const i=this.children.indexOf(ref);this.children.splice(i<0?this.children.length:i,0,node);node.parent=this}

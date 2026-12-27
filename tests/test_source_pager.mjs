@@ -74,3 +74,12 @@ test("full CSV and concatenated page selections agree in count and order",()=>{
  for(let i=0;i<out.length;i++)assert.ok(csv[i].includes('"'+out[i].time+'"'));
  assert.equal(pager.calculations,1);
 });
+
+test("immutable pager reuses full sorted order across searches; direction changes invalidate",()=>{
+ const rows=selectSourceRows(source,report,"utilities",{...f,from:"2026-12-25"}),pager=createSourcePager(rows,utilityColumns);
+ const order={key:"user",direction:1};
+ pager.page({},order,0,25);
+ for(const query of [{user:"DEMO-U01"},{user:"DEMO-U"},{utility:"PDF"},{}])assert.deepEqual(pager.page(query,order,0,25),tablePage(rows,utilityColumns,query,order,0,25));
+ assert.equal(pager.sorts,1);
+ const reverse={...order,direction:-1};assert.deepEqual(pager.page({},reverse,0,25),tablePage(rows,utilityColumns,{},reverse,0,25));assert.equal(pager.sorts,2);
+});
