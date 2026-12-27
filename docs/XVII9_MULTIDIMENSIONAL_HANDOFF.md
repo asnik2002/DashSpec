@@ -21,7 +21,7 @@ Date: 2026-12-27. Scope: SQL Server approved test DB only. main and production u
 ## Blocking follow-up
 1. Confirm source-level ID provenance and mapping, approved scoped identity catalogs, real SQL Server instance and authorization.
 2. Add coordinated migration/version guard. Existing `daily_product` can predate dimension aggregates; migrate/rebuild all historical days before exposing the new report. The current `health` checks table shapes only, **not** historical completeness.
-3. Existing fixture selectors do not guarantee canonical SQL IDs. Clear their values in test mode; native catalogs/selector mapping pending.
+3. Existing fixture selectors do not guarantee canonical SQL IDs. Any nonempty fixture selection is explicitly rejected in test mode; native catalogs/selector mapping pending.
 4. Implement verified cross-dimension queries, server charts, generation-aware cache, incremental Gantt and forecast. Do not infer historical licenses from POLL counts.
 5. Validate T-SQL scripts on isolated SQL Server, load/stress tests, browser E2E, ACL, CI, recovery and Release Gate G0–G5: NOT RUN / BLOCKED.
 
