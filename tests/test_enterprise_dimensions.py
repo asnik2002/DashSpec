@@ -23,10 +23,21 @@ class Tests(unittest.TestCase):
   c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
   a.dimension_page(dimension="computers",start=date(2026,12,1),end=date(2026,12,2))
   self.assertIn('FROM bigdata.daily_device',c.cur.calls[-1][0])
- def test_reject_wrong_dimension_and_cross_filter(self):
+ def test_reject_wrong_dimension_and_invalid_filter(self):
   a=SqlServerReadAdapter(Connection,approved_test_database="DashSpec_Test_X")
-  for kw in ({'dimension':'unknown'},{'dimension':'programs','user_id':1},{'dimension':'users','device_id':1},{'dimension':'computers','product_id':1}):
+  for kw in ({"dimension":"unknown"},{"dimension":"programs","user_id":0},{"dimension":"users","device_id":True},{"dimension":"computers","product_id":2147483648}):
    with self.assertRaises(ValueError): a.dimension_page(start=date(2026,12,1),end=date(2026,12,2),**kw)
+ def test_cross_filter_aggregates_bound_facts_before_counts(self):
+  for dimension,filters in (("programs",{"user_id":1}),("users",{"device_id":2}),("computers",{"product_id":3})):
+   c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
+   r=a.dimension_page(dimension=dimension,start=date(2026,12,1),end=date(2026,12,2),limit=1,**filters)
+   query,*params=c.cur.calls[-1]
+   self.assertIn("FROM bigdata.poll_fact f WHERE",query)
+   self.assertIn("NOT EXISTS (SELECT 1 FROM bigdata.dirty_day",query)
+   self.assertIn("f."+next(iter(filters))+"=?",query)
+   self.assertIn("COUNT_BIG(DISTINCT",query)
+   self.assertEqual(params,[date(2026,12,1),date(2026,12,2),next(iter(filters.values())),0,2])
+   self.assertEqual(r["dimension"],dimension)
  def test_original_daily_contract(self):
   a=SqlServerReadAdapter(Connection,approved_test_database="DashSpec_Test_X")
   self.assertNotIn('dimension',a.daily_page(start=date(2026,12,1),end=date(2026,12,2)))

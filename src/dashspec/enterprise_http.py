@@ -23,7 +23,7 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
             self.end_headers()
             self.wfile.write(body)
         def do_GET(self):
-            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+            if self.headers.get_all("Host", []) != [f"127.0.0.1:{self.server.server_port}"]:
                 self.send_error(403)
                 return
             if self.path=="/api/v1/enterprise/health":
@@ -32,17 +32,17 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                 return
             route=urlsplit(self.path).path
             if route in ("/api/v1/enterprise/daily","/api/v1/enterprise/catalog"):
-                supplied=self.headers.get("Authorization","")
-                if not test_token or not hmac.compare_digest(supplied.encode(),("Bearer "+test_token).encode()):
+                supplied=self.headers.get_all("Authorization", [])
+                if not test_token or len(supplied)!=1 or not hmac.compare_digest(supplied[0].encode(),("Bearer "+test_token).encode()):
                     self.send_error(403)
                     return
                 if adapter is None:
                     self.send_error(503)
                     return
                 try:
-                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,max_num_fields=8)
+                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=8,errors="strict")
                     permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id"}
-                    if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 for v in q.values()):
+                    if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 or not v[0] for v in q.values()):
                         raise ValueError("invalid parameters")
                     dimension=q.get("dimension",["programs"])[0]
                     if route.endswith("/catalog"):

@@ -219,3 +219,5 @@ M06-FR-001,docs/modules/M06.md,PASS,Fixture UTC chronology and local-zone busine
 M24-FR-002,docs/modules/M24.md,PASS,Fixture channel isolation and recovery with historical health; real restore NOT RUN
 M13-FR-001,web/help-sql.test.mjs,PASS,21 localized help pages and all 10 offline SQL examples execute on fixture with independent row/group checks; real SQL/browser NOT RUN
 M13-FR-001,web/help-sql.test.mjs,PASS,72 RU/EN pages with unique headings and correlated topic; all 10 offline examples checked against fixture; real SQL and browser NOT RUN
+M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Synthetic loopback rejects ambiguous Host Authorization and empty duplicate invalid UTF-8 query filters before adapter; actual enterprise ACL NOT RUN
+M12-FR-001,tests/test_enterprise_dimensions.py,PASS,Fixture cursor verifies cross-dimension bound fact predicates and distinct aggregation; actual SQL execution NOT RUN
