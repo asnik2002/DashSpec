@@ -11,12 +11,12 @@ const heatPalettes={
  "#777777":["#202020","#777777","#c9c9c9","#ffffff"]
 };
 export const heatPaletteNames={
- "#35aeb8":["Бирюзовая классическая (пиковая карта)","Classic teal (peak map)"],
+ "#35aeb8":["Классическая бирюзовая","Classic teal (peak map)"],
  "#39b7bd":["Зелёный → жёлтый → красный","Green → yellow → red"],
  "#247a3b":["Зелёные оттенки","Green shades"],
  "#2457c5":["Синий → голубой → жёлтый","Blue → cyan → yellow"],
  "#a13acb":["Фиолетовый → розовый → жёлтый","Purple → pink → yellow"],
- "#008f9d":["Бирюзовый → синий → лаймовый","Teal → blue → lime"],
+ "#008f9d":["Сине-лаймовая (бирюзовый переход)","Teal → blue → lime"],
  "#cf3c21":["Холодный → горячий","Cold → hot"],
  "#39804a":["Viridis","Viridis"],
  "#777777":["Монохромный","Monochrome"]
