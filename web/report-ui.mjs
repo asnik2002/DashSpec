@@ -539,7 +539,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       lastWindow="";paint();prev.disabled=page===0;next.disabled=page>=pageData.pages-1;
       status.textContent=(en?"Page ":"Страница ")+(page+1)+"/"+pageData.pages+" · "+pageData.total+"/"+pageData.sourceTotal+" "+(en?"matching rows":"строк по фильтрам");
     }
-    viewport?.addEventListener?.("scroll",()=>{if(virtual)paint()},{passive:true});
+    let paintFrame=0;viewport?.addEventListener?.("scroll",()=>{if(virtual&&!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;paint()})},{passive:true});
+    if(viewport&&typeof ResizeObserver!=="undefined"){const resizeObserver=new ResizeObserver(()=>{if(virtual){lastWindow="";paint()}});resizeObserver.observe(viewport);parent.addEventListener("dashspec-dispose",()=>resizeObserver.disconnect(),{once:true})}
     parent.addEventListener("dashspec-fullscreen",()=>{page=0;draw()});
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()};tableFilters[scope]=()=>draw(true);draw();
   }

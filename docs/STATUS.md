@@ -162,3 +162,9 @@ SQL result UI paginates 100 rows; exports retain returned rows. Input size check
 
 ## Performance follow-up
 Bounded worker-local SQL LRU cache (8 queries, 100000 cells); exact SQL keys, immutable demo source, reset on worker termination. Unordered nonaggregate SELECT streams matching rows and materializes only LIMIT rows while counting total. SQL status displays cache hits and entry count. Added unit tests; execution NOT RUN. No measured memory or browser performance claims.
+
+
+## Performance & Diagnostics follow-up
+- Added browser performance monitor to overview: JS heap used/limit where Chromium exposes performance.memory, DOM element count, Long Task count when PerformanceObserver supports it, and navigation load duration. Values are observational, not benchmark pass/fail.
+- Existing paged report virtualization now coalesces scroll paints with requestAnimationFrame and recalculates window on ResizeObserver; observer disconnects on parent disposal event. Virtual window helper tests added.
+- True cross-view analytical cache/indexing and measured benchmarks remain NOT IMPLEMENTED / NOT RUN. Browser acceptance and CI NOT RUN.
