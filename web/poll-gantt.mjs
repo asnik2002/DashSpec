@@ -69,3 +69,12 @@ export function ganttCalendarBounds(anchor,mode){
  switch(mode){case "week":a.setUTCDate(a.getUTCDate()-((a.getUTCDay()+6)%7));b.setTime(a.getTime()+6*DAY);break;case "month":a.setUTCDate(1);b.setTime(a.getTime());b.setUTCMonth(b.getUTCMonth()+1);b.setUTCDate(0);break;case "quarter":a.setUTCDate(1);a.setUTCMonth(Math.floor(a.getUTCMonth()/3)*3);b.setTime(a.getTime());b.setUTCMonth(b.getUTCMonth()+3);b.setUTCDate(0);break;case "year":a.setUTCMonth(0,1);b.setUTCMonth(11,31);break;default:throw Error("Invalid calendar mode")}
  return {from:a.toISOString().slice(0,10),to:b.toISOString().slice(0,10)};
 }
+
+export function ganttDisplayBins(lane,model,maxBins=240){
+ if(!Number.isInteger(maxBins)||maxBins<1||maxBins>2000)throw Error("Invalid bin count");
+ const start=Date.parse(model.startDate+"T00:00:00Z"),duration=model.days*DAY,step=duration/maxBins;
+ if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)throw Error("Invalid display range");
+ const bins=new Map();
+ for(const s of lane.intervals){const a=Math.max(0,Date.parse(s.start)-start),b=Math.min(duration,Date.parse(s.end)-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;const v=bins.get(i)??{index:i,minutes:0,preliminaryMinutes:0};v.minutes+=overlap;if(s.preliminary)v.preliminaryMinutes+=overlap;bins.set(i,v)}}
+ return [...bins.values()].sort((a,b)=>a.index-b.index).map(v=>({...v,left:v.index/maxBins*100,width:100/maxBins,coverage:Math.min(1,v.minutes/(step/60000))}));
+}
