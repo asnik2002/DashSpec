@@ -41,7 +41,7 @@ function heatColor(value,max,preset){
  return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
 }
 function heatTextColor(hex){const c=[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]>.42?"#14202a":"#ffffff"}
-\nconst el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const fmt=n=>n===null||n===undefined?"—":Number(n.toFixed(2)).toLocaleString();
 let key="",range=null;
 const openSettings=new Set(),layoutEditing=new Set();
