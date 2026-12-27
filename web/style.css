@@ -252,3 +252,13 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .fullscreen-details .table-wrap{max-height:38vh!important;overflow:auto}
 .fullscreen-details th,.fullscreen-details td{padding:5px 9px}
 .chart-expanded.report-panel>small{display:block;font-size:13px;line-height:1.5}
+
+/* Help navigation follows the application sidebar and keeps article scrolling independent. */
+#helpDialog{width:min(1100px,94vw);max-width:94vw}
+.help-layout{display:grid;grid-template-columns:minmax(180px,25%) minmax(0,1fr);height:min(68vh,720px);margin-top:12px;gap:16px;min-height:0}
+.help-nav{overflow:auto;border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:3px;background:var(--surface)}
+.help-nav h3{font-size:11px;text-transform:uppercase;margin:12px 6px 5px;color:var(--muted)}
+.help-nav button{text-align:left;white-space:normal;flex:none;border:0;background:transparent;padding:9px 10px;border-left:2px solid transparent;border-radius:4px}
+.help-nav button.active{border-left-color:var(--accent,#38b9ba);background:var(--line)}
+#helpContent{overflow:auto;min-width:0;padding:8px 14px;line-height:1.6}
+@media(max-width:600px){.help-layout{grid-template-columns:minmax(120px,38%) minmax(0,1fr);gap:6px}.help-nav button{padding:6px;font-size:11px}}
