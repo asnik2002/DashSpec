@@ -16,3 +16,11 @@ export function createGanttModelCache({maxEntries=4,maxIntervals=1500000}={}){
   get stats(){return {entries:entries.size,intervals,maxEntries,maxIntervals}}
  };
 }
+
+ // Device memory is a coarse total-RAM hint, not free memory or a heap measurement.
+export function ganttCacheBudget(deviceMemory,overrides={}){
+ const memory=typeof deviceMemory==="number"&&Number.isFinite(deviceMemory)&&deviceMemory>0?deviceMemory:null;
+ const defaults=memory===null?{maxEntries:4,maxIntervals:1500000}:memory<=2?{maxEntries:2,maxIntervals:250000}:memory<=4?{maxEntries:3,maxIntervals:750000}:{maxEntries:4,maxIntervals:1500000};
+ for(const key of ["maxEntries","maxIntervals"]){const value=overrides[key];if(Number.isSafeInteger(value)&&value>0)defaults[key]=value}
+ return defaults;
+}
