@@ -4,6 +4,7 @@ import {POLL_STEP} from "./poll-usage.mjs";
 import {aggregatePollStream} from "./poll-stream-aggregate.mjs";
 const DAY=86400000,iso=t=>new Date(t).toISOString(),day=t=>iso(t).slice(0,10);
 export const demoProducts=Object.freeze(["AutoCAD","Revit","Civil 3D","Inventor","SolidWorks","NX","CATIA","КОМПАС-3D","AVEVA E3D","Navisworks","Tekla Structures","ANSYS"]);
+export function demoDeviceName(n,kind="PC"){const tag=n%5===0?"SPI":n%7===0?(n%2?"SPPID":"SPID"):"CAD";return "DEMO-"+tag+"-"+kind+String(n).padStart(2,"0")}
 const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
 // Synthetic rows of the existing agent's five logical fields. No actual database or PC access.
 export function createAgentFixture(){
@@ -17,8 +18,8 @@ export function createAgentFixture(){
       for(const [start,len] of blocks)for(let i=0;i<len;i++){
         const slot=start+i;if(d===364&&slot>120)continue; // explicit fixture as-of 10:00 UTC
         const common={user_name:"DEMO-U"+String(person+1).padStart(2,"0"),executable_name:executableNames[p],sample_time:iso(date+slot*POLL_STEP),cpu_percent:(seed+i*7)%101};
-        rows.push({...common,computer_name:"DEMO-PC"+String(device+1).padStart(2,"0")});
-        if(person%6===0&&i<3)rows.push({...common,computer_name:"DEMO-VDI"+String(person/6+1).padStart(2,"0")});
+        rows.push({...common,computer_name:demoDeviceName(device+1)});
+        if(person%6===0&&i<3)rows.push({...common,computer_name:demoDeviceName(person/6+1,"VDI")});
       }
     }
   }
@@ -43,7 +44,7 @@ export function createReportFixture(){
       for(const [k,[channel,c]] of Object.entries(channels).entries()){
         if(channel==="POLL")continue;
         const seed=(d*17+p*23+u*11+k*7)%97,value=seed%19===0?null:Math.max(0,Math.round(3+2*Math.sin(d/4+p/2)+p%4+u%3+(seed%7-3)*.7)+(k===1?1:k===2?(seed%3)-1:seed%2));
-        metrics.push(row(channel,c,{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:"DEMO-PC"+String(device+1).padStart(2,"0")},t,value,"fixture-report-"+d+"-"+p+"-"+u+"-"+k));
+        metrics.push(row(channel,c,{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:demoDeviceName(device+1)},t,value,"fixture-report-"+d+"-"+p+"-"+u+"-"+k));
       }
     }
   }
