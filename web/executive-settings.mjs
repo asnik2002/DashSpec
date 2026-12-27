@@ -6,7 +6,7 @@ export const executiveLabels=Object.freeze([
  ["Среднее число ПО одновременно на компьютере","Mean concurrent software per computer"],["Мин. пользователей в рабочий день","Min users on observed weekdays"],["Мин. компьютеров в рабочий день","Min computers on observed weekdays"],["Мин. часов ПО в рабочий день","Min software hours on observed weekdays"],
  ["Продуктов без единого запуска","Products never launched"],["Пользователей без ПО более 80% дней","Users inactive >80% of days"],["Макс. компьютеров CAD в день","Max CAD computers per day"],["CAD: часы / средние на ПК-день","CAD: hours / mean per computer-day"],
  ["Макс. разных ПО одновременно","Max concurrent distinct software"],["Макс. пользователей одновременно","Max observed concurrent users"],["Макс. компьютеров SPI в день","Max SPI computers per day"],["SPI: часы / средние на ПК-день","SPI: hours / mean per computer-day"],
- ["Макс. разных ПО у одного пользователя одновременно","Max concurrent software per user"],["Пользователей, использующих ПО каждый день","Users using software every day"],["Макс. компьютеров R&D в день","Max R&D computers per day"],["R&D: часы / средние на ПК-день","R&D: hours / mean per computer-day"]
+ ["Макс. разных ПО у одного пользователя одновременно","Max concurrent software per user"],["Пользователей, использующих ПО каждый день","Users using software every day"],["Макс. компьютеров P&ID в день","Max P&ID computers per day"],["P&ID: часы / средние на ПК-день","P&ID: hours / mean per computer-day"]
 ].map(a=>Object.freeze(a)));
 const exact=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const caption=x=>typeof x==="string"&&x.length<=100&&!/[\u0000-\u001f\u007f]/.test(x);
