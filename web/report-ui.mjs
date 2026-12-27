@@ -14,6 +14,8 @@ ru:{provisionalCount:"Предварительные наблюдения",obser
 en:{provisionalCount:"Provisional observations",observations:"Observations",known:"Known",products:"Software",users:"Users",computers:"Computers",mean:"Mean of known",peak:"Peak observation",trend:"Mean trend",ranking:"Ranking by mean",heat:"Activity heatmap",quality:"Data completeness",distribution:"Value distribution",sourceQuality:"Source status — separately",gantt:"Gantt · estimated sessions",channel:"Channel",unit:"Unit",table:"Grouped details",group:"Group",count:"Observations",missing:"No data",prelim:"Known, provisional",closed:"Known, closed",unknown:"Unknown",zoom:"Ctrl + wheel to zoom; drag to select a period",reset:"Reset zoom",in:"Zoom in",out:"Zoom out",sample:"For this fixture channel: one observation per day over a five-minute interval; not duration or license capacity.",top:"Top 12 groups by mean",value:"Value",date:"UTC date",empty:"No observations",click:"Click a group or cell to filter"}
 };
 
+const linkedReportRoots=new WeakSet();
+function installLinkedReportSelection(root){if(!root||linkedReportRoots.has(root))return;linkedReportRoots.add(root);root.addEventListener("click",event=>{const row=event.target?.closest?.("tr");if(!row||!row.closest(".report-matrix,.concurrent-user-list,.table-wrap"))return;if(!row.querySelector("button,a,[role=button]"))return;const table=row.closest("table");if(!table)return;for(const old of table.querySelectorAll("tr.linked-selection-active")){old.classList.remove("linked-selection-active");old.setAttribute("aria-selected","false")}row.classList.add("linked-selection-active");row.setAttribute("aria-selected","true")},true)}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const fmt=n=>n===null||n===undefined?"—":Number(n.toFixed(2)).toLocaleString();
 let key="",range=null;
@@ -152,6 +154,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     return details;
 }
 export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null){
+ installLinkedReportSelection(container);
   const config=validateReportPage(pageConfig,view);
   const words=lang==="en"?{layout:"Report layout and widgets",show:"Show",wide:"Full width",type:"Type",color:"Color",font:"Font, px",height:"Height, px",x:"X caption",y:"Y caption",note:"Comment",up:"Move up",down:"Move down",reset:"Reset page layout",line:"Line","multi-line":"Multi-series lines",area:"Area",column:"Columns",bar:"Bars",dot:"Dots",donut:"Donut",pie:"Pie",heatmap:"Heatmap",table:"Table"}:{layout:"Настройки отчёта и виджетов",show:"Показывать",wide:"На всю ширину",type:"Вид",color:"Цвет",font:"Шрифт, px",height:"Высота, px",x:"Подпись X",y:"Подпись Y",note:"Комментарий",up:"Выше",down:"Ниже",reset:"Сброс настроек страницы",line:"Линия","multi-line":"Несколько рядов",area:"Область",column:"Столбцы",bar:"Полосы",dot:"Точки",donut:"Кольцо",pie:"Круг",heatmap:"Тепловая карта",table:"Таблица"};
   const labels=id=>words[id]??id;
@@ -386,7 +389,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const concurrentDetail=el("section",undefined,"concurrent-detail");
   function showConcurrent(product,date,button){
     for(const old of body.querySelectorAll("[aria-pressed=true]"))old.setAttribute("aria-pressed","false");
-     const selectedCell=button||[...body.querySelectorAll("button[data-heat-group]")].find(b=>b.dataset.heatGroup===product&&b.dataset.heatDate===date);if(selectedCell){selectedCell.setAttribute("aria-pressed","true");selectedCell.scrollIntoView?.({block:"nearest",inline:"nearest"})}
+     const selectedCell=button||[...body.querySelectorAll("button[data-heat-group]")].find(b=>b.dataset.heatGroup===product&&b.dataset.heatDate===date);if(selectedCell){selectedCell.setAttribute("aria-pressed","true");selectedCell.scrollIntoView?.({block:"nearest",inline:"nearest"});const selectedRow=selectedCell.closest("tr");if(selectedRow){for(const old of body.querySelectorAll("tr.linked-selection-active")){old.classList.remove("linked-selection-active");old.setAttribute("aria-selected","false")}selectedRow.classList.add("linked-selection-active");selectedRow.setAttribute("aria-selected","true")}}
      const d=dailyConcurrentPresence(data,f,product,date);concurrentDetail.replaceChildren();
      const heading=el("div",undefined,"program-peak-heading"),dateIndex=m.days.indexOf(date),nav=el("div",undefined,"program-day-navigation"),previous=el("button","‹","program-day-nav-button"),next=el("button","›","program-day-nav-button");previous.type=next.type="button";previous.title=en?"Previous day":"Предыдущий день";next.title=en?"Next day":"Следующий день";previous.setAttribute("aria-label",previous.title);next.setAttribute("aria-label",next.title);previous.disabled=dateIndex<=0;next.disabled=dateIndex<0||dateIndex>=m.days.length-1;previous.onclick=()=>{if(dateIndex>0)showConcurrent(product,m.days[dateIndex-1])};next.onclick=()=>{if(dateIndex>=0&&dateIndex<m.days.length-1)showConcurrent(product,m.days[dateIndex+1])};nav.append(previous,next);heading.append(el("h3",product+" · "+date.slice(8,10)+"."+date.slice(5,7)),el("span",(en?"Observed peak: ":"Наблюдаемый пик: ")+fmt(d.peak)+" · "+(en?"Observed slots: ":"Интервалов с данными: ")+d.observed+"/288"),nav); 
     const detail=el("div",undefined,"concurrent-users-detail program-concurrent-detail"),left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot"),ganttDetail=el("section",undefined,"program-day-gantt");
@@ -403,7 +406,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const cs=el("div",undefined,"heat-scroll"),ct=el("table",undefined,"report-matrix cross-matrix"),ch=el("thead"),cr=el("tr");ct.setAttribute("data-filter-scope","identity-matrix:"+JSON.stringify(cross.columns));cr.append(el("th",content.group));for(const name of cross.columns)cr.append(el("th",name));if(view==="computers")for(const th of cr.children)th.dataset.noColumnFilter="true";ch.append(cr);ct.append(ch);
     const crossValue=heatValue;
     const cb=el("tbody"),scale=Math.max(0,...cross.rows.flatMap(r=>r.cells.map(c=>crossValue(c)??0)));
-    for(const row of cross.rows){const tr=el("tr");tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
+    for(const row of cross.rows){const tr=el("tr");if(f[filterKey]===row.name){tr.classList.add("linked-selection-active");tr.setAttribute("aria-selected","true")}tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
       const td=el("td"),b=el("button",crossValue(cell)===null?"·":config.widgets.heat.showValues?fmt(crossValue(cell)):"","cross-cell heat-cell");
       paintHeatCell(b,crossValue(cell),scale,config.widgets.heat.color,config.widgets.heat.textColor);
       if(cell.provisional)b.classList.add("heat-preliminary");
@@ -485,7 +488,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   const groupValues=g=>groupShown.map(([,,getter])=>{const v=getter(g);return typeof v==="number"?fmt(v):v===null?"—":String(v)});
   tt.append(bd);wrap.append(tt);detail.append(wrap);
-  if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
+  if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");if(f[filterKey]===g.name){row.classList.add("linked-selection-active");row.setAttribute("aria-selected","true")}for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
   if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
   if(config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
