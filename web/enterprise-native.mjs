@@ -1,30 +1,41 @@
 import {createDataProvider} from "./enterprise-provider.mjs";
 let active=null;
 export function cancelNativeReport(){active?.abort();active=null}
-export function mountNativePrograms(host,{scope,lang="ru"}){
- cancelNativeReport();
+const OPTIONS={programs:["product_id","observations","unique_users","peak_users"],users:["user_id","observations","unique_products","unique_devices"],computers:["device_id","observations","unique_users","unique_products"]};
+export function mountNativeReport(host,{scope,lang="ru",dimension="programs",statusNode=null}){
+ cancelNativeReport();if(!OPTIONS[dimension])throw Error("Invalid dimension");
  const controller=new AbortController();active=controller;
- const en=lang==="en",make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+ const en=lang==="en",T=(a,b)=>en?b:a,make=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e};
  const panel=make("article");panel.className="panel";
- const title=make("h2",en?"Programs — SQL Server test database":"По программам — тестовая БД SQL Server");
- const note=make("p",en?"Daily POLL aggregates, all product IDs. Fixture product/user/device filters do not apply. Missing days are not zero.":"Дневные агрегаты POLL по всем ID ПО. Демо-фильтры ПО, пользователей и компьютеров не применяются. Отсутствие дня не означает ноль.");
- const token=make("input");token.type="password";token.autocomplete="off";token.placeholder=en?"Test token":"Тестовый токен";token.setAttribute("aria-label",token.placeholder);
- const load=make("button",en?"Load":"Загрузить"),prev=make("button","←"),next=make("button","→"),status=make("p"),table=make("table"),head=make("thead"),tr=make("tr"),body=make("tbody");
- for(const label of (en?["UTC day","Product ID","Observations","Users","Peak","Generation"]:["День UTC","ID ПО","Наблюдения","Пользователи","Пик","Поколение"]))tr.append(make("th",label));
+ const title=make("h2",({programs:T("По программам","Programs"),users:T("По пользователям","Users"),computers:T("По компьютерам","Computers")})[dimension]+T(" · тестовая БД SQL Server"," · SQL Server test DB"));
+ const note=make("p",T("Только подтверждённые агрегаты POLL; пропущенные дни не равны нулю. Несовместимые фильтры отклоняются, а не игнорируются.","Verified POLL aggregates only; missing days are not zero. Unsupported filters are rejected, not ignored."));
+ const token=make("input");token.type="password";token.autocomplete="off";token.placeholder=T("Тестовый токен","Test token");token.setAttribute("aria-label",token.placeholder);
+ const load=make("button",T("Загрузить","Load")),prev=make("button","←"),next=make("button","→"),status=make("p"),table=make("table"),head=make("thead"),tr=make("tr"),body=make("tbody");
+ for(const label of [T("День UTC","UTC day"),...OPTIONS[dimension].map(k=>({product_id:T("ID ПО","Product ID"),user_id:T("ID пользователя","User ID"),device_id:T("ID компьютера","Computer ID"),observations:T("Наблюдения","Observations"),unique_users:T("Пользователи","Users"),peak_users:T("Пик пользователей","Peak users"),unique_products:T("Программы","Products"),unique_devices:T("Компьютеры","Computers")})[k]),T("Поколение","Generation")])tr.append(make("th",label));
  head.append(tr);table.append(head,body);prev.disabled=next.disabled=true;panel.append(title,note,token,load,status,table,prev,next);host.replaceChildren(panel);
- let offset=0,busy=false;const provider=createDataProvider();
+ let offset=0,request=null,seq=0;const provider=createDataProvider();
+ function message(s){status.textContent=s;if(statusNode)statusNode.textContent=s}
  async function run(target){
-  if(busy||controller.signal.aborted)return;
-  busy=true;load.disabled=prev.disabled=next.disabled=true;body.replaceChildren();status.textContent=en?"Loading…":"Загрузка…";
-  const request=new AbortController(),abort=()=>request.abort();controller.signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,15000);
+  if(controller.signal.aborted)return;request?.abort();request=new AbortController();const current=request,n=++seq;
+  const abort=()=>current.abort();controller.signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,15000);
+  load.disabled=prev.disabled=next.disabled=true;message(T("Загрузка серверного отчёта…","Loading server report…"));
   try{
+   if(scope.channel!=="POLL")throw Error(T("Серверные агрегаты доступны только для POLL","Server aggregates support POLL only"));
+   const filters={product_id:scope.product,user_id:scope.user,device_id:scope.device};
+   for(const [key,val] of Object.entries(filters)){
+    if(val===""||val==null){filters[key]=null;continue;}
+    if(!/^[1-9]\d*$/.test(String(val)))throw Error(T("Выбран демо-идентификатор; выберите «Все» или ID из SQL Server","Fixture ID selected; choose All or SQL Server ID"));
+    filters[key]=Number(val);
+   }
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
-   const result=await provider.daily({mode:"test_database",start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:token.value,signal:request.signal});
-   if(controller.signal.aborted)return;
-   for(const row of result.items){const r=make("tr");for(const key of ["slot_day","product_id","observations","unique_users","peak_users","generation"])r.append(make("td",String(row[key]??"")));body.append(r)}
-   offset=target;prev.disabled=offset===0;next.disabled=!result.has_more;status.textContent=(en?"Test database · rows: ":"Тестовая БД · строк: ")+result.items.length;
-  }catch(e){if(!controller.signal.aborted)status.textContent=(en?"Unavailable: ":"Недоступно: ")+e.message}
-  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);busy=false;load.disabled=false}
+   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:token.value,signal:current.signal,...filters});
+   if(controller.signal.aborted||n!==seq)return;
+   const rows=result.items.map(row=>{const r=make("tr");for(const key of ["slot_day",...OPTIONS[dimension],"generation"])r.append(make("td",row[key]==null?"—":String(row[key])));return r});
+   body.replaceChildren(...rows);offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
+   prev.disabled=offset===0;next.disabled=!result.has_more;
+  }catch(e){if(controller.signal.aborted||n!==seq)return;body.replaceChildren();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
+  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){load.disabled=false}}
  }
  load.onclick=()=>run(0);prev.onclick=()=>run(Math.max(0,offset-100));next.onclick=()=>run(offset+100);
 }
+export function mountNativePrograms(host,context){return mountNativeReport(host,{...context,dimension:"programs"})}
