@@ -46,3 +46,9 @@ export function ganttRangeExport(model,from,to){
  const lanes=model.lanes.map(lane=>({...lane,intervals:lane.intervals.flatMap(s=>{const a=Math.max(lo,Date.parse(s.start)),b=Math.min(hi,Date.parse(s.end));return b>a?[{...s,start:new Date(a).toISOString(),end:new Date(b).toISOString(),minutes:(b-a)/60000,left:(a-day)/DAY*100,width:(b-a)/DAY*100,clippedStart:s.clippedStart||a>Date.parse(s.start),clippedEnd:s.clippedEnd||b<Date.parse(s.end)}]:[]})})).filter(lane=>lane.intervals.length);
  return {csv:ganttCsv({lanes}),summary:JSON.stringify({date:model.date,source:"estimated POLL identities; not license consumption",...stats},null,2)};
 }
+
+export function ganttCapacityComparison(stats,products=[]){
+ const catalog=new Map(),duplicates=new Set();
+ for(const p of products){if(typeof p?.product!=="string")continue;if(catalog.has(p.product))duplicates.add(p.product);catalog.set(p.product,p)}
+ return stats.productPeaks.map(({product,peak})=>{const p=catalog.get(product),purchased=!duplicates.has(product)&&Number.isSafeInteger(p?.purchased)&&p.purchased>=0?p.purchased:null,source=purchased===null?"unknown":p.status==="fixture-synthetic-entitlement"?"synthetic":"catalog";return {product,peak,purchased,source,potentialGap:purchased===null?null:Math.max(0,peak-purchased),confirmedLicenseDemand:null}});
+}
