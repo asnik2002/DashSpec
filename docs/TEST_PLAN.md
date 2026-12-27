@@ -130,3 +130,10 @@ CI manual-only, не запускался: расход hosted runner не со�
 - Local single synthetic benchmark: 21,504 rows, 14 UTC day partitions, 32 users × 48 slots/day; 531.68 ms first publication, 168.60 ms initial 14-day estimate, 0.23 ms one late row publication (1 partition), 0.25 ms unchanged-day cache hit (no rerun), 152.77 ms affected 14-day range recomputation. +5 estimated device minutes and old as-of unchanged asserted. This is one local Python run, not SQL/API/concurrent/UI load or SLO. Unchanged day reused; changed partition conservatively invalidates all intersecting windows, recomputes full requested window, not an incremental SQL rollup.
 - `node --test tests/*.mjs`: 243/243 PASS (60.6 s), model/Canvas regression only.
 - Actual SQL/source/watermark/business-day maturity and background invalidation/ACL/backup/restore/UAT/browser/CI NOT RUN. No DDL or C-05 contract change.
+
+### 27.12.2026 — M10/M12 fixture maturity integration
+- `python -m unittest discover -s tests -q`: 199/199 PASS (+8, test_poll_maturity_cache.py).
+- Maturity-only change updates dependent cache lineage, unrelated day hit; late row and stable-key relocation invalidate previous decisions for old/new business dates; stale proof rejected after automatic or explicit pending decision; atomic failed publication; as-of replay unchanged.
+- Explicit business timezone and cutoff; Moscow fixture midnight endpoint, current day provisional, next day not automatically closed, empty/unknown and closed-only mixed-window rejection, no raw status mutation. Fixture settings are not actual corporate policy.
+- `node --test tests/*.mjs`: 243/243 PASS (58.8 s), model/Canvas only. No new browser evidence.
+- SQL, actual source maturity, scheduler/transaction persistence, API/ACL, restore/CI/UAT/browser NOT RUN. No production migration or frozen contract change.

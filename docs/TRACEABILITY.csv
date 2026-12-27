@@ -180,3 +180,6 @@ ADS-01-FR-006,docs/REQUIREMENTS.md,PASS,Fixture selected POLL revision UTC parti
 M07-FR-001,docs/modules/M07.md,PASS,Fixture midnight slot partition and PC VDI union across day boundaries; actual source NOT RUN
 M12-FR-001,docs/modules/M12.md,PASS,Fixture bounded aggregate cache reuses existing POLL estimator; no SQL/API or concurrent load
 M12-FR-002,docs/modules/M12.md,PASS,Fixture finite license integral and denial identity boundary guards; real license evidence NOT RUN
+ADS-01-FR-005,tests/test_poll_maturity_cache.py,PASS,Fixture explicit business timezone/cutoff and current-day provisional state; actual source policy NOT RUN
+ADS-01-FR-006,tests/test_poll_maturity_cache.py,PASS,Fixture late correction invalidates prior maturity proof and affected aggregate windows; historical as-of and unrelated cache reuse; SQL NOT RUN
+ADS-01-FR-007,tests/test_poll_maturity_cache.py,PASS,Fixture closed-only guard rejects mixed/unknown local business-day maturity; actual API/report policy NOT RUN
