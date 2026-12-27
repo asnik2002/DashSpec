@@ -24,3 +24,10 @@ export function pageGanttDay(model,{page=0,size=25}={}){
 }
 export function ganttDay(sessions,date,options){return pageGanttDay(prepareGanttDay(sessions,date),options)}
 
+
+export function ganttCsv(model){
+ const cell=value=>{let s=String(value??"");if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const rows=[["product","user","device","start_utc","end_utc","minutes","preliminary","clipped_start","clipped_end"]];
+ for(const lane of model.lanes)for(const s of lane.intervals)rows.push([lane.product,lane.user,lane.device,s.start,s.end,s.minutes,s.preliminary,s.clippedStart,s.clippedEnd]);
+ return "\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\r\n")+"\r\n";
+}
