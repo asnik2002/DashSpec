@@ -1,4 +1,5 @@
 import {licenseForecast} from "./license-forecast.mjs";
+import {createSourceCatalog} from "./source-data.mjs";
 import {paintHeatCell,heatPaletteControl,heatLegend} from "./heat-palette.mjs";
 import {updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "./report-columns.mjs";
 import {boundedFrequency,virtualReportWindow} from "./report-window.mjs";
@@ -508,7 +509,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");if(f[filterKey]===g.name){row.classList.add("linked-selection-active");row.setAttribute("aria-selected","true")}for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
   if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
-  if(view==="programs"&&m.poll&&sourceData){
+  if(view==="programs"&&m.poll){
     const section=el("section",undefined,"license-forecast"),heading=el("h2",en?"License demand forecast":"Прогноз потребности в лицензиях");section.append(heading);
     const threshold=el("select");for(const n of [1,2,3,5,10]){const option=el("option",String(n));option.value=String(n);threshold.append(option)}
     let fullDays=2;try{const saved=Number(localStorage.getItem("dashspec.licenseForecast.fullDays"));if([1,2,3,5,10].includes(saved))fullDays=saved}catch{}threshold.value=String(fullDays);
@@ -518,7 +519,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody"),wrap=el("div",undefined,"table-wrap");
     const labels=en?["Software","Annual max","Forecast demand","Purchased licenses","Support payment due","Additional · actual","Additional · forecast"]:["Программа","Max за год","Расчётная потребность","Закуплено лицензий","Необходимо оплатить ТП","Необходимо докупить · факт","Необходимо докупить · прогноз"];
     for(const label of labels)hr.append(el("th",label));head.append(hr);table.append(head,body);wrap.append(table);section.append(wrap);
-    const draw=()=>{const rows=licenseForecast(annual,sourceData,end,fullDays);body.replaceChildren();for(const item of rows){const tr=el("tr"),values=[item.product,item.annualMax,item.forecast,item.purchased,item.supportDue,item.actualGap,item.forecastGap];for(const value of values){const td=el("td",value===null?(en?"No data":"Нет данных"):typeof value==="number"?fmt(value):String(value));if(typeof value==="number")td.classList.add("num");tr.append(td)}tr.title=(en?"100% capacity days: ":"Дней при 100% загрузке: ")+item.saturatedDays+" / "+item.observedDays+" · "+(en?"six-month trend: ":"тренд за полугодие: ")+fmt(item.trend*100)+"%";body.append(tr)}};
+    const draw=()=>{const rows=licenseForecast(annual,sourceData?.products?sourceData:createSourceCatalog(),end,fullDays);body.replaceChildren();for(const item of rows){const tr=el("tr"),values=[item.product,item.annualMax,item.forecast,item.purchased,item.supportDue,item.actualGap,item.forecastGap];for(const value of values){const td=el("td",value===null?(en?"No data":"Нет данных"):typeof value==="number"?fmt(value):String(value));if(typeof value==="number")td.classList.add("num");tr.append(td)}tr.title=(en?"100% capacity days: ":"Дней при 100% загрузке: ")+item.saturatedDays+" / "+item.observedDays+" · "+(en?"six-month trend: ":"тренд за полугодие: ")+fmt(item.trend*100)+"%";body.append(tr)}};
     threshold.onchange=()=>{fullDays=Number(threshold.value);try{localStorage.setItem("dashspec.licenseForecast.fullDays",String(fullDays))}catch{}draw()};draw();
     section.append(el("small",en?"Period: 365 days ending ":"Период: 365 дней по ")+start+" — "+end+". "+(en?"POLL presence estimates do not prove license checkout. Purchase and support figures are unavailable in the current demo catalog.":"POLL показывает присутствие, а не подтверждённое получение лицензии. Закупки и ТП пока не подключены к реальному реестру; демонстрационные значения закупок помечены как тестовые."));gantt.append(section);
   }
