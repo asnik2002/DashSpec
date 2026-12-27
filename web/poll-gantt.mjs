@@ -115,7 +115,7 @@ export function filterGanttLanes(model,{product,user,device}={}){
 // Packed input stays resident as numeric columns; only output intervals are materialized.
 export function preparePackedGantt(p,from,to=from,onProgress,kind="range"){
  const iterator=iteratePackedGantt(p,from,to,kind);
- for(;;){const step=iterator.next();if(step.done)return step.value;onProgress?.(step.value)}
+ let finalizing=false;for(;;){const step=iterator.next();if(step.done)return step.value;if(step.value.phase==="finalize"){if(finalizing)continue;finalizing=true}onProgress?.(step.value)}
 }
 export function* iteratePackedGantt(p,from,to=from,kind="range"){
  const start=Date.parse(from+"T00:00:00Z"),end=Date.parse(to+"T00:00:00Z")+DAY;
@@ -133,8 +133,8 @@ export function* iteratePackedGantt(p,from,to=from,kind="range"){
  }
  yield {phase:"finalize",processed:n,total:n};
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));
- const index={product:new Map(),user:new Map(),device:new Map()};
+ const index={product:new Map(),user:new Map(),device:new Map()},laneByKey=new Map();
  let finalized=0,work=0;
- for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++){if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(++work>=10000){work=0;yield {phase:"finalize",processed:n,total:n}}}if(kind==="range")for(const field of ["product","user","device"]){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}if(++finalized%1000===0)yield {phase:"finalize",processed:n,total:n}}
- return kind==="day"?{date:from,lanes:sorted,intervals}:{startDate:from,endDate:to,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey:new Map(sorted.map(lane=>[lane.key,lane]))};
+ for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++){if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(++work>=10000){work=0;yield {phase:"finalize",processed:n,total:n}}}if(kind==="range")laneByKey.set(lane.key,lane);if(kind==="range")for(const field of ["product","user","device"]){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}if(++finalized%1000===0)yield {phase:"finalize",processed:n,total:n}}
+ return kind==="day"?{date:from,lanes:sorted,intervals}:{startDate:from,endDate:to,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey};
 }
