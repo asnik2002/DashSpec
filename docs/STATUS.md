@@ -154,3 +154,7 @@ T35: buildReport вызывает потоковую агрегацию с colle
 - Added local column preferences for forecast table: show/hide metrics, reorder via up/down controls, reset defaults; persisted in localStorage. Product column is mandatory. XLSX and clipboard exports follow visible column order.
 - Added unique-user count per software based on distinct user identities in raw source process events within the same 365-day window; does not infer users from daily peaks. Unknown remains blank/0*.
 - First-column sticky behavior retained. Table currently renders the full forecast row set; true row virtualization and measured performance optimization are NOT implemented. CI/browser tests NOT RUN.
+
+
+## Report performance follow-up
+SQL result UI paginates 100 rows; exports retain returned rows. Input size checked before projection. Forecast calculations cached per saturation threshold within a report render. Product column locked first; duplicate test imports removed. Load color thresholds configurable and stored locally; defaults 50/80/95/100. No benchmark, CI or browser execution confirmed. True virtual scrolling remains pending.
