@@ -11,5 +11,5 @@ export function appendPackedGantt(p,delta){
  starts.set(p.starts);ends.set(p.ends);identityIndex.set(p.identityIndex);flags.set(p.flags);
  const changed=new Set();
  for(let i=0;i<addN;i++){const a=delta.starts[i],b=delta.ends[i],idx=delta.identityIndex[i],flag=delta.flags[i];if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||a%300000||b%300000||idx>=remap.length||flag>1)throw Error("Invalid delta record");const mapped=remap[idx];starts[oldN+i]=a;ends[oldN+i]=b;identityIndex[oldN+i]=mapped;flags[oldN+i]=flag;changed.add(identities[mapped])}
- return {packed:{identities,starts,ends,identityIndex,flags},changedIdentities:[...changed],previousCount:oldN,count:n,generation:(p.generation??0)+1};
+ const generation=(p.generation??0)+1;return {packed:{identities,starts,ends,identityIndex,flags,generation},changedIdentities:[...changed],previousCount:oldN,count:n,generation};
 }
