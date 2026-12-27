@@ -39,10 +39,13 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     self.send_error(503)
                     return
                 try:
-                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,max_num_fields=4)
-                    if set(q)!={"start","end","offset","limit"} or any(len(v)!=1 for v in q.values()):
+                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,max_num_fields=8)
+                    permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id"}
+                    if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 for v in q.values()):
                         raise ValueError("invalid parameters")
-                    result=adapter.daily_page(start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]))
+                    dimension=q.get("dimension",["programs"])[0]
+                    filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
+                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]),**filters)
                 except ValueError:
                     self.send_error(400)
                     return
