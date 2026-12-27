@@ -178,3 +178,10 @@ Bounded worker-local SQL LRU cache (8 queries, 100000 cells); exact SQL keys, im
 
 ## Analytics Engine follow-up
 Lazy per-channel dimension indexes for exact product/user/device filters; date binary search on smallest candidate list. Report cache now uses LRU hit promotion, scoped to immutable snapshot and full filter/view key. Event index avoids allocating date candidates when a smaller exact index exists. Added scan-equivalence regression test. Incremental aggregation and parallel execution not implemented in this change; runtime/CI not run.
+
+
+## Analytics Engine diagnostics follow-up
+- Exposed per-snapshot analytics diagnostics: cache hits/misses, report computations, rows processed, last/max computation duration, LRU evictions, report/session cache entry counts, and shared session-cache hits.
+- Added explicit cache invalidation for immutable snapshots. Diagnostics are observational and scoped to a snapshot; they do not claim measured production performance.
+- Added tests for hit/miss accounting, bounded 12-entry LRU eviction and cache invalidation. Test execution and browser benchmarks NOT RUN.
+- Incremental partial-range recomputation and worker-parallel aggregation remain NOT IMPLEMENTED.

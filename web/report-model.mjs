@@ -55,6 +55,17 @@ export function createReportFixture(){
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
 const reportCache=new WeakMap(),sharedPollSessions=new WeakMap();
+const reportDiagnostics=new WeakMap();
+function diagnostics(data){let d=reportDiagnostics.get(data);if(!d){d={hits:0,misses:0,evictions:0,computations:0,rowsProcessed:0,lastDurationMs:0,maxDurationMs:0,sessionCacheHits:0};reportDiagnostics.set(data,d)}return d}
+export function getAnalyticsDiagnostics(data){
+ const d=reportDiagnostics.get(data);const bucket=reportCache.get(data),sessions=sharedPollSessions.get(data);
+ return Object.freeze({...(d??{hits:0,misses:0,evictions:0,computations:0,rowsProcessed:0,lastDurationMs:0,maxDurationMs:0,sessionCacheHits:0}),reportCacheEntries:bucket?.size??0,sessionCacheEntries:sessions?.size??0});
+}
+export function clearAnalyticsCache(data){
+ if(!data||typeof data!=="object")throw Error("Analytics snapshot required");
+ reportCache.delete(data);sharedPollSessions.delete(data);reportDiagnostics.delete(data);return true;
+}
+
 function cacheBucket(data){
   if(!isIndexedFixtureData(data))return null;
   let bucket=reportCache.get(data);if(!bucket){bucket=new Map();reportCache.set(data,bucket)}return bucket;
@@ -72,7 +83,7 @@ function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
   const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
-  if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);return hit}
+  if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}\n  diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
   const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
@@ -111,7 +122,7 @@ export function buildReport(data,filters,view){
   if(poll){
     const sessionKey=bucket?JSON.stringify([filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
     let sessionBucket=bucket?sharedPollSessions.get(data):null;
-    usage=sessionBucket?.get(sessionKey)??null;
+    usage=sessionBucket?.get(sessionKey)??null;if(usage)diagnostics(data).sessionCacheHits++;
     if(!usage){
       usage=aggregatePollStream(rows,{collectSessions:true});
       if(bucket){
