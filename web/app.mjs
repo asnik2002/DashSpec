@@ -1,3 +1,4 @@
+import {mountNativePrograms,cancelNativeReport} from "./enterprise-native.mjs";
 import {licenseExercise,kpiFormulaNotes} from "./help-advanced.mjs";
 import {sqlPreviewResults} from "./help-sql-preview.mjs";
 import {sqlHelp,sqlHelpPages,sqlExamples} from "./help-sql.mjs";
@@ -506,6 +507,7 @@ function renderStartupOverview(){
 }
 let analyticsPool=null,analyticsGeneration=0,analyticsPending=false;
 function render(refreshSettings=true){
+ cancelNativeReport();
  const generation=++analyticsGeneration;
  if(analyticsPending){analyticsPool?.cancel();analyticsPending=false;}
 
@@ -517,6 +519,7 @@ function render(refreshSettings=true){
   try{if(view==="overview"){renderStartupOverview()}
     else if(reportViews.has(view)){
  const scope=filters(),requestedView=view,host=$("reports"),status=$("updateRate");
+ if(view==="programs"&&$("enterpriseMode").value==="test_database"){mountNativePrograms(host,{scope,lang});return;}
  const draw=prepared=>{if(generation!==analyticsGeneration||view!==requestedView)return;renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null,sourceData,id=>openDialog("settingsDialog",id),prepared);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))};
  host.replaceChildren();const pending=document.createElement("p");pending.textContent=lang==="ru"?"Фоновый расчёт отчёта…":"Calculating report in background…";host.append(pending);
  if(typeof Worker==="undefined"){draw(null)}else{
@@ -596,6 +599,7 @@ async function boot(){
   for(const id of ["from","to","product","channel","user","device"])$(id).onchange=()=>{if(id==="from"||id==="to"){const dates=normalizeDateRange($("from").value,$("to").value,id);$("from").value=dates.from;$("to").value=dates.to}drillStack=[];page=0;resetReportZoom();render()};
   for(const id of ["sort","other"])$(id).onchange=()=>{page=0;render()};
   $("drillBack").onclick=()=>{try{if(drillStack.length){applyFilters(drillStack.at(-1));drillStack.pop();render()}}catch(e){error(e)}};
+  $("enterpriseMode").onchange=()=>render();
   $("lang").onchange=()=>{lang=$("lang").value;setLanguage();render()};
   $("theme").onchange=()=>{settings=validateSettings({...settings,theme:$("theme").value},catalog);previewing=true;render()};
   $("pageSize").onchange=()=>{settings=validateSettings({...settings,pageSize:Number($("pageSize").value)},catalog);previewing=true;page=0;render()};
