@@ -189,8 +189,8 @@ export function renderUtilities(host,source,report,f,lang,mode="report",prepared
  if(!prepared&&mode!=="raw"&&rows.length>=50000&&typeof Worker==="function"&&!utilitySummaryCache.has(rows)){
   let worker;try{worker=new Worker(new URL("./utility-summary-worker.mjs",import.meta.url),{type:"module"})}catch{}
   if(worker){const note=el("p",L("Расчёт аналитики…","Calculating analytics…"));note.setAttribute("role","status");host.append(note);const job={worker,timer:null};utilityJobs.set(host,job);
-   const finish=summary=>{if(utilityJobs.get(host)!==job)return;cancelUtilityJob(host);if(!host.isConnected||!note.isConnected)return;renderUtilities(host,source,report,f,lang,mode,{rows,summary:summary??cachedUtilitySummary(rows)})};
-   worker.onmessage=e=>finish(e.data?.summary);worker.onerror=()=>finish(null);job.timer=setTimeout(()=>finish(null),15000);try{const packed=packUtilityRows(rows);worker.postMessage(packed,[packed.values.buffer])}catch{finish(null)}return
+   const finish=(summary,diagnostics)=>{if(utilityJobs.get(host)!==job)return;cancelUtilityJob(host);if(!host.isConnected||!note.isConnected)return;if(diagnostics&&summary){note.textContent=L("Расчёт выполнен: ","Calculated: ")+diagnostics.events.toLocaleString()+" · "+diagnostics.durationMs+" ms";note.dataset.workerEvents=String(diagnostics.events);note.dataset.workerDuration=String(diagnostics.durationMs);setTimeout(()=>{if(note.isConnected)note.remove()},4000)}renderUtilities(host,source,report,f,lang,mode,{rows,summary:summary??cachedUtilitySummary(rows)})};
+   worker.onmessage=e=>finish(e.data?.summary,e.data?.diagnostics);worker.onerror=()=>finish(null);job.timer=setTimeout(()=>finish(null),15000);try{const packed=packUtilityRows(rows);worker.postMessage(packed,[packed.values.buffer])}catch{finish(null)}return
   }
  }
  const s=mode==="raw"?null:prepared?.summary??cachedUtilitySummary(rows);
