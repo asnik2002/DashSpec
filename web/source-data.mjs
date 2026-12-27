@@ -53,8 +53,6 @@ function buildEventIndex(rows){
  for(const map of fields.values())for(const [key,ids] of map)map.set(key,Uint32Array.from(ids));
  const times=Uint32Array.from(rows.map((_,i)=>i));for(const [date,ids] of days)days.set(date,Uint32Array.from(ids));return {fields,days,times};
 }
-function getEventIndex(rows){let index=eventIndexes.get(rows);if(!index){index=buildEventIndex(rows);eventIndexes.set(rows,index)}return index}
-
 export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:i===0?60:i===1?48:i===2?45:i===3?5:i===4?5:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
 export function createSourceFixture(){
  const catalog=createSourceCatalog();
