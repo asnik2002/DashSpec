@@ -9,7 +9,7 @@ on:
       - 'web/poll-gantt-transfer.mjs'
       - 'web/poll-gantt-transfer.test.mjs'
       - 'web/poll-gantt-cache.mjs'
-      - 'web/poll-gantt-cache.test.mjs web/poll-gantt-incremental.test.mjs'
+      - 'web/poll-gantt-cache.test.mjs'
       - 'web/poll-gantt-incremental.mjs'
       - 'web/poll-gantt-incremental.test.mjs'
       - 'web/poll-gantt.test.mjs'
@@ -28,7 +28,7 @@ jobs:
       - name: Check Gantt module syntax
         run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs && node --check web/poll-gantt-cache.mjs && node --check web/poll-gantt-incremental.mjs && node --check tools/benchmark-gantt-native.mjs
       - name: Run Gantt regression tests
-        run: node --test web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs web/poll-gantt-cache.test.mjs
+        run: node --test web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs web/poll-gantt-cache.test.mjs web/poll-gantt-incremental.test.mjs
       - name: Run benchmark matrix
         run: set -o pipefail; node --expose-gc tools/benchmark-gantt-native.mjs 1000000 2000000 5000000 | tee gantt-benchmark-results.json
       - name: Upload benchmark report
