@@ -83,7 +83,8 @@ function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
   const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
-  if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}\n  diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
+  if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}
+  diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
   const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
