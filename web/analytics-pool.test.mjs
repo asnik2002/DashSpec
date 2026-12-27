@@ -1,0 +1,4 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createAnalyticsPool} from "./analytics-pool.mjs";
+test("bounded parallel jobs and cancellation",async()=>{const workers=[];const pool=createAnalyticsPool({size:2,makeWorker:()=>{const w={postMessage(m){this.message=m},terminate(){this.terminated=true}};workers.push(w);return w}});const a=pool.run({},"users"),b=pool.run({},"computers"),c=pool.run({},"programs");assert.deepEqual(pool.stats(),{active:2,queued:1,workers:2});workers[0].onmessage({data:{id:workers[0].message.id,report:"a"}});assert.equal((await a).report,"a");assert.equal(pool.stats().queued,0);const pending=Promise.allSettled([b,c]);pool.cancel();assert.ok((await pending).every(x=>x.status==="rejected"));assert.ok(workers.every(w=>w.terminated));pool.close();await assert.rejects(pool.run({},"users"))});

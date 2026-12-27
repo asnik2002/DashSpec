@@ -189,3 +189,7 @@ Lazy per-channel dimension indexes for exact product/user/device filters; date b
 
 ## Incremental selection follow-up
 Daily immutable selection cache reuses overlapping date windows across reports (366 entries / 250000 retained row references). Full aggregation still runs to preserve cross-day sessions and unique counts. Fixed missing computation/eviction diagnostic updates from previous package. Added cache unit tests. Full regression and browser benchmarks NOT RUN.
+
+
+## Parallel analytics infrastructure
+Added bounded module-worker pool (default 2, maximum 4, queue 32), independent fixture report jobs, request correlation, cancellation and worker cleanup. This is an infrastructure API, not yet wired into report UI; each worker owns its fixture snapshot, so memory and speed require measurement. Daily aggregate merging remains unimplemented. Added mock-worker contract test; full regression/browser acceptance NOT RUN.
