@@ -264,7 +264,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   function panel(id,title){
     const w=config.widgets[id],p=panels.get(id);
     p.style.fontSize=w.fontSize+"px";p.style.setProperty?.("--widget-font",w.fontSize+"px");p.style.setProperty?.("--widget-height",w.height+"px");
-    const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;p.append(heading);
+    const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;const help=el("button","?","report-help-button");help.type="button";help.title=en?"Help: "+title:"Справка: "+title;help.setAttribute("aria-label",help.title);help.onclick=()=>document.dispatchEvent(new CustomEvent("dashspec-help-topic",{detail:id}));heading.append(help);p.append(heading);
     if(["userPeak","trend","ranking","heat","quality","distribution","table","gantt"].includes(id)){
       if(view==="programs"&&onWidgetSettings){const b=el("button","⚙","chart-widget-settings");b.type="button";b.title=(en?"Settings: ":"Настройки: ")+title;b.setAttribute("aria-label",b.title);b.onclick=()=>onWidgetSettings(id);heading.append(b)}
       addFullscreenButton(p,lang,heading);
