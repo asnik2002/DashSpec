@@ -40,3 +40,9 @@ export function ganttRangeStats(model,from,to){
  const peak=items=>{let active=0,max=0;items.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const [,delta] of items){active+=delta;max=Math.max(max,active)}return max};
  return {from,to,minutes,preliminaryMinutes,intervals,identities,peakConcurrentIdentities:peak(events),productPeaks:[...products].map(([product,items])=>({product,peak:peak(items)})).sort((a,b)=>b.peak-a.peak||a.product.localeCompare(b.product))};
 }
+
+export function ganttRangeExport(model,from,to){
+ const stats=ganttRangeStats(model,from,to),day=Date.parse(model.date+"T00:00:00Z"),lo=day+from*60000,hi=day+to*60000;
+ const lanes=model.lanes.map(lane=>({...lane,intervals:lane.intervals.flatMap(s=>{const a=Math.max(lo,Date.parse(s.start)),b=Math.min(hi,Date.parse(s.end));return b>a?[{...s,start:new Date(a).toISOString(),end:new Date(b).toISOString(),minutes:(b-a)/60000,left:(a-day)/DAY*100,width:(b-a)/DAY*100,clippedStart:s.clippedStart||a>Date.parse(s.start),clippedEnd:s.clippedEnd||b<Date.parse(s.end)}]:[]})})).filter(lane=>lane.intervals.length);
+ return {csv:ganttCsv({lanes}),summary:JSON.stringify({date:model.date,source:"estimated POLL identities; not license consumption",...stats},null,2)};
+}
