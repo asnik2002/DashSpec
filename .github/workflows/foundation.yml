@@ -1,12 +1,16 @@
-name: Foundation candidate checks (manual)
+name: Foundation candidate checks
 on:
+  push:
+    branches: ["candidate/**"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:

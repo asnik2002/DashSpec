@@ -197,3 +197,9 @@ Added bounded module-worker pool (default 2, maximum 4, queue 32), independent f
 
 ## Parallel analytics UI integration
 Report base computation now runs in a single reusable background worker; render generation guards stale responses and cancels superseded work. Status elapsed time, explicit local fallback, and prepared base reuse during zoom added. Zoom subset and executive/source calculations remain synchronous. One worker chosen to limit fixture duplication; browser acceptance and full regression NOT RUN.
+
+
+## Performance stabilization follow-up
+- Candidate CI now runs automatically on pushes to candidate/* and pull requests targeting main, while retaining manual dispatch. Timeout raised to 15 minutes for the full Python and Node suites.
+- Added analytics worker-pool tests for worker crash recovery, stale-message rejection after cancellation, and queue hard limit. This improves validation coverage; hosted CI result is pending after this commit.
+- Browser acceptance, production dataset benchmarks and SQL/API/ACL tests remain NOT RUN.
