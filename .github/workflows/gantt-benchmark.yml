@@ -6,6 +6,8 @@ on:
       - 'web/poll-gantt.mjs'
       - 'web/poll-gantt-ui.mjs'
       - 'web/poll-gantt-worker.mjs'
+      - 'web/poll-gantt-transfer.mjs'
+      - 'web/poll-gantt-transfer.test.mjs'
       - 'web/poll-gantt.test.mjs'
       - 'tools/benchmark-gantt.mjs'
       - '.github/workflows/gantt-benchmark.yml'
@@ -19,9 +21,9 @@ jobs:
         with:
           node-version: 22
       - name: Check Gantt module syntax
-        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs
+        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs
       - name: Run Gantt regression tests
-        run: node --test web/poll-gantt.test.mjs
+        run: node --test web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs
       - name: Run benchmark matrix
         run: set -o pipefail; node --expose-gc tools/benchmark-gantt.mjs 10000 100000 500000 1000000 | tee gantt-benchmark-results.json
       - name: Upload benchmark report
