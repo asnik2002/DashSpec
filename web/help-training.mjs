@@ -42,4 +42,5 @@ export const quiz=[
 {"ru":["Как ограничить записи с purchased выше 10?","WHERE purchased > 10","LIMIT purchased","GROUP BY purchased > 10"],"en":["How to filter purchased greater than 10?","WHERE purchased > 10","LIMIT purchased","GROUP BY purchased > 10"],"answer":0},
 {"ru":["Какая функция возвращает наибольшее значение?","MIN","MAX","AVG"],"en":["Which function returns the largest value?","MIN","MAX","AVG"],"answer":1}
 ];
+export const quizLevels=quiz.map((q,i)=>({topic:i<6?"fundamentals":i<15?"sql":i<24?"analytics":"licensing",level:i<10?"beginner":i<22?"intermediate":"advanced"}));
 export function scoreQuiz(answers){return quiz.reduce((n,q,i)=>n+(answers[i]===q.answer?1:0),0)}
