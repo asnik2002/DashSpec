@@ -148,3 +148,9 @@ T35: buildReport вызывает потоковую агрегацию с colle
 - Добавлены regression tests для снижения trend и превышения закупки, а также отдельные тесты TSV для NULL и формульной инъекции. Исполнение тестов пока NOT RUN; browser/CI/SQL Server NOT RUN.
 - Исправление: предыдущая заметка аудита о неверном ожидаемом `reserve=1` была ошибочной. Существующий тест проверяет `forecast=21`, что соответствует reserve=1.05 и порогу 2 дней. Сам reserve тестом не утверждается как 1.
 - PR #2 остаётся draft NON-RELEASE; main не изменён; Release Gate остаётся BLOCKED.
+
+
+## License forecast column customization — 27.12.2026
+- Added local column preferences for forecast table: show/hide metrics, reorder via up/down controls, reset defaults; persisted in localStorage. Product column is mandatory. XLSX and clipboard exports follow visible column order.
+- Added unique-user count per software based on distinct user identities in raw source process events within the same 365-day window; does not infer users from daily peaks. Unknown remains blank/0*.
+- First-column sticky behavior retained. Table currently renders the full forecast row set; true row virtualization and measured performance optimization are NOT implemented. CI/browser tests NOT RUN.
