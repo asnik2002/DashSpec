@@ -1,13 +1,13 @@
-import {prepareGanttDay,prepareGanttRange} from "./poll-gantt.mjs";
-import {unpackGanttSessions} from "./poll-gantt-transfer.mjs";
+import {preparePackedGantt} from "./poll-gantt.mjs";
 let sessions=null;
 self.onmessage=({data})=>{
  try{
   if(data.kind==="init"){
-   sessions=unpackGanttSessions(data.packed);
-   self.postMessage({kind:"ready",count:n});return;
+   sessions=data.packed;
+   if(!sessions||!(sessions.starts instanceof Float64Array))throw Error("Invalid packed Gantt dataset");
+   self.postMessage({kind:"ready",count:sessions.starts.length});return;
   }
   const {id,kind,from,to}=data;if(!Number.isSafeInteger(id)||!sessions)throw Error("Gantt worker is not initialized");if(kind!=="day"&&kind!=="range")throw Error("Invalid Gantt worker request");
-  const progress=value=>self.postMessage({id,progress:value});const model=kind==="day"?prepareGanttDay(sessions,from,progress):prepareGanttRange(sessions,from,to,progress);self.postMessage({id,model});
+  const progress=value=>self.postMessage({id,progress:value});const model=preparePackedGantt(sessions,from,to,progress,kind);self.postMessage({id,model});
  }catch(error){self.postMessage(data.kind==="init"?{kind:"init-error",error:String(error?.message??error)}:{id:data.id,error:String(error?.message??error)})}
 };
