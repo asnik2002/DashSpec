@@ -2,7 +2,7 @@ import {prepareGanttDay,pageGanttDay,ganttCsv,ganttRangeStats,ganttRangeExport,g
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 import {packGanttSessions} from "./poll-gantt-transfer.mjs";
 import {createGanttSelectionCache,applyGanttSelection} from "./poll-gantt-selection.mjs";
-import {createGanttModelCache} from "./poll-gantt-cache.mjs";
+import {createGanttModelCache,ganttCacheBudget} from "./poll-gantt-cache.mjs";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const time=t=>t.slice(11,19);
 export function renderPollGantt(host,sessions,days,lang,onFilter,style={},products=[],embedded=false){
@@ -17,8 +17,7 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null,renderedModel=null,renderedKey="",renderedGrid=null;
  const selectionCache=createGanttSelectionCache(ganttRangeStats);let renderedStats=null;
  const modelCache=createGanttModelCache({maxEntries:4,maxIntervals:1500000}),generation=String(style.dataGeneration??"initial");let transferredBytes=0;
- const cacheLimit=(value,fallback)=>Number.isSafeInteger(value)&&value>0?value:fallback;
- const syncCacheBudget=()=>modelCache.resize({maxEntries:cacheLimit(style.cacheMaxEntries,4),maxIntervals:cacheLimit(style.cacheMaxIntervals,1500000)});
+ const syncCacheBudget=()=>modelCache.resize(ganttCacheBudget(globalThis.navigator?.deviceMemory,{maxEntries:style.cacheMaxEntries,maxIntervals:style.cacheMaxIntervals}));
  let worker=null,pendingKey=null,pendingKind=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null,queuedRequest=null;
  function cancelPending(dispose=false){body.removeAttribute("aria-busy");body.inert=false;queuedRequest=null;pendingKey=null;pendingKind=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false;transferredBytes=0;workerObserver?.disconnect();workerObserver=null}}
  function disposeWorker(){selectionCache.clear();renderedStats=null;renderedModel=null;renderedKey="";renderedGrid=null;cancelPending(true);workerObserver?.disconnect();workerObserver=null;window.removeEventListener("pagehide",disposeWorker);stopVirtual();transferredBytes=0;modelCache.clear();prepared=null;multi=null}
