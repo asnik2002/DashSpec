@@ -121,7 +121,7 @@ class SqlServerReadAdapter:
         except Exception:
             return {"sql_server":"unavailable","sources":"not_verified","production_enabled":False}
 
-    def dimension_page(self, *, dimension, start, end, offset=0, limit=100, product_id=None, user_id=None, device_id=None,page_revision=None):
+    def dimension_page(self, *, dimension, start, end, offset=0, limit=100, product_id=None, user_id=None, device_id=None,page_revision=None,window_revision=None):
         if dimension not in DIMENSIONS:
             raise ValueError("invalid dimension")
         if type(start) is not date or type(end) is not date or not 1<=(end-start).days<=366:
@@ -133,10 +133,12 @@ class SqlServerReadAdapter:
             raise ValueError("invalid filter")
         if page_revision is not None and (type(page_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",page_revision)):
             raise ValueError("invalid page revision")
+        if window_revision is not None and (type(window_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",window_revision)):
+            raise ValueError("invalid window revision")
         if offset and page_revision is None:
             raise ValueError("page revision required")
         if any(value is not None and name != DIMENSIONS[dimension][1] for name,value in ids.items()):
-            return self._filtered_page(dimension,start,end,offset,limit,ids,page_revision)
+            return self._filtered_page(dimension,start,end,offset,limit,ids,page_revision,window_revision)
         table,key=DIMENSIONS[dimension]
         clauses=["p.slot_day>=?", "p.slot_day<?", "NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=p.slot_day)",
                  "EXISTS (SELECT 1 FROM bigdata.day_generation g WHERE g.slot_day=p.slot_day AND g.generation=p.generation)"]
@@ -146,14 +148,17 @@ class SqlServerReadAdapter:
         metrics=("observations,unique_users,peak_users" if dimension=="programs" else "observations,unique_products,unique_devices" if dimension=="users" else "observations,unique_users,unique_products")
         query=(f"SELECT p.slot_day,p.{key},p.{metrics.replace(',', ',p.')},p.generation "
                f"FROM bigdata.{table} p WHERE "+" AND ".join(clauses)+f" ORDER BY p.slot_day,p.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
-        return self._checked_page(query,params,dimension,start,end,offset,limit,ids,page_revision,metrics.split(","))
+        return self._checked_page(query,params,dimension,start,end,offset,limit,ids,page_revision,window_revision,metrics.split(","))
 
-    def _checked_page(self,query,params,dimension,start,end,offset,limit,ids,page_revision,metrics):
+    def _checked_page(self,query,params,dimension,start,end,offset,limit,ids,page_revision,window_revision,metrics):
         _,key=DIMENSIONS[dimension]
         with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
             self._verify(cur)
             before=_generation_manifest(cur,start,end)
             revision=_page_revision(self._database,dimension,start,end,limit,ids,before)
+            window=_page_revision(self._database,"window",start,end,0,{},before)
+            if window_revision is not None and window_revision!=window:
+                raise PageRevisionChanged("test window generation changed")
             if page_revision is not None and page_revision!=revision:
                 raise PageRevisionChanged("test report generation changed")
             cur.execute(query,*params,offset,limit+1)
@@ -167,9 +172,9 @@ class SqlServerReadAdapter:
             if before!=after:
                 raise PageRevisionChanged("test report generation changed during read")
         return {"data_mode":"test_database","dimension":dimension,"offset":offset,"limit":limit,
-                "page_revision":revision,"has_more":len(rows)>limit,"items":items}
+                "page_revision":revision,"window_revision":window,"has_more":len(rows)>limit,"items":items}
 
-    def _filtered_page(self, dimension, start, end, offset, limit, ids, page_revision):
+    def _filtered_page(self, dimension, start, end, offset, limit, ids, page_revision, window_revision):
         # Filter facts BEFORE calculating distinct counts and concurrent peaks.
         _, key = DIMENSIONS[dimension]
         clauses = ["f.slot_day>=?", "f.slot_day<?",
@@ -198,9 +203,9 @@ class SqlServerReadAdapter:
                       f"COUNT_BIG(DISTINCT f.{distinct[1]}),g.generation FROM filtered f "
                       f"JOIN bigdata.day_generation g ON g.slot_day=f.slot_day GROUP BY f.slot_day,f.{key},g.generation "
                       f"ORDER BY f.slot_day,f.{key}")
-        return self._checked_page(base+" "+select+" OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",params,dimension,start,end,offset,limit,ids,page_revision,metrics)
+        return self._checked_page(base+" "+select+" OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",params,dimension,start,end,offset,limit,ids,page_revision,window_revision,metrics)
 
-    def catalog_page(self, *, dimension, start, end, offset=0, limit=100, page_revision=None):
+    def catalog_page(self, *, dimension, start, end, offset=0, limit=100, page_revision=None,window_revision=None):
         """Observed SQL identities only; never infer names from fixture IDs."""
         if dimension not in DIMENSIONS:
             raise ValueError("invalid dimension")
@@ -210,6 +215,8 @@ class SqlServerReadAdapter:
             raise ValueError("invalid page")
         if page_revision is not None and (type(page_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",page_revision)):
             raise ValueError("invalid page revision")
+        if window_revision is not None and (type(window_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",window_revision)):
+            raise ValueError("invalid window revision")
         if offset and page_revision is None:
             raise ValueError("page revision required")
         _, key = DIMENSIONS[dimension]
@@ -225,6 +232,9 @@ class SqlServerReadAdapter:
             before=_generation_manifest(cur,start,end)
             # Separate namespace prevents a daily-page token being used for a catalogue.
             revision=_page_revision(self._database,"catalog:"+dimension,start,end,limit,{},before)
+            window=_page_revision(self._database,"window",start,end,0,{},before)
+            if window_revision is not None and window_revision!=window:
+                raise PageRevisionChanged("test window generation changed")
             if page_revision is not None and page_revision!=revision:
                 raise PageRevisionChanged("test catalog generation changed")
             cur.execute(query, start, end, offset, limit+1)
@@ -237,10 +247,10 @@ class SqlServerReadAdapter:
                 raise PageRevisionChanged("test catalog generation changed during read")
         return {"data_mode":"test_database","dimension":dimension,
                 "identity_kind":"observed_sql_id","offset":offset,"limit":limit,
-                "page_revision":revision,"has_more":len(rows)>limit,"items":items}
+                "page_revision":revision,"window_revision":window,"has_more":len(rows)>limit,"items":items}
 
-    def daily_page(self, *, start, end, offset=0, limit=100, page_revision=None):
-        result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit,page_revision=page_revision)
+    def daily_page(self, *, start, end, offset=0, limit=100, page_revision=None,window_revision=None):
+        result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit,page_revision=page_revision,window_revision=window_revision)
         result.pop("dimension")
         return result
 

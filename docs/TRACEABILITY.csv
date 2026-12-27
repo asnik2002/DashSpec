@@ -234,3 +234,7 @@ M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Observed-ID test catalogu
 M13-FR-001,web/enterprise-native.test.mjs,PASS,Bounded catalogue navigation and revision conflict reset in DOM-call fixture; real browser NOT RUN
 M13-FR-001,web/enterprise-provider.test.mjs,PASS,Catalogue response ordering shape scope and revision negative fixtures; real API NOT RUN
 M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Test catalogue continuation rejects malformed token and returns HTTP 409 on conflict; external ACL NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Shared generation window across observed-ID catalogues and daily reports; synthetic cursor only; actual SQL isolation NOT RUN
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Strict daily response grain/count/filter/window validation; real API NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Mixed catalogue windows and report mismatch invalidate UI; DOM call model only; browser NOT RUN
+M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Shared window request validation and HTTP 409; loopback synthetic adapter only

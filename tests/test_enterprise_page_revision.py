@@ -127,3 +127,28 @@ class CatalogRevisionTests(unittest.TestCase):
         for manifest in ([],[(DAY,2,2)]):
             with self.subTest(manifest=manifest),self.assertRaises(PageRevisionChanged):
                 self.catalog(before=manifest,rows=((7,),))
+
+    def test_common_window_scope_across_catalogs_and_reports(self):
+        first,_=self.catalog()
+        token=first["window_revision"]
+        self.assertNotEqual(token,first["page_revision"])
+        for dimension in ("programs","users","computers"):
+            result,_=self.catalog(dimension=dimension,limit=2,window_revision=token)
+            self.assertEqual(result["window_revision"],token)
+        daily=PageRevisionTests().page(user_id=7,limit=2,window_revision=token)
+        self.assertEqual(daily["window_revision"],token)
+        for changed in ([(DAY,2,None),(LATER,5,None)],[(DAY,2,None),(LATER,4,4)]):
+            with self.assertRaises(PageRevisionChanged):
+                self.catalog(before=changed,window_revision=token)
+            with self.assertRaises(PageRevisionChanged):
+                PageRevisionTests().page(before=changed,window_revision=token)
+
+    def test_invalid_window_revision_and_cross_range(self):
+        token=self.catalog()[0]["window_revision"]
+        with self.assertRaises(PageRevisionChanged):
+            self.catalog(before=[(DAY,2,None)],end=LATER,window_revision=token)
+        for invalid in ("bad",123,"A"*64):
+            with self.assertRaises(ValueError):
+                self.catalog(window_revision=invalid)
+            with self.assertRaises(ValueError):
+                PageRevisionTests().page(window_revision=invalid)

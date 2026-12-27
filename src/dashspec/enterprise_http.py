@@ -40,19 +40,22 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     self.send_error(503)
                     return
                 try:
-                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=9,errors="strict")
-                    permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id","page_revision"}
+                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=10,errors="strict")
+                    permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id","page_revision","window_revision"}
                     if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 or not v[0] for v in q.values()):
                         raise ValueError("invalid parameters")
+                    window=q.get("window_revision",[None])[0]
+                    if window is not None and not re.fullmatch(r"[0-9a-f]{64}",window):
+                        raise ValueError("invalid window revision")
                     dimension=q.get("dimension",["programs"])[0]
                     if route.endswith("/catalog"):
-                        if set(q)-{"start","end","offset","limit","dimension","page_revision"}:
+                        if set(q)-{"start","end","offset","limit","dimension","page_revision","window_revision"}:
                             raise ValueError("invalid catalog parameters")
                         revision=q.get("page_revision",[None])[0]
                         offset=int(q["offset"][0])
                         if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
                             raise ValueError("invalid page revision")
-                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision)
+                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**({"window_revision":window} if window is not None else {}))
                         self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                         return
                     filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
@@ -60,7 +63,7 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     offset=int(q["offset"][0])
                     if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
                         raise ValueError("invalid page revision")
-                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**filters)
+                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**filters,**({"window_revision":window} if window is not None else {}))
                 except PageRevisionChanged:
                     self.send_error(409)
                     return

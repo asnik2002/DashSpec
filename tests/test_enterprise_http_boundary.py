@@ -89,3 +89,18 @@ class EnterpriseBoundaryTests(unittest.TestCase):
         def changed(**kwargs): raise PageRevisionChanged("changed")
         self.adapter.catalog_page=changed
         self.assertEqual(self.request(valid,auth=good),409)
+
+    def test_common_window_boundary_for_daily_and_catalog(self):
+        auth="Bearer "+self.credential
+        token="c"*64
+        for url in (self.url,self.url.replace("/daily","/catalog")):
+            for suffix in ("&window_revision=bad","&window_revision=","&window_revision="+token+"&window_revision="+token):
+                self.assertEqual(self.request(url+suffix,auth=auth),400)
+        self.assertEqual(self.adapter.calls,[])
+        for url in (self.url,self.url.replace("/daily","/catalog")):
+            self.assertEqual(self.request(url+"&window_revision="+token,auth=auth),200)
+            self.assertEqual(self.adapter.calls[-1]["window_revision"],token)
+        def changed(**kwargs): raise PageRevisionChanged("changed")
+        self.adapter.dimension_page=self.adapter.catalog_page=changed
+        for url in (self.url,self.url.replace("/daily","/catalog")):
+            self.assertEqual(self.request(url+"&window_revision="+token,auth=auth),409)

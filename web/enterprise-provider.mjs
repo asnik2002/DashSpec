@@ -4,23 +4,25 @@ const validIdentity=v=>Number.isSafeInteger(v)&&v>=1&&v<=2147483647;
 function checkRevision(revision,offset){
  if((revision!==null&&!validRevision(revision))||(offset>0&&revision===null))throw Error("Page revision required or invalid");
 }
-function checkResponseRevision(result,expected){
+function checkWindow(revision){if(revision!==null&&!validRevision(revision))throw Error("Invalid window revision")}
+function checkResponseRevision(result,expected,window){
+ if(!validRevision(result.window_revision)||(window!==null&&result.window_revision!==window))throw Error("Invalid window revision");
  if(!validRevision(result.page_revision)||(expected!==null&&result.page_revision!==expected))throw Error("Invalid page revision");
 }
 
 export function createDataProvider({request=fetch,fixtureDaily}={}){
  const validateDate=x=>{if(typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x))throw Error("Invalid date");const d=new Date(x+"T00:00:00Z");if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x)throw Error("Invalid date");return +d};
- return {async catalog({start,end,dimension,offset=0,limit=100,token,signal,page_revision=null}){
+ return {async catalog({start,end,dimension,offset=0,limit=100,token,signal,page_revision=null,window_revision=null}){
   if(!DIMENSIONS.has(dimension)||!token||!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid catalog request");
   const a=validateDate(start),b=validateDate(end);if(b<=a||b-a>366*86400000)throw Error("Invalid range");
-  checkRevision(page_revision,offset);
-  const q=new URLSearchParams({start,end,dimension,offset,limit});if(page_revision!==null)q.set("page_revision",page_revision);
+  checkRevision(page_revision,offset);checkWindow(window_revision);
+  const q=new URLSearchParams({start,end,dimension,offset,limit});if(page_revision!==null)q.set("page_revision",page_revision);if(window_revision!==null)q.set("window_revision",window_revision);
   const r=await request("/api/v1/enterprise/catalog?"+q,{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error",signal});
   if(r.status===409)throw Error("Catalog changed; reload from first page (HTTP 409)");
   if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();
   if(d?.data_mode!=="test_database"||d.dimension!==dimension||d.identity_kind!=="observed_sql_id"||d.offset!==offset||d.limit!==limit||typeof d.has_more!=="boolean"||!Array.isArray(d.items)||d.items.length>limit||(d.has_more&&d.items.length!==limit)||d.items.some((x,i)=>!validIdentity(x?.id)||(i>0&&x.id<=d.items[i-1]?.id)))throw Error("Invalid catalog response");
-  checkResponseRevision(d,page_revision);return d;
- },async daily({mode,start,end,offset=0,limit=100,token="",signal,dimension="programs",product_id=null,user_id=null,device_id=null,page_revision=null}){
+  checkResponseRevision(d,page_revision,window_revision);return d;
+ },async daily({mode,start,end,offset=0,limit=100,token="",signal,dimension="programs",product_id=null,user_id=null,device_id=null,page_revision=null,window_revision=null}){
   if(!["fixture","test_database"].includes(mode))throw Error("Unsupported data mode");
   if(!DIMENSIONS.has(dimension))throw Error("Invalid dimension");
   if(!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid page");
@@ -30,16 +32,29 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
   let d;if(mode==="fixture"){if(typeof fixtureDaily!=="function")throw Error("Fixture provider unavailable");d=await fixtureDaily({start,end,offset,limit,signal,dimension,...filters})}
   else{
    if(!token)throw Error("Test token required");
-   checkRevision(page_revision,offset);
+   checkRevision(page_revision,offset);checkWindow(window_revision);
    const params={start,end,offset,limit,dimension};for(const [key,value] of Object.entries(filters))if(value!==null)params[key]=value;
-   if(page_revision!==null)params.page_revision=page_revision;
+   if(page_revision!==null)params.page_revision=page_revision;if(window_revision!==null)params.window_revision=window_revision;
    const q=Object.entries(params).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
    const r=await request("/api/v1/enterprise/daily?"+q,{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error",signal});
    if(r.status===409)throw Error("Report changed; reload from first page (HTTP 409)");
    if(!r.ok)throw Error("HTTP "+r.status);d=await r.json();
   }
   if(d?.data_mode!==mode||!Array.isArray(d.items)||d.items.length>limit||d.offset!==offset||typeof d.has_more!=="boolean"||(d.dimension&&d.dimension!==dimension))throw Error("Invalid response");
-  if(mode==="test_database")checkResponseRevision(d,page_revision);
+  if(mode==="test_database"){
+   checkResponseRevision(d,page_revision,window_revision);
+   if(d.dimension!==dimension||d.limit!==limit||(d.has_more&&d.items.length!==limit))throw Error("Invalid daily response");
+   const metrics={programs:["unique_users","peak_users"],users:["unique_products","unique_devices"],computers:["unique_users","unique_products"]}[dimension];
+   let previous=null;
+   for(const row of d.items){
+    if(!row||typeof row!=="object")throw Error("Invalid daily row");
+    const day=validateDate(row.slot_day),id=row[only],a=row[metrics[0]],b=row[metrics[1]],n=row.observations,g=row.generation;
+    if(day<dates[0]||day>=dates[1]||!validIdentity(id)||(filters[only]!==null&&id!==filters[only])||
+       ![n,a,b,g].every(Number.isSafeInteger)||n<0||a<0||b<0||g<1||a>n||b>(dimension==="programs"?a:n)||
+       (previous&&(day<previous.day||(day===previous.day&&(id<=previous.id||g!==previous.g)))))throw Error("Invalid daily row");
+    previous={day,id,g};
+   }
+  }
   return d;
  }};
 }

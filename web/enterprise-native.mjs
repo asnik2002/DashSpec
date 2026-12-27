@@ -16,7 +16,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
  let offset=0,request=null,seq=0,pageRevision=null;const provider=dataProvider??createDataProvider();
  const selectors={},paging={},pages={},catalog=make("button",T("Загрузить SQL-справочники","Load SQL catalogs")),filterPanel=make("div");
  const dimensions={product_id:"programs",user_id:"users",device_id:"computers"},catalogLimit=1000;
- let catalogToken=null,catalogRequest=null,catalogSeq=0,catalogBusy=false,reportBusy=false;
+ let catalogWindow=null,catalogToken=null,catalogRequest=null,catalogSeq=0,catalogBusy=false,reportBusy=false;
  function clearReport(){pageRevision=null;offset=0;prev.disabled=next.disabled=true;body.replaceChildren()}
  function updateCatalogControls(){
   const ready=catalogToken===token.value&&!catalogBusy&&!reportBusy;
@@ -28,7 +28,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   }
  }
  function clearCatalogs(){
-  catalogToken=null;
+  catalogToken=null;catalogWindow=null;
   for(const [key,el] of Object.entries(selectors)){
    delete pages[key];const all=make("option",T("Все","All"));all.value="";el.replaceChildren(all);el.value="";
    paging[key].label.textContent="";
@@ -57,8 +57,11 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   try{
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
    const keys=key?[key]:Object.keys(dimensions);
-   const results=await Promise.all(keys.map(async k=>[k,await provider.catalog({dimension:dimensions[k],start:scope.from,end:end.toISOString().slice(0,10),offset:old?old.offset+direction*catalogLimit:0,page_revision:old?old.page_revision:null,limit:catalogLimit,token:credential,signal:current.signal})]));
+   const results=await Promise.all(keys.map(async k=>[k,await provider.catalog({dimension:dimensions[k],start:scope.from,end:end.toISOString().slice(0,10),offset:old?old.offset+direction*catalogLimit:0,page_revision:old?old.page_revision:null,window_revision:catalogWindow,limit:catalogLimit,token:credential,signal:current.signal})]));
    if(controller.signal.aborted||current.signal.aborted||n!==catalogSeq||credential!==token.value)return;
+   const window=results[0][1].window_revision;
+   if(!/^[0-9a-f]{64}$/.test(window??"")||results.some(([,page])=>page.window_revision!==window)||(catalogWindow!==null&&window!==catalogWindow))throw Error("Catalog window changed; reload");
+   catalogWindow=window;
    for(const [k,page] of results)setCatalogPage(k,page);
    catalogToken=credential;message(T("SQL-справочники загружены. Выберите ID и загрузите отчёт.","SQL catalogs loaded. Select an ID and load the report."));
   }catch(e){if(!controller.signal.aborted&&n===catalogSeq){clearCatalogs();message(T("Ошибка справочников: ","Catalog error: ")+e.message)}}
@@ -79,12 +82,13 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
    const filters=Object.fromEntries(Object.entries(selectors).map(([key,el])=>[key,el.value?Number(el.value):null]));
    if(Object.values(filters).some(v=>v!==null)&&catalogToken!==token.value)throw Error(T("Обновите SQL-справочники","Reload SQL catalogs"));
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
-   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,page_revision:pageRevision,...filters});
+   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,page_revision:pageRevision,window_revision:catalogWindow,...filters});
    if(controller.signal.aborted||current.signal.aborted||n!==seq||credential!==token.value)return;
+   if(catalogWindow!==null&&result.window_revision!==catalogWindow)throw Error("Report window changed; reload");
    const rows=result.items.map(row=>{const r=make("tr");for(const key of ["slot_day",...OPTIONS[dimension],"generation"])r.append(make("td",row[key]==null?"—":String(row[key])));return r});
    body.replaceChildren(...rows);pageRevision=result.page_revision;offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
    prev.disabled=offset===0;next.disabled=!result.has_more;
-  }catch(e){if(controller.signal.aborted||n!==seq)return;pageRevision=null;body.replaceChildren();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
+  }catch(e){if(controller.signal.aborted||n!==seq)return;clearReport();clearCatalogs();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
   finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){reportBusy=false;updateCatalogControls()}}
  }
  load.onclick=()=>run(0,true);prev.onclick=()=>run(Math.max(0,offset-100));next.onclick=()=>run(offset+100);
