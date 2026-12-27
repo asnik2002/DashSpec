@@ -336,3 +336,9 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 
 /* Shared chart action alignment for report and source headings. */
 .report-panel h2:has(.chart-fullscreen),.source-panel-heading,.report-toolbar:has(.chart-fullscreen){display:flex;align-items:center;gap:4px;flex-wrap:wrap}.report-panel h2 .chart-widget-settings,.report-panel h2 .chart-fullscreen,.source-panel-heading>.chart-fullscreen,.report-toolbar>.chart-fullscreen,.report-toolbar>.utility-copy-icon{float:none!important;position:static!important;flex:0 0 30px;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;margin:0!important}.report-panel h2 .chart-widget-settings{margin-left:auto!important;order:90}.report-panel h2 .chart-fullscreen{order:91}.report-toolbar>.utility-copy-icon{margin-left:auto!important}.utility-active-filter{border-color:var(--accent);color:var(--accent);font-size:11px}.source-chart[data-active-filter]{outline:1px solid var(--accent)}
+
+/* Skip offscreen plot painting without deferring data, export or controls. Never contain fullscreen panels. */
+@supports (content-visibility:auto){
+ .utility-custom-grid>[data-utility-widget]:not(.chart-expanded):not(:focus-within):is([data-utility-widget="location"],[data-utility-widget="project"],[data-utility-widget="utility"],[data-utility-widget="product"],[data-utility-widget="user"],[data-utility-widget="hour"]){content-visibility:auto;contain-intrinsic-size:auto 340px}
+ .chart-expanded,.chart-expanded *{content-visibility:visible!important}
+}
