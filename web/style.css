@@ -242,3 +242,5 @@ tr.linked-selection-active,[aria-selected="true"].linked-selection-active{backgr
 tr.linked-selection-active>th,tr.linked-selection-active>td{background:transparent!important}
 .linked-selection-active>button,.linked-selection-active button{font-weight:700}
 .report-matrix tr[aria-selected="true"],.utility-linked-tables tr[aria-selected="true"],.utility-user-list tr[aria-selected="true"]{background:color-mix(in srgb,#ffc247 17%,var(--panel,#1b2836))!important}
+
+.source-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.source-panel-heading h2{margin:0;min-width:0}.source-panel-heading>.chart-fullscreen{float:none;flex:none;margin:0}
