@@ -22,7 +22,7 @@ export function defaultReportPage(view){
   order.push("gantt");
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["userPeak","heat","table","sourceQuality","gantt"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
   widgets.heat.color="#35aeb8";widgets.heat.textColor="auto";if(widgets.userPeak){widgets.userPeak.textColor="auto";widgets.userPeak.color="#35aeb8"}
-  widgets.heat.metric=view==="programs"?"concurrent":"sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
+  widgets.heat.heightMode="pixels";widgets.heat.visibleRows=12;widgets.heat.metric=view==="programs"?"concurrent":"sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
   for(const id of order){widgets[id].showValues=id!=="trend";widgets[id].showAxes=true;widgets[id].showGrid=true;widgets[id].showLegend=true}
   widgets.trend.metric=view==="analytics"?"known-share":"mean";
   if(view==="programs")widgets.trend.type="multi-line";
@@ -50,13 +50,13 @@ export function validateReportPage(page,view){
     let w=page.widgets[id];
     // Additive migration for legacy trend settings; all other unknown fields remain prohibited.
     if(id==="trend"&&exact(w,Object.keys(d.widgets[id]).filter(k=>k!=="metric")))w={...w,metric:"mean"};
-    if(w&&typeof w==="object"){w={...w};for(const k of ["showValues","showAxes","showGrid","showLegend"])if(!Object.hasOwn(w,k))w[k]=k!=="showValues"||id!=="trend";if(["heat","userPeak"].includes(id)&&!Object.hasOwn(w,"textColor"))w.textColor="auto";if(id==="heat"&&!Object.hasOwn(w,"metric"))w.metric=d.widgets.heat.metric;if(id==="trend"&&!Object.hasOwn(w,"metric"))w.metric="mean";if(id==="table"){if(!Object.hasOwn(w,"pageSize"))w.pageSize=50;if(!Object.hasOwn(w,"sessionPageSize"))w.sessionPageSize=50}}
+    if(w&&typeof w==="object"){w={...w};for(const k of ["showValues","showAxes","showGrid","showLegend"])if(!Object.hasOwn(w,k))w[k]=k!=="showValues"||id!=="trend";if(["heat","userPeak"].includes(id)&&!Object.hasOwn(w,"textColor"))w.textColor="auto";if(id==="heat"){if(!Object.hasOwn(w,"heightMode"))w.heightMode="pixels";if(!Object.hasOwn(w,"visibleRows"))w.visibleRows=12}if(id==="heat"&&!Object.hasOwn(w,"metric"))w.metric=d.widgets.heat.metric;if(id==="trend"&&!Object.hasOwn(w,"metric"))w.metric="mean";if(id==="table"){if(!Object.hasOwn(w,"pageSize"))w.pageSize=50;if(!Object.hasOwn(w,"sessionPageSize"))w.sessionPageSize=50}}
     if(!exact(w,Object.keys(d.widgets[id]))||!reportTypes[id].includes(w.type)||typeof w.visible!=="boolean"||
       (["quality","trend","sourceQuality"].includes(id)&&!w.visible)||typeof w.wide!=="boolean"||
       (id==="gantt"&&![10,25,50,100].includes(w.pageSize))||(id==="table"&&(![25,50,100,200].includes(w.pageSize)||![25,50,100,200].includes(w.sessionPageSize)))||typeof w.color!=="string"||!/^#[0-9a-f]{6}$/i.test(w.color)||
       !Number.isInteger(w.fontSize)||w.fontSize<10||w.fontSize>24||
       !Number.isInteger(w.height)||w.height<160||w.height>720||w.height%20!==0||
-      ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(["heat","userPeak"].includes(id)&&!(w.textColor==="auto"||typeof w.textColor==="string"&&/^#[0-9a-f]{6}$/i.test(w.textColor)))||(id==="heat"&&!heatMetrics(view).includes(w.metric))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
+      ["showValues","showAxes","showGrid","showLegend"].some(k=>typeof w[k]!=="boolean")||(["heat","userPeak"].includes(id)&&!(w.textColor==="auto"||typeof w.textColor==="string"&&/^#[0-9a-f]{6}$/i.test(w.textColor)))||(id==="heat"&&(!heatMetrics(view).includes(w.metric)||!["pixels","rows"].includes(w.heightMode)||!Number.isInteger(w.visibleRows)||w.visibleRows<1||w.visibleRows>200))||!label(w.xLabel,80)||!label(w.yLabel,80)||!label(w.annotation,240)||(id==="trend"&&!trendMetrics.includes(w.metric)))throw Error("Invalid report widget: "+id);
     widgets[id]=Object.fromEntries(Object.keys(d.widgets[id]).map(k=>[k,w[k]]));
   }
   const elements=validateReportElements(page.elements),tables=page.tables;
@@ -151,7 +151,7 @@ export function importReportProfile(text){
 export function resizeReportWidget(page,view,id,deltaPixels){
   const p=validateReportPage(page,view);
   if(!Object.hasOwn(p.widgets,id)||!p.widgets[id].visible||!Number.isFinite(deltaPixels))throw Error("Invalid widget resize");
-  const w=p.widgets[id];w.height=Math.min(720,Math.max(160,Math.round((w.height+deltaPixels)/20)*20));
+  const w=p.widgets[id];if(id==="heat")w.heightMode="pixels";w.height=Math.min(720,Math.max(160,Math.round((w.height+deltaPixels)/20)*20));
   return p;
 }
 export function moveVisibleReportWidget(page,view,id,step){
