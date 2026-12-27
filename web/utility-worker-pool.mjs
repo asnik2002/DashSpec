@@ -1,0 +1,8 @@
+export function createUtilityWorkerPool({limit=Math.max(1,Math.min(4,(globalThis.navigator?.hardwareConcurrency||2)-1)),factory=()=>new Worker(new URL("./utility-summary-worker.mjs",import.meta.url),{type:"module"})}={}){
+ if(!Number.isInteger(limit)||limit<1)throw Error("Invalid worker limit");
+ const queue=[],active=new Set();let closed=false,sequence=0;
+ function pump(){while(!closed&&active.size<limit&&queue.length){const job=queue.shift();if(job.done)continue;active.add(job);try{job.worker=factory();job.worker.onmessage=e=>finish(job,null,e.data);job.worker.onerror=e=>finish(job,Error(e.message||"Worker failed"));job.timer=setTimeout(()=>finish(job,Error("Worker timeout")),job.timeout);job.worker.postMessage(job.payload,job.transfer)}catch(e){finish(job,e)}}}
+ function finish(job,error,value){if(job.done)return;job.done=true;clearTimeout(job.timer);job.worker?.terminate();active.delete(job);const i=queue.indexOf(job);if(i>=0)queue.splice(i,1);job.payload=null;job.transfer=null;error?job.reject(error):job.resolve(value);pump()}
+ function submit(payload,{transfer=[],priority=0,timeout=15000}={}){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});const job={payload,transfer,priority,timeout,sequence:sequence++,resolve,reject,done:false};if(closed)finish(job,Error("Pool closed"));else{queue.push(job);queue.sort((a,b)=>b.priority-a.priority||a.sequence-b.sequence);pump()}return {promise,cancel:()=>finish(job,Error("Cancelled"))}}
+ return {submit,stats:()=>({active:active.size,queued:queue.length,limit}),close(){closed=true;for(const job of [...active,...queue])finish(job,Error("Pool closed"))}};
+}
