@@ -6,8 +6,8 @@ export function licenseForecast(annualReport,source,end,fullDays=2){
  return source.products.map(p=>{
   const group=byName.get(p.product),days=group?.dailyPeaks??[],valid=days.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isSafeInteger(x.peak)&&x.peak>=0&&x.date<=end);
   const annualMax=valid.length?Math.max(...valid.map(x=>x.peak)):null,early=valid.filter(x=>x.date<splitDay),recent=valid.filter(x=>x.date>=splitDay),avg=x=>x.length?x.reduce((sum,v)=>sum+v.peak,0)/x.length:null,earlyMean=avg(early),recentMean=avg(recent);
-  const trend=earlyMean>0&&recentMean!==null?Math.max(1,recentMean/earlyMean):1;
-  const purchased=Number.isSafeInteger(p.purchased)&&p.purchased>=0?p.purchased:null;
+  const trend=earlyMean>0&&recentMean!==null?Math.min(2,Math.max(1,recentMean/earlyMean)):1;
+  const purchased=p.status!=="fixture-synthetic-entitlement"&&Number.isSafeInteger(p.purchased)&&p.purchased>=0?p.purchased:null;
   const saturatedDays=purchased>0?valid.filter(x=>x.peak>=purchased).length:0;
   const reserve=saturatedDays>=fullDays?1.05:1;
   const forecast=annualMax===null?null:Math.max(annualMax,Math.ceil(annualMax*trend*reserve));
