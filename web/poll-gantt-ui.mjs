@@ -4,9 +4,9 @@ import {packGanttSessions} from "./poll-gantt-transfer.mjs";
 import {createGanttModelCache} from "./poll-gantt-cache.mjs";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const time=t=>t.slice(11,19);
-export function renderPollGantt(host,sessions,days,lang,onFilter,style={},products=[]){
+export function renderPollGantt(host,sessions,days,lang,onFilter,style={},products=[],embedded=false){
  const L=(ru,en)=>lang==="en"?en:ru;
- const panel=el("section",undefined,"poll-gantt"),head=el("h3",L("Gantt · расчётные сеансы POLL","Gantt · estimated POLL sessions"));panel.append(head);addFullscreenButton(panel,lang,head);
+ const panel=el("section",undefined,"poll-gantt"),head=el("h3",L("Gantt · расчётные сеансы POLL","Gantt · estimated POLL sessions"));if(!embedded){panel.append(head);addFullscreenButton(panel,lang,head)}
  
  const toolbar=el("div",undefined,"report-toolbar"),date=el("select"),prev=el("button",L("Назад","Previous")),next=el("button",L("Далее","Next")),pagePrev=el("button",L("Пред. стр.","Prev. page")),pageNext=el("button",L("След. стр.","Next page")),status=el("span"),body=el("div",undefined,"gantt-scroll");
  date.setAttribute("aria-label",L("Дата диаграммы Gantt","Gantt date"));for(const d of days){const option=el("option",d);option.value=d;date.append(option)}
