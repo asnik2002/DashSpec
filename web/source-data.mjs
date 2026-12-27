@@ -62,7 +62,7 @@ export function createSourceFixture(){
 }
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
- return rows.filter(r=>day(r.time)>=f.from&&day(r.time)<=f.to&&["product","user","device"].every(k=>!f[k]||r[k]===f[k])&&["utility","location","project","hour","product","user"].every(k=>!local[k]||(k==="hour"?r.time.slice(11,13)===local[k]:r[k]===local[k])));
+ return rows.filter(r=>day(r.time)>=f.from&&day(r.time)<=f.to&&["product","user","device"].every(k=>!f[k]||r[k]===f[k])&&["utility","location","project","hour","product","user","device"].every(k=>!local[k]||(k==="hour"?r.time.slice(11,13)===local[k]:r[k]===local[k])));
 }
 export function selectSourceRows(source,report,key,f,local={}){
  if(source?.data_mode!=="fixture"||report?.data_mode!=="fixture"||!Object.hasOwn(dataTables,key))throw Error("Fixture table required");
