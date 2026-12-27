@@ -1,3 +1,4 @@
+import {createDailySelectionCache} from "./daily-selection-cache.mjs";
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
 import {channels,parseFixtures,filterRows,isIndexedFixtureData} from "./model.mjs";
 import {POLL_STEP} from "./poll-usage.mjs";
@@ -55,15 +56,15 @@ export function createReportFixture(){
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
 const reportCache=new WeakMap(),sharedPollSessions=new WeakMap();
-const reportDiagnostics=new WeakMap();
+const reportDiagnostics=new WeakMap(),dailySelections=new WeakMap();
 function diagnostics(data){let d=reportDiagnostics.get(data);if(!d){d={hits:0,misses:0,evictions:0,computations:0,rowsProcessed:0,lastDurationMs:0,maxDurationMs:0,sessionCacheHits:0};reportDiagnostics.set(data,d)}return d}
 export function getAnalyticsDiagnostics(data){
  const d=reportDiagnostics.get(data);const bucket=reportCache.get(data),sessions=sharedPollSessions.get(data);
- return Object.freeze({...(d??{hits:0,misses:0,evictions:0,computations:0,rowsProcessed:0,lastDurationMs:0,maxDurationMs:0,sessionCacheHits:0}),reportCacheEntries:bucket?.size??0,sessionCacheEntries:sessions?.size??0});
+ return Object.freeze({...(d??{hits:0,misses:0,evictions:0,computations:0,rowsProcessed:0,lastDurationMs:0,maxDurationMs:0,sessionCacheHits:0}),reportCacheEntries:bucket?.size??0,sessionCacheEntries:sessions?.size??0,dailySelection: Object.freeze(dailySelections.get(data)?.stats()??{hits:0,misses:0,entries:0,retained:0})});
 }
 export function clearAnalyticsCache(data){
  if(!data||typeof data!=="object")throw Error("Analytics snapshot required");
- reportCache.delete(data);sharedPollSessions.delete(data);reportDiagnostics.delete(data);return true;
+ reportCache.delete(data);sharedPollSessions.delete(data);reportDiagnostics.delete(data);dailySelections.delete(data);return true;
 }
 
 function cacheBucket(data){
@@ -80,12 +81,19 @@ function add(a,r,poll=false,slotKey=null){
 }
 function result(a,poll=false){const {userSlots,...rest}=a;return {...rest,mean:a.known?a.mean:null,...(poll?{userMinutes:a.known?(userSlots?.size??0)*5:null}:{})}}
 function get(map,key){if(!map.has(key))map.set(key,acc());return map.get(key)}
+function selectReportRows(data,filters){
+ if(!isIndexedFixtureData(data))return filterRows(data,filters);
+ const start=Date.parse(filters.from),end=Date.parse(filters.to);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||end-start>365*DAY||day(start)!==filters.from||day(end)!==filters.to)return filterRows(data,filters);
+ let cache=dailySelections.get(data);if(!cache){cache=createDailySelectionCache();dailySelections.set(data,cache)}
+ const rows=[];for(let t=start;t<=end;t+=DAY){const date=day(t),key=JSON.stringify([filters.channel,filters.product,filters.user,filters.device,date]);const part=cache.select(key,()=>filterRows(data,{...filters,from:date,to:date}));for(const row of part)rows.push(row)}return rows;
+}
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
   const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
   if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}
   diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
-  const rows=filterRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
+  const rows=selectReportRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
   let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
@@ -147,7 +155,8 @@ export function buildReport(data,filters,view){
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
   const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>{const key=JSON.stringify([g.name,c]),v=result(cross.get(key)??acc(),poll);const slots=crossConcurrent.get(key);return {...v,concurrentPeak:slots?.size?[...slots.values()].reduce((a,b)=>Math.max(a,b),0):null,sessionStarts:poll&&v.known?(sessionByCross.get(key)??0):null}})}))}:null;
   const report={view,dimension,crossMatrix,poll,usage,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
-  if(bucket){if(bucket.size>=12)bucket.delete(bucket.keys().next().value);bucket.set(cacheKey,freezeEvidence(report))}
+  if(bucket){if(bucket.size>=12){bucket.delete(bucket.keys().next().value);diagnostics(data).evictions++}bucket.set(cacheKey,freezeEvidence(report))}
+  const diag=diagnostics(data);diag.computations++;diag.rowsProcessed+=rows.length;diag.lastDurationMs=Math.max(0,(typeof performance!=="undefined"?performance.now():Date.now())-started);diag.maxDurationMs=Math.max(diag.maxDurationMs,diag.lastDurationMs);
   return report;
 }
 export function zoomRange(length,current,anchor,direction){

@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {createDailySelectionCache} from "./daily-selection-cache.mjs";
+test("overlapping windows reuse daily selections",()=>{const c=createDailySelectionCache();let calls=0;const get=k=>c.select(k,()=>{calls++;return [k]});assert.deepEqual([1,2,3].flatMap(get),[1,2,3]);assert.deepEqual([2,3,4].flatMap(get),[2,3,4]);assert.equal(calls,4);assert.equal(c.stats().hits,2)});
+test("bounded cache evicts and clears",()=>{const c=createDailySelectionCache({maxDays:2,maxRows:3});c.select("a",()=>[1,2]);c.select("b",()=>[3,4]);assert.equal(c.stats().entries,1);assert.equal(c.stats().retained,2);c.clear();assert.deepEqual(c.stats(),{hits:0,misses:0,entries:0,retained:0})});

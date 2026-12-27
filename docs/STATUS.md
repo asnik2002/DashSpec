@@ -185,3 +185,7 @@ Lazy per-channel dimension indexes for exact product/user/device filters; date b
 - Added explicit cache invalidation for immutable snapshots. Diagnostics are observational and scoped to a snapshot; they do not claim measured production performance.
 - Added tests for hit/miss accounting, bounded 12-entry LRU eviction and cache invalidation. Test execution and browser benchmarks NOT RUN.
 - Incremental partial-range recomputation and worker-parallel aggregation remain NOT IMPLEMENTED.
+
+
+## Incremental selection follow-up
+Daily immutable selection cache reuses overlapping date windows across reports (366 entries / 250000 retained row references). Full aggregation still runs to preserve cross-day sessions and unique counts. Fixed missing computation/eviction diagnostic updates from previous package. Added cache unit tests. Full regression and browser benchmarks NOT RUN.
