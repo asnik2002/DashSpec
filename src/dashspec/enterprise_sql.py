@@ -200,7 +200,7 @@ class SqlServerReadAdapter:
                       f"ORDER BY f.slot_day,f.{key}")
         return self._checked_page(base+" "+select+" OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",params,dimension,start,end,offset,limit,ids,page_revision,metrics)
 
-    def catalog_page(self, *, dimension, start, end, offset=0, limit=100):
+    def catalog_page(self, *, dimension, start, end, offset=0, limit=100, page_revision=None):
         """Observed SQL identities only; never infer names from fixture IDs."""
         if dimension not in DIMENSIONS:
             raise ValueError("invalid dimension")
@@ -208,17 +208,36 @@ class SqlServerReadAdapter:
             raise ValueError("invalid range")
         if type(offset) is not int or not 0 <= offset <= 100000 or type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError("invalid page")
+        if page_revision is not None and (type(page_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",page_revision)):
+            raise ValueError("invalid page revision")
+        if offset and page_revision is None:
+            raise ValueError("page revision required")
         _, key = DIMENSIONS[dimension]
-        query = (f"SELECT DISTINCT {key} FROM bigdata.poll_fact "
-                 f"WHERE slot_day>=? AND slot_day<? ORDER BY {key} "
-                 "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
+        # Use the same eligible days as daily reports. Distinct identities
+        # are not an authoritative catalogue or evidence of historical absence.
+        query = (f"SELECT DISTINCT f.{key} FROM bigdata.poll_fact f "
+                 "WHERE f.slot_day>=? AND f.slot_day<? "
+                 "AND EXISTS (SELECT 1 FROM bigdata.day_generation g WHERE g.slot_day=f.slot_day) "
+                 "AND NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=f.slot_day) "
+                 f"ORDER BY f.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
         with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
             self._verify(cur)
+            before=_generation_manifest(cur,start,end)
+            # Separate namespace prevents a daily-page token being used for a catalogue.
+            revision=_page_revision(self._database,"catalog:"+dimension,start,end,limit,{},before)
+            if page_revision is not None and page_revision!=revision:
+                raise PageRevisionChanged("test catalog generation changed")
             cur.execute(query, start, end, offset, limit+1)
             rows = cur.fetchall()
+            items=_catalog_items(rows,limit)
+            if rows and not any(dirty is None for _,dirty in before.values()):
+                raise PageRevisionChanged("test catalog has no clean generation")
+            after=_generation_manifest(cur,start,end)
+            if before!=after:
+                raise PageRevisionChanged("test catalog generation changed during read")
         return {"data_mode":"test_database","dimension":dimension,
                 "identity_kind":"observed_sql_id","offset":offset,"limit":limit,
-                "has_more":len(rows)>limit,"items":_catalog_items(rows,limit)}
+                "page_revision":revision,"has_more":len(rows)>limit,"items":items}
 
     def daily_page(self, *, start, end, offset=0, limit=100, page_revision=None):
         result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit,page_revision=page_revision)

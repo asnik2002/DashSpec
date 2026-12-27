@@ -16,3 +16,25 @@ test("HTTP conflict cannot fall back or continue",async()=>{
  const p=createDataProvider({request:async()=>({ok:false,status:409})});
  await assert.rejects(p.daily({...args,offset:100,page_revision:"a".repeat(64)}),/reload from first page/);
 });
+
+const catalogArgs={...args,dimension:"users",limit:1};
+const catalogRevision="d".repeat(64);
+const catalogResponse={data_mode:"test_database",dimension:"users",identity_kind:"observed_sql_id",offset:0,limit:1,has_more:true,items:[{id:17}],page_revision:catalogRevision};
+test("catalog continuation preserves token, rejects missing and mismatched revision",async()=>{
+ let url;const provider=createDataProvider({request:async u=>{url=u;return {ok:true,json:async()=>({...catalogResponse,offset:1,items:[{id:19}],has_more:false})}}});
+ await assert.rejects(provider.catalog({...catalogArgs,offset:1}),/revision/);
+ await assert.rejects(provider.catalog({...catalogArgs,offset:1,page_revision:"b".repeat(64)}),/revision/);
+ const result=await provider.catalog({...catalogArgs,offset:1,page_revision:catalogRevision});
+ assert.equal(result.items[0].id,19);
+ assert.equal(new URLSearchParams(url.split("?")[1]).get("page_revision"),catalogRevision);
+});
+test("catalog rejects malformed, duplicate, unordered IDs, false has_more and wrong scope",async()=>{
+ for(const partial of [{items:[null]},{items:[{id:0}]},{items:[{id:17},{id:17}],limit:2},{items:[{id:19},{id:17}],limit:2},{items:[]},{dimension:"programs"},{limit:2},{page_revision:null}]){
+  const provider=createDataProvider({request:async()=>({ok:true,json:async()=>({...catalogResponse,...partial})})});
+  await assert.rejects(provider.catalog({...catalogArgs,limit:partial.items?.length===2?2:1}),/Invalid/);
+ }
+});
+test("catalog conflict requires reload",async()=>{
+ const provider=createDataProvider({request:async()=>({ok:false,status:409})});
+ await assert.rejects(provider.catalog(catalogArgs),/reload from first page/);
+});

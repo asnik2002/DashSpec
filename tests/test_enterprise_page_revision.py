@@ -80,3 +80,50 @@ class PageRevisionTests(unittest.TestCase):
         first=self.page(user_id=7)
         with self.assertRaises(PageRevisionChanged):
             self.page(user_id=7,page_revision=first["page_revision"],after=[(DAY,2,None),(LATER,5,None)])
+
+class CatalogRevisionTests(unittest.TestCase):
+    def catalog(self,before=BASE,after=None,rows=((7,),(8,)),**kwargs):
+        cur=Cursor(before,before if after is None else after,rows)
+        adapter=SqlServerReadAdapter(lambda:Conn(cur),approved_test_database="DashSpec_Test_X")
+        args=dict(dimension="programs",start=DAY,end=END,limit=1)|kwargs
+        return adapter.catalog_page(**args),cur
+
+    def test_stable_catalog_continuation_and_clean_day_sql(self):
+        first,cur=self.catalog()
+        self.assertTrue(first["has_more"])
+        query,*params=cur.calls[-2]
+        self.assertIn("NOT EXISTS (SELECT 1 FROM bigdata.dirty_day",query)
+        self.assertIn("EXISTS (SELECT 1 FROM bigdata.day_generation",query)
+        self.assertEqual(params,[DAY,END,0,2])
+        token=first["page_revision"]
+        following,_=self.catalog(rows=((8,),),offset=1,page_revision=token)
+        self.assertEqual(following["items"],[{"id":8}])
+        self.assertEqual(following["page_revision"],token)
+        self.assertFalse(following["has_more"])
+
+    def test_off_page_change_and_dirty_transition_reject(self):
+        first,_=self.catalog()
+        for changed in ([(DAY,2,None),(LATER,5,None)],[(DAY,2,None),(LATER,4,4)],[(DAY,2,None)]):
+            with self.subTest(changed=changed),self.assertRaises(PageRevisionChanged):
+                self.catalog(before=changed,offset=1,page_revision=first["page_revision"])
+
+    def test_changed_manifest_during_read_even_empty(self):
+        with self.assertRaises(PageRevisionChanged):
+            self.catalog(after=[(DAY,3,None),(LATER,4,None)],rows=())
+
+    def test_invalid_token_and_scope_reuse(self):
+        token,_=self.catalog()
+        for kw in (dict(offset=1),dict(page_revision="bad"),dict(dimension="users",page_revision=token["page_revision"]),dict(limit=2,page_revision=token["page_revision"])):
+            with self.subTest(kw=kw),self.assertRaises((ValueError,PageRevisionChanged)):
+                self.catalog(**kw)
+        daily=PageRevisionTests().page()["page_revision"]
+        with self.assertRaises(PageRevisionChanged):
+            self.catalog(page_revision=daily)
+
+    def test_no_clean_days_do_not_invent_identities(self):
+        result,_=self.catalog(before=[],rows=())
+        self.assertEqual(result["items"],[])
+        self.assertFalse(result["has_more"])
+        for manifest in ([],[(DAY,2,2)]):
+            with self.subTest(manifest=manifest),self.assertRaises(PageRevisionChanged):
+                self.catalog(before=manifest,rows=((7,),))

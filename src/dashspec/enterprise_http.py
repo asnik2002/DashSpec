@@ -46,9 +46,13 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                         raise ValueError("invalid parameters")
                     dimension=q.get("dimension",["programs"])[0]
                     if route.endswith("/catalog"):
-                        if set(q)-{"start","end","offset","limit","dimension"}:
+                        if set(q)-{"start","end","offset","limit","dimension","page_revision"}:
                             raise ValueError("invalid catalog parameters")
-                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]))
+                        revision=q.get("page_revision",[None])[0]
+                        offset=int(q["offset"][0])
+                        if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
+                            raise ValueError("invalid page revision")
+                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision)
                         self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                         return
                     filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}

@@ -75,3 +75,17 @@ class EnterpriseBoundaryTests(unittest.TestCase):
         def changed(**kwargs): raise PageRevisionChanged("changed")
         self.adapter.dimension_page=changed
         self.assertEqual(self.request(self.url,auth="Bearer "+self.credential),409)
+
+    def test_catalog_continuation_boundary_and_conflict(self):
+        good="Bearer "+self.credential
+        url=self.url.replace("/daily","/catalog").replace("offset=0","offset=10")
+        for suffix in ("","&page_revision=bad","&page_revision="+"a"*64+"&page_revision="+"b"*64,"&page_revision="+"a"*64+"&product_id=1"):
+            with self.subTest(suffix=suffix):
+                self.assertEqual(self.request(url+suffix,auth=good),400)
+        self.assertEqual(self.adapter.calls,[])
+        valid=url+"&page_revision="+"a"*64
+        self.assertEqual(self.request(valid,auth=good),200)
+        self.assertEqual(self.adapter.calls[0]["page_revision"],"a"*64)
+        def changed(**kwargs): raise PageRevisionChanged("changed")
+        self.adapter.catalog_page=changed
+        self.assertEqual(self.request(valid,auth=good),409)
