@@ -12,17 +12,24 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  if(!days.includes(date.value))date.value=days.at(-1);
  const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);prev.title=L("Предыдущий день","Previous day");next.title=L("Следующий день","Next day");pagePrev.title=L("Предыдущая страница связок","Previous identity page");pageNext.title=L("Следующая страница связок","Next identity page");const csv=el("button",L("CSV · весь день","CSV · full day"));csv.type="button";toolbar.append(dateLabel,prev,next,pagePrev,pageNext,csv,status);panel.append(toolbar,body);host.append(panel);
  body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null;
- let worker=null,pendingKey=null,requestId=0,workerUnavailable=false;
- function cancelPending(){if(worker)worker.terminate();worker=null;pendingKey=null;requestId++}
+ let worker=null,pendingKey=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null;
+ function cancelPending(dispose=false){pendingKey=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false}}
+ function disposeWorker(){cancelPending(true);workerObserver?.disconnect();workerObserver=null}
  function prepareAsync(kind,from,to){
   const key=JSON.stringify([kind,from,to]);if(pendingKey===key)return true;
-  cancelPending();if(workerUnavailable||sessions.length<10000||typeof Worker!=="function")return false;
-  try{worker=new Worker(new URL("./poll-gantt-worker.mjs",import.meta.url),{type:"module"});pendingKey=key;const id=requestId;
-   const fail=()=>{if(id!==requestId)return;cancelPending();workerUnavailable=true;if(panel.isConnected)draw()};
-   worker.onerror=fail;worker.onmessageerror=fail;
-   worker.onmessage=({data})=>{if(id!==requestId||data.id!==id)return;if(data.error){cancelPending();status.textContent=L("Ошибка расчёта: ","Calculation error: ")+data.error;return}cancelPending();if(!panel.isConnected)return;if(kind==="day"){prepared=data.model;selection=null}else multi=data.model;draw()};
-   worker.postMessage({id,kind,sessions,from,to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…");rangeStatus.textContent="";rangePeaks.hidden=true;csv.disabled=rangeCsv.disabled=rangeJson.disabled=clearRange.disabled=pagePrev.disabled=pageNext.disabled=true;return true;
-  }catch{cancelPending();workerUnavailable=true;return false}
+  if(pendingKey)cancelPending(true);
+  if(workerUnavailable||sessions.length<10000||typeof Worker!=="function")return false;
+  try{
+   if(!worker){worker=new Worker(new URL("./poll-gantt-worker.mjs",import.meta.url),{type:"module"});workerReady=false;
+    worker.onerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
+    worker.onmessageerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
+    worker.onmessage=({data})=>{if(data.kind==="ready"){workerReady=true;return}if(data.id!==requestId||!pendingKey)return;if(data.error){cancelPending(false);status.textContent=L("Ошибка расчёта: ","Calculation error: ")+data.error;return}const current=pendingKey;cancelPending(false);if(!panel.isConnected){disposeWorker();return}if(current.startsWith("[\\"day\\"")){prepared=data.model;selection=null}else multi=data.model;draw()};
+    worker.postMessage({kind:"init",sessions});
+    workerObserver=new MutationObserver(()=>{if(!panel.isConnected)disposeWorker()});workerObserver.observe(document.documentElement,{childList:true,subtree:true});
+   }
+   if(!workerReady){status.textContent=L("Подготовка фонового потока…","Preparing background worker…");return true}
+   pendingKey=key;const id=++requestId;worker.postMessage({id,kind,from,to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…");rangeStatus.textContent="";rangePeaks.hidden=true;csv.disabled=rangeCsv.disabled=rangeJson.disabled=clearRange.disabled=pagePrev.disabled=pageNext.disabled=true;return true;
+  }catch{disposeWorker();workerUnavailable=true;return false}
  }
 
  const zoom=el("select"),offset=el("input");zoom.setAttribute("aria-label",L("Масштаб времени","Time zoom"));offset.type="range";offset.min="0";offset.step="5";offset.value="0";offset.setAttribute("aria-label",L("Начало видимого интервала UTC","Visible interval start UTC"));
