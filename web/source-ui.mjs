@@ -1,3 +1,4 @@
+import {packUtilityRows} from "./utility-summary-transfer.mjs";
 import {paintHeatCell,heatPaletteControl,heatLegend,validateHeatColor,defaultHeatPalette} from "./heat-palette.mjs";
 import {bindSectionDrag,applyFormLayout,defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
@@ -189,7 +190,7 @@ export function renderUtilities(host,source,report,f,lang,mode="report",prepared
   let worker;try{worker=new Worker(new URL("./utility-summary-worker.mjs",import.meta.url),{type:"module"})}catch{}
   if(worker){const note=el("p",L("Расчёт аналитики…","Calculating analytics…"));note.setAttribute("role","status");host.append(note);const job={worker,timer:null};utilityJobs.set(host,job);
    const finish=summary=>{if(utilityJobs.get(host)!==job)return;cancelUtilityJob(host);if(!host.isConnected||!note.isConnected)return;renderUtilities(host,source,report,f,lang,mode,{rows,summary:summary??cachedUtilitySummary(rows)})};
-   worker.onmessage=e=>finish(e.data?.summary);worker.onerror=()=>finish(null);job.timer=setTimeout(()=>finish(null),15000);try{worker.postMessage({rows})}catch{finish(null)}return
+   worker.onmessage=e=>finish(e.data?.summary);worker.onerror=()=>finish(null);job.timer=setTimeout(()=>finish(null),15000);try{const packed=packUtilityRows(rows);worker.postMessage(packed,[packed.values.buffer])}catch{finish(null)}return
   }
  }
  const s=mode==="raw"?null:prepared?.summary??cachedUtilitySummary(rows);
