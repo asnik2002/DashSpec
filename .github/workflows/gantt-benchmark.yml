@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'web/poll-gantt.mjs'
+      - 'web/poll-gantt-ui.mjs'
+      - 'web/poll-gantt-worker.mjs'
       - 'web/poll-gantt.test.mjs'
       - 'tools/benchmark-gantt.mjs'
       - '.github/workflows/gantt-benchmark.yml'
@@ -17,7 +19,7 @@ jobs:
         with:
           node-version: 22
       - name: Check Gantt module syntax
-        run: node --check web/poll-gantt.mjs
+        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs
       - name: Run Gantt regression tests
         run: node --test web/poll-gantt.test.mjs
       - name: Run benchmark matrix
