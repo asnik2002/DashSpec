@@ -22,6 +22,12 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   try{
    if(scope.channel!=="POLL")throw Error(T("Серверные агрегаты доступны только для POLL","Server aggregates support POLL only"));
    const filters={product_id:scope.product,user_id:scope.user,device_id:scope.device};
+   // Fixture selector values are never authoritative SQL Server identities.
+   // Require clearing demo filters until native catalog options are provided.
+   const activeFilter={programs:"product_id",users:"user_id",computers:"device_id"}[dimension];
+   if(Object.entries(filters).some(([key,value])=>value!==""&&value!=null&&key!==activeFilter))
+    throw Error(T("Несовместимый фильтр другого измерения. Выберите «Все».","Unsupported cross-dimension filter. Select All."));
+
    for(const [key,val] of Object.entries(filters)){
     if(val===""||val==null){filters[key]=null;continue;}
     if(!/^[1-9]\d*$/.test(String(val)))throw Error(T("Выбран демо-идентификатор; выберите «Все» или ID из SQL Server","Fixture ID selected; choose All or SQL Server ID"));
