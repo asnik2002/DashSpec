@@ -1,8 +1,8 @@
-import {prepareGanttDay,pageGanttDay,ganttCsv,ganttRangeStats,ganttRangeExport} from "./poll-gantt.mjs";
+import {prepareGanttDay,pageGanttDay,ganttCsv,ganttRangeStats,ganttRangeExport,ganttCapacityComparison} from "./poll-gantt.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const time=t=>t.slice(11,19);
-export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
+export function renderPollGantt(host,sessions,days,lang,onFilter,style={},products=[]){
  const L=(ru,en)=>lang==="en"?en:ru;
  const panel=el("section",undefined,"poll-gantt"),head=el("h3",L("Gantt · расчётные сеансы POLL","Gantt · estimated POLL sessions"));panel.append(head);addFullscreenButton(panel,lang,head);
  
@@ -34,7 +34,7 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
  function draw(){
   if(!prepared||prepared.date!==date.value){prepared=prepareGanttDay(sessions,date.value);selection=null}
   clearRange.disabled=!selection;rangeCsv.disabled=!selection;rangeJson.disabled=!selection;const stats=selection?ganttRangeStats(prepared,selection.from,selection.to):null;rangeStatus.textContent=stats?L("Выделено UTC: ","Selected UTC: ")+[stats.from,stats.to].map(v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0")).join("–")+" · "+stats.identities+" "+L("связок","identities")+" · "+stats.minutes+" "+L("суммарных минут по связкам","total identity-minutes")+" · "+stats.preliminaryMinutes+" "+L("предварительных минут","provisional minutes"):L("Протяните мышью по шкале для выделения интервала.","Drag across the timeline to select an interval.");
-  rangePeaks.replaceChildren();rangePeaks.hidden=!stats;if(stats){rangePeaks.append(el("summary",L("Расчётный пик связок: ","Estimated concurrent identities: ")+stats.peakConcurrentIdentities));const list=el("ul");for(const p of stats.productPeaks)list.append(el("li",p.product+" — "+p.peak));rangePeaks.append(list,el("small",L("Оценка POLL, не подтверждённое потребление лицензий.","POLL estimate, not confirmed license consumption.")))}
+  rangePeaks.replaceChildren();rangePeaks.hidden=!stats;if(stats){rangePeaks.append(el("summary",L("Расчётный пик связок: ","Estimated concurrent identities: ")+stats.peakConcurrentIdentities));const list=el("ul");for(const p of ganttCapacityComparison(stats,products))list.append(el("li",p.product+" — "+p.peak+" · "+L("закуплено: ","purchased: ")+(p.purchased??"—")+" · "+L("условное превышение: ","indicative excess: ")+(p.potentialGap??"—")+(p.source==="synthetic"?" · "+L("синтетические данные","synthetic data"):"")));rangePeaks.append(list,el("small",L("Оценка POLL, не подтверждённое потребление лицензий.","POLL estimate, not confirmed license consumption.")))}
   csv.disabled=prepared.intervals===0;
   const m=pageGanttDay(prepared,{page,size:style.pageSize||25});page=m.index;body.replaceChildren();
   const dayIndex=days.indexOf(date.value);prev.disabled=dayIndex<=0;next.disabled=dayIndex<0||dayIndex>=days.length-1;pagePrev.disabled=page===0;pageNext.disabled=page>=m.pages-1;status.textContent=L("Страница ","Page ")+(page+1)+"/"+m.pages+" · "+m.totalLanes+" "+L("связок, ","identities, ")+m.intervals+" "+L("интервалов","intervals");
