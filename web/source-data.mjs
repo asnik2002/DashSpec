@@ -164,9 +164,9 @@ export function utilityHourMatrix(rows){
  return {max,rows:[...counts].map(([name,cells])=>({name,cells,total:cells.reduce((a,b)=>a+(b??0),0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))};
 }
 export function utilitySummary(rows){
- const keys=["location","project","product","user","utility","hour"],maps=keys.map(()=>new Map()),devices=new Set();
- for(const r of rows){devices.add(r.device);for(let i=0;i<keys.length;i++){const k=i===5?r.time.slice(11,13):r[keys[i]],m=maps[i];m.set(k,(m.get(k)||0)+1)}}
- return {total:rows.length,unique:maps[4].size,users:maps[3].size,devices:devices.size,groups:Object.fromEntries(keys.map((k,i)=>[k,[...maps[i]].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]) )]))};
+ const groups=Object.fromEntries(["location","project","product","user","utility","hour"].map(k=>[k,countBy(rows,k)]));
+ const devices=new Set();for(const row of rows)devices.add(row.device);
+ return {total:rows.length,unique:groups.utility.length,users:groups.user.length,devices:devices.size,groups};
 }
 const max=arr=>arr.length?arr.reduce((a,b)=>Math.max(a,b),-Infinity):null,min=arr=>arr.length?arr.reduce((a,b)=>Math.min(a,b),Infinity):null,unique=(rows,key)=>new Set(rows.map(r=>r[key])).size;
 const round=n=>n===null?null:Math.round(n*100)/100;
