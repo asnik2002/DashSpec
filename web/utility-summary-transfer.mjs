@@ -18,3 +18,9 @@ export function summarizePackedUtilityHeat({dictionaries,values}){
  for(let i=0;i<values.length;i+=7){const name=names[values[i+4]],hour=hours[values[i+6]];if(!/^([01][0-9]|2[0-3])$/.test(hour))throw Error("Invalid hour");const cells=lookup.get(name),h=Number(hour);cells[h]=(cells[h]??0)+1;max=Math.max(max,cells[h])}
  return {max,rows:[...lookup].map(([name,cells])=>({name,cells,total:cells.reduce((a,b)=>a+(b??0),0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))};
 }
+
+export function summarizeUtilityTree(rows){
+ const users=new Map();
+ for(const row of rows){let utilities=users.get(row.user);if(!utilities){utilities=new Map();users.set(row.user,utilities)}let item=utilities.get(row.utility);if(!item){item={count:0,last:"",projects:new Set()};utilities.set(row.utility,item)}item.count++;if(row.time>item.last)item.last=row.time;if(row.project)item.projects.add(row.project)}
+ return [...users].map(([user,utilities])=>[user,[...utilities].map(([utility,v])=>[utility,v.count,v.last,[...v.projects].sort().join("; ")]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))) ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+}
