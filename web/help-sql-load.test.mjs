@@ -1,0 +1,1 @@
+import test from "node:test";import assert from "node:assert/strict";import {sqlHelpPages} from "./help-sql.mjs";test("SQL help loads both languages without duplicate declarations or recursive wrappers",()=>{for(const lang of ["ru","en"]){const pages=sqlHelpPages(lang);assert.ok(pages.length>=50);assert.ok(pages.every(p=>typeof p[0]==="string"&&typeof p[1]==="string"))}});
