@@ -1,8 +1,13 @@
-import {example,schema} from "./query-engine.mjs";
+import {example,schema,tokenize} from "./query-engine.mjs";
+import {emptyQueryLibrary,normalizeQueryLibrary,updateQueryTab,addQueryTab,closeQueryTab,recordQuery,searchQueryHistory,saveQueryFavorite,exportQueryLibrary,importQueryLibrary} from "./query-library.mjs";
 import {context,commands} from "./query-context.mjs";
 import {forecastTsv,downloadForecastXlsx} from "./forecast-export.mjs";
 let insertHandler=null;
-let draft=example,result=null,message="",worker=null,active=false,paintCurrent=null,executedSql="",deadline=null,resultPage=0;
+const STORAGE_KEY="dashspec.sql-console.library.v1";
+function readLibrary(){try{return normalizeQueryLibrary(JSON.parse(localStorage.getItem(STORAGE_KEY)||"null"))}catch{return emptyQueryLibrary()}}
+let library=readLibrary(),draft=library.tabs.find(t=>t.id===library.activeId)?.sql||example,result=null,message="",worker=null,active=false,paintCurrent=null,executedSql="",deadline=null,resultPage=0;
+const persist=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(library))}catch{message="Local storage unavailable"}};
+
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
 export function mountQueryConsole(host,lang){const L=(ru,en)=>lang==="en"?en:ru,p=el("section");p.className="panel query-console";const h=el("h2",L("Консоль SQL-запросов","SQL query console")),note=el("p",L("Демонстрационные данные · только чтение · вся история · ограниченный SQL","Fixture data · read only · all history · restricted SQL")),input=el("textarea");input.rows=5;input.maxLength=16000;input.value=draft;input.spellcheck=false;input.setAttribute("aria-label","SQL");const hints=el("div"),bar=el("div");bar.className="report-toolbar";const run=el("button",L("Выполнить","Run")),stop=el("button",L("Отмена","Cancel")),reset=el("button",L("Пример","Example")),copy=el("button",L("Копировать результат","Copy result")),xlsx=el("button","XLSX"),status=el("p"),out=el("div"),details=el("details");details.append(el("summary",L("Все доступные таблицы и поля","All available tables and columns")));out.className="table-wrap";status.setAttribute("role","status");
  const lineInfo=el("p");const updateLines=()=>{lineInfo.textContent=L("Строк: ","Lines: ")+input.value.split("\n").length+" · "+L("Символов: ","Characters: ")+input.value.length};
