@@ -1,3 +1,4 @@
+import {matchesComputer} from "./computer-filters.mjs";
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
 import {createAgentFixture,demoProducts,demoDeviceName} from "./report-model.mjs";
 import {filterRows,isIndexedFixtureData} from "./model.mjs";
@@ -70,7 +71,7 @@ export function createSourceFixture(){
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
  const global=[["product",f.product],["user",f.user],["device",f.device]].filter(([,v])=>v),extra=["utility","location","project","hour","product","user","device"].map(k=>[k,local[k]]).filter(([,v])=>v);
- return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&global.every(([k,v])=>r[k]===v)&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
+ return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
 }
 export function selectSourceRows(source,report,key,f,local={}){
  if(source?.data_mode!=="fixture"||report?.data_mode!=="fixture"||!Object.hasOwn(dataTables,key))throw Error("Fixture table required");

@@ -1,3 +1,4 @@
+import {matchesComputer} from "./computer-filters.mjs";
 // Offline fixture-only dashboard configuration. No server identity, SQL, or live data.
 export const channels = Object.freeze({
   "POLL": {source:"SRC-POLL",metric:"observed_process_count",unit:"process"},
@@ -90,7 +91,7 @@ export function filterRows(data,{channel,product,user,device,from,to}){
     candidates=rows.slice(bound(from,false),bound(to,true));
   }
   const result=candidates.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
-    (!user||r.dimensions.user_id===user)&&(!device||r.dimensions.device_id===device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
+    (!user||r.dimensions.user_id===user)&&matchesComputer(r.dimensions.device_id,device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
   return indexed?result:result.sort(compareObservation);
 }
 export function summary(rows){
@@ -245,7 +246,7 @@ export function narrowFilters(data,current,patch){
   if(!patch||typeof patch!=="object"||Array.isArray(patch)||Object.keys(patch).some(k=>!["product","user","device","from","to"].includes(k)))throw Error("Unsupported drill action");
   const source=parseFixtures(data),before=filterRows(source,current);
   const next={channel:current.channel,product:current.product,user:current.user,device:current.device,from:current.from,to:current.to,...patch};
-  for(const key of ["product","user","device"])if(current[key]&&next[key]!==current[key])throw Error("Drill cannot change an existing scope");
+  for(const key of ["product","user","device"])if(current[key]&&next[key]!==current[key]&&!(key==="device"&&next[key]&&!next[key].startsWith("@contains:")&&matchesComputer(next[key],current[key])))throw Error("Drill cannot change an existing scope");
   if(!validDay(next.from)||!validDay(next.to)||next.from<current.from||next.to>current.to)throw Error("Drill cannot expand date range");
   const after=filterRows(source,next);
   if(!after.length||!after.every(r=>before.includes(r)))throw Error("Drill scope unavailable");
