@@ -134,6 +134,7 @@ export function* iteratePackedGantt(p,from,to=from,kind="range"){
  yield {phase:"finalize",processed:n,total:n};
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));
  const index={product:new Map(),user:new Map(),device:new Map()};
- for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(kind==="range")for(const field of Object.keys(index)){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}}
+ let finalized=0,work=0;
+ for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++){if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(++work>=10000){work=0;yield {phase:"finalize",processed:n,total:n}}}if(kind==="range")for(const field of ["product","user","device"]){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}if(++finalized%1000===0)yield {phase:"finalize",processed:n,total:n}}
  return kind==="day"?{date:from,lanes:sorted,intervals}:{startDate:from,endDate:to,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey:new Map(sorted.map(lane=>[lane.key,lane]))};
 }
