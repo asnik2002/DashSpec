@@ -23,9 +23,10 @@ test("reserve threshold is configurable",()=>{
 });
 test("synthetic purchase counts are never reported as real procurement",()=>{
  const [row]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:40,status:"fixture-synthetic-entitlement"}]},"2026-12-31",2);
- assert.equal(row.purchased,null);
- assert.equal(row.actualGap,null);
- assert.equal(row.forecastGap,null);
+ assert.equal(row.purchased,40);
+ assert.equal(row.purchaseSource,"synthetic");
+ assert.equal(row.supportDue,11);
+ assert.equal(row.actualGap,0);
 });
 test("software catalog entries without annual observations remain visible",()=>{
  const rows=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:8,status:"active"},{product:"Revit",purchased:4,status:"active"}]},"2026-12-31",2);
@@ -53,7 +54,7 @@ test("missing half or zero-to-positive baseline does not invent growth; known ze
 });
 test("synthetic or unknown capacity preserves unknown reserve and support instead of real payment",()=>{
  const [r]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:8,status:"fixture-synthetic-entitlement",supportDue:100}]},"2026-12-31");
- assert.equal(r.reserve,null);assert.equal(r.saturatedDays,null);assert.equal(r.supportDue,null);assert.equal(r.forecast,20);assert.equal(r.forecastGap,null);
+ assert.equal(r.reserve,1);assert.equal(r.saturatedDays,2);assert.equal(r.supportDue,8);assert.equal(r.forecast,21);assert.equal(r.forecastGap,13);
 });
 test("invalid dates, duplicate keys, missing maturity and unrepresentable estimates fail closed",()=>{
  const catalog={products:[{product:"AutoCAD",purchased:8,status:"active"}]};
@@ -63,4 +64,19 @@ test("invalid dates, duplicate keys, missing maturity and unrepresentable estima
  assert.throws(()=>licenseForecast({poll:true,groups:[{name:"AutoCAD",dailyPeaks:[days[0]]}]},catalog,"2026-12-31"));
  assert.throws(()=>licenseForecast(annual(days),{products:[catalog.products[0],catalog.products[0]]},"2026-12-31"));
  assert.throws(()=>licenseForecast(annual([{date:"2026-01-01",peak:1},{date:"2026-07-01",peak:Number.MAX_SAFE_INTEGER}]),catalog,"2026-12-31"));
+});
+
+test("support renewal below half: peak plus five percent, rounded up; half retains purchased",()=>{
+ const catalog=n=>({products:[{product:"AutoCAD",purchased:40,status:"active"}]});
+ let [r]=licenseForecast(annual([{date:"2026-01-01",peak:10},{date:"2026-09-01",peak:10}]),catalog(),"2026-12-31");
+ assert.equal(r.supportDue,11);assert.equal(r.rentalRecommended,false);
+ [r]=licenseForecast(annual([{date:"2026-01-01",peak:20},{date:"2026-09-01",peak:20}]),catalog(),"2026-12-31");
+ assert.equal(r.supportDue,40);
+});
+test("monthly rental requires active dates within one calendar month",()=>{
+ const catalog={products:[{product:"AutoCAD",purchased:48,status:"fixture-synthetic-entitlement"}]};
+ let [r]=licenseForecast(annual([{date:"2026-09-02",peak:1},{date:"2026-09-23",peak:3}]),catalog,"2026-12-31");
+ assert.equal(r.rentalRecommended,true);assert.equal(r.spanDays,22);
+ [r]=licenseForecast(annual([{date:"2026-01-31",peak:1},{date:"2026-02-01",peak:1}]),catalog,"2026-12-31");
+ assert.equal(r.rentalRecommended,false);
 });

@@ -42,7 +42,7 @@ export function readDevicePatterns(){try{return validateDevicePatterns(JSON.pars
 export function saveDevicePatterns(value){const result=validateDevicePatterns(value);localStorage.setItem("dashspec.device-patterns.v1",JSON.stringify(result));return result}
 export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["P&ID","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
-export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
+export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:i===0?60:i===1?48:i===2?45:i===3?50:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
 export function createSourceFixture(){
  const catalog=createSourceCatalog();
  const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
@@ -62,7 +62,7 @@ export function createSourceFixture(){
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
  const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
  const licenseSamples=[];
- for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const used=Math.floor(p.purchased*((d*13+h*7+i*11)%96)/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
+ for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const rental=i===1,lowUse=i===0||i===2,insideRental=d>=249&&d<=270;const used=rental&&!insideRental?0:Math.floor(p.purchased*((d*13+h*7+i*11)%(lowUse?20:rental?35:96))/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
  for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list)Object.freeze(row);Object.freeze(list)}
  const result=Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
  canonicalSources.add(result);return result;

@@ -12,6 +12,8 @@ export function createAgentFixture(){
   for(let d=0;d<365;d++){
     const date=last-(364-d)*DAY,weekday=new Date(date).getUTCDay();
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
+      // Demo scenarios: AutoCAD/Civil 3D under 20% of bought seats; Revit Sep 2-23 only.
+      if((p===1&&(d<249||d>270))||((p===0||p===1||p===2)&&u>0))continue;
       const person=(p*3+u)%36,device=(person*7+Math.floor(d/10)*5)%48,seed=(d*17+p*23+u*11)%97;
       if((weekday===0||weekday===6)&&seed%5!==0)continue;
       const first=96+(seed%48),length=4+seed%9,blocks=[[first,length],[first+length+3+(seed%9),3+seed%7]];
