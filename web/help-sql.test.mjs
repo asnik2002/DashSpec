@@ -9,8 +9,8 @@ test("SQL help headings and all ten examples are localized and unique",()=>{
  assert.match(ru[0][0],/^Консоль SQL/);assert.match(en[0][0],/^SQL console/);
  assert.equal(sqlExamples.length,10);
  assert.equal(ru.length,en.length);
- assert.ok(ru.some(p=>p[0].includes("Коррелированные подзапросы")));
- assert.ok(en.some(p=>p[0].includes("Correlated subqueries")));
+ assert.ok(ru.some(p=>p[0].includes("Подзапросы")&&p[1].includes("коррелированные")));
+ assert.ok(en.some(p=>p[0].includes("Subqueries")&&p[1].includes("correlated subqueries")));
  for(const pages of [ru,en]){
   assert.ok(pages.length>=21);
   assert.equal(new Set(pages.map(p=>p[0])).size,pages.length);

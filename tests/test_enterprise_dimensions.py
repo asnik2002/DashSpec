@@ -3,10 +3,10 @@ from datetime import date
 from dashspec.enterprise_sql import SqlServerReadAdapter
 
 class Cursor:
- def __init__(self): self.calls=[]
+ def __init__(self): self.calls=[]; self.rows=[(date(2026,12,1),7,20,4,3,2),(date(2026,12,1),9,10,2,2,2)]
  def execute(self,*args): self.calls.append(args)
  def fetchone(self): return ("DashSpec_Test_X",)
- def fetchall(self): return [(date(2026,12,1),7,20,4,3,2),(date(2026,12,2),9,10,2,2,2)]
+ def fetchall(self): return self.rows
  def close(self): pass
 class Connection:
  def __init__(self): self.cur=Cursor()
@@ -15,6 +15,7 @@ class Connection:
 class Tests(unittest.TestCase):
  def test_user(self):
   c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
+  c.cur.rows[1]=(date(2026,12,2),7,10,2,2,2)
   r=a.dimension_page(dimension="users",start=date(2026,12,1),end=date(2026,12,3),user_id=7,limit=1)
   self.assertEqual(r['items'][0]['user_id'],7)
   self.assertTrue(r['has_more'])

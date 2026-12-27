@@ -221,3 +221,9 @@ M13-FR-001,web/help-sql.test.mjs,PASS,21 localized help pages and all 10 offline
 M13-FR-001,web/help-sql.test.mjs,PASS,72 RU/EN pages with unique headings and correlated topic; all 10 offline examples checked against fixture; real SQL and browser NOT RUN
 M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Synthetic loopback rejects ambiguous Host Authorization and empty duplicate invalid UTF-8 query filters before adapter; actual enterprise ACL NOT RUN
 M12-FR-001,tests/test_enterprise_dimensions.py,PASS,Fixture cursor verifies cross-dimension bound fact predicates and distinct aggregation; actual SQL execution NOT RUN
+M12-FR-001,tests/test_enterprise_sql_result_integrity.py,PASS,Synthetic cursor row bounds and order generation and numeric integrity; real SQL concurrency NOT RUN
+M13-FR-001,tests/sql_help_acceptance.test.mjs,PASS,Localized executable examples exclude guide prose and preserve groups; browser NOT RUN
+M12-FR-001,tests/test_enterprise_sql_result_integrity.py,PASS,Cross-dimensional reports reject invalid lookahead and identity for all dimensions; actual SQL NOT RUN
+M13-FR-001,tests/test_web_model.mjs,PASS,DOM call mock models native select default; actual browser NOT RUN
+M07-FR-001,web/poll-gantt-transfer.test.mjs,PASS,Incoming packed transfer regression; real worker/browser NOT RUN
+M07-FR-001,web/poll-gantt-incremental.test.mjs,PASS,Incoming incremental fixture model regression; actual sources NOT RUN

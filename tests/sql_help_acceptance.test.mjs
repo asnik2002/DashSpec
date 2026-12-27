@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {sqlHelpPages,sqlHelpGroup} from "../web/help-sql.mjs";
+import {sqlHelpPages,sqlHelpGroup,isSqlHelpExample} from "../web/help-sql.mjs";
 import {execute} from "../web/query-engine.mjs";
-const queries=lang=>sqlHelpPages(lang).filter(([,sql])=>/^\s*(SELECT|WITH)\b/i.test(sql));
+const queries=lang=>sqlHelpPages(lang).filter(([,sql])=>isSqlHelpExample(sql));
 test("RU/EN SQL examples have identical queries and grouping",()=>{
  const ru=queries("ru"),en=queries("en");
- assert.ok(ru.length>=30);
+ assert.ok(ru.length>=51);
  assert.deepEqual(ru.map(x=>x[1]),en.map(x=>x[1]));
  for(const [,sql] of ru)assert.ok(sqlHelpGroup(sql)>=1&&sqlHelpGroup(sql)<=5);
 });
@@ -17,3 +17,11 @@ for(const [i,[title,sql]] of queries("en").entries())test("SQL help example "+(i
  assert.ok(result.rows.every(row=>row.length===result.headers.length));
 });
 test("known fixture result",()=>assert.deepEqual(execute("SELECT product FROM software ORDER BY product;",source).rows,[["AutoCAD"],["NX"]]));
+
+test("SQL guidance remains prose, not executable examples",()=>{
+ for(const lang of ["ru","en"]){
+  const pages=sqlHelpPages(lang);const guidance=pages.find(([title])=>title.includes(lang==="en"?"Selections and filters":"Выборки и фильтры"));
+  assert.ok(guidance);assert.equal(isSqlHelpExample(guidance[1]),false);
+  assert.equal(pages.filter(([title])=>title.includes(lang==="en"?"SQL console — SQL console":"Консоль SQL-запросов — Консоль SQL-запросов")).length,0);
+ }
+});
