@@ -1,4 +1,4 @@
-// Verified illustrative outputs.
+// 50 verified illustrative SQL result previews; synthetic fixture data only.
 export const sqlPreviewResults={
   "SELECT * FROM software LIMIT 20;": {
     "headers": [
@@ -473,6 +473,298 @@ export const sqlPreviewResults={
         12,
         2,
         "2026-12-02"
+      ]
+    ]
+  },
+  "SELECT product FROM software ORDER BY product;": {
+    "headers": [
+      "product"
+    ],
+    "rows": [
+      [
+        "AutoCAD"
+      ],
+      [
+        "Inventor"
+      ]
+    ]
+  },
+  "SELECT vendor, COUNT(*) AS products FROM software GROUP BY vendor ORDER BY products DESC;": {
+    "headers": [
+      "vendor",
+      "products"
+    ],
+    "rows": [
+      [
+        "Autodesk",
+        2
+      ],
+      [
+        "Siemens",
+        1
+      ]
+    ]
+  },
+  "SELECT vendor, SUM(purchased) AS seats FROM software GROUP BY vendor ORDER BY seats DESC;": {
+    "headers": [
+      "vendor",
+      "seats"
+    ],
+    "rows": [
+      [
+        "Autodesk",
+        30
+      ],
+      [
+        "Siemens",
+        8
+      ]
+    ]
+  },
+  "SELECT product, purchased FROM software WHERE purchased BETWEEN 8 AND 20;": {
+    "headers": [
+      "product",
+      "purchased"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        20
+      ],
+      [
+        "Inventor",
+        10
+      ]
+    ]
+  },
+  "SELECT product FROM software WHERE vendor IS NOT NULL;": {
+    "headers": [
+      "product"
+    ],
+    "rows": [
+      [
+        "AutoCAD"
+      ],
+      [
+        "Inventor"
+      ]
+    ]
+  },
+  "SELECT product FROM software WHERE vendor LIKE 'Auto%';": {
+    "headers": [
+      "product"
+    ],
+    "rows": [
+      [
+        "AutoCAD"
+      ],
+      [
+        "Inventor"
+      ]
+    ]
+  },
+  "SELECT DISTINCT vendor FROM software;": {
+    "headers": [
+      "vendor"
+    ],
+    "rows": [
+      [
+        "Autodesk"
+      ],
+      [
+        "Siemens"
+      ]
+    ]
+  },
+  "SELECT product, YEAR(date) AS year FROM software_usage;": {
+    "headers": [
+      "product",
+      "year"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        2026
+      ],
+      [
+        "AutoCAD",
+        2026
+      ]
+    ]
+  },
+  "SELECT product, MONTH(date) AS month FROM software_usage;": {
+    "headers": [
+      "product",
+      "month"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        12
+      ],
+      [
+        "AutoCAD",
+        12
+      ]
+    ]
+  },
+  "SELECT product, COUNT(*) AS observations FROM software_usage GROUP BY product;": {
+    "headers": [
+      "product",
+      "observations"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        2
+      ],
+      [
+        "Inventor",
+        1
+      ]
+    ]
+  },
+  "SELECT product, COUNT(DISTINCT device) AS devices FROM software_usage GROUP BY product;": {
+    "headers": [
+      "product",
+      "devices"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        2
+      ],
+      [
+        "Inventor",
+        1
+      ]
+    ]
+  },
+  "SELECT product, COUNT(DISTINCT user_id) AS users FROM software_usage GROUP BY product;": {
+    "headers": [
+      "product",
+      "users"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        2
+      ],
+      [
+        "Inventor",
+        1
+      ]
+    ]
+  },
+  "SELECT utility, COUNT(*) AS launches FROM utility_usage GROUP BY utility;": {
+    "headers": [
+      "utility",
+      "launches"
+    ],
+    "rows": [
+      [
+        "Export",
+        2
+      ],
+      [
+        "Import",
+        1
+      ]
+    ]
+  },
+  "SELECT project, COUNT(*) AS launches FROM utility_usage GROUP BY project;": {
+    "headers": [
+      "project",
+      "launches"
+    ],
+    "rows": [
+      [
+        "P01",
+        2
+      ],
+      [
+        "P02",
+        1
+      ]
+    ]
+  },
+  "SELECT DISTINCT project FROM utility_usage;": {
+    "headers": [
+      "project"
+    ],
+    "rows": [
+      [
+        "P01"
+      ],
+      [
+        "P02"
+      ]
+    ]
+  },
+  "SELECT product, UPPER(version) AS version FROM software;": {
+    "headers": [
+      "product",
+      "version"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        "2026"
+      ],
+      [
+        "Inventor",
+        "2026"
+      ]
+    ]
+  },
+  "SELECT product FROM software WHERE product IN ('AutoCAD', 'NX');": {
+    "headers": [
+      "product"
+    ],
+    "rows": [
+      [
+        "AutoCAD"
+      ],
+      [
+        "NX"
+      ]
+    ]
+  },
+  "SELECT product, purchased FROM software WHERE purchased > (SELECT AVG(purchased) FROM software);": {
+    "headers": [
+      "product",
+      "purchased"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        20
+      ]
+    ]
+  },
+  "SELECT product, DATE(date) AS used_on FROM software_usage;": {
+    "headers": [
+      "product",
+      "used_on"
+    ],
+    "rows": [
+      [
+        "AutoCAD",
+        "2026-12-01"
+      ],
+      [
+        "AutoCAD",
+        "2026-12-02"
+      ]
+    ]
+  },
+  "SELECT COUNT(*) AS total FROM software;": {
+    "headers": [
+      "total"
+    ],
+    "rows": [
+      [
+        3
       ]
     ]
   }
