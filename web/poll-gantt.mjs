@@ -9,7 +9,7 @@ export function ganttDay(sessions,date,{page=0,size=25}={}){
   const a=Date.parse(s.start),b=Date.parse(s.end),identity=JSON.parse(s.identity);
   if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");
   if(a>=end||b<=start)continue;
-  const [product,user,device]=identity,key=s.identity,lo=Math.max(a,start),hi=Math.min(b,end);
+  const [product,user,device]=identity,key=JSON.stringify(identity),lo=Math.max(a,start),hi=Math.min(b,end);
   if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});
   lanes.get(key).intervals.push({start:new Date(lo).toISOString(),end:new Date(hi).toISOString(),left:(lo-start)/DAY*100,width:(hi-lo)/DAY*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++;
  }
