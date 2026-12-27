@@ -14,29 +14,41 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
  for(const label of [T("День UTC","UTC day"),...OPTIONS[dimension].map(k=>({product_id:T("ID ПО","Product ID"),user_id:T("ID пользователя","User ID"),device_id:T("ID компьютера","Computer ID"),observations:T("Наблюдения","Observations"),unique_users:T("Пользователи","Users"),peak_users:T("Пик пользователей","Peak users"),unique_products:T("Программы","Products"),unique_devices:T("Компьютеры","Computers")})[k]),T("Поколение","Generation")])tr.append(make("th",label));
  head.append(tr);table.append(head,body);prev.disabled=next.disabled=true;panel.append(title,note,token,load,status,table,prev,next);host.replaceChildren(panel);
  let offset=0,request=null,seq=0;const provider=createDataProvider();
+ const selectors={},catalog=make("button",T("Загрузить SQL-справочники","Load SQL catalogs")),filterPanel=make("div");
+ let catalogToken=null;
+ for(const [key,label] of Object.entries({product_id:T("ПО","Product"),user_id:T("Пользователь","User"),device_id:T("Компьютер","Computer")})){
+  const wrapper=make("label",label+" "),el=make("select"),all=make("option",T("Все","All"));all.value="";el.append(all);el.disabled=true;selectors[key]=el;wrapper.append(el);filterPanel.append(wrapper);
+ }
+ filterPanel.append(catalog);panel.insertBefore(filterPanel,load);
+ catalog.onclick=async()=>{
+  if(controller.signal.aborted)return;
+  catalog.disabled=load.disabled=prev.disabled=next.disabled=true;catalogToken=null;
+  for(const el of Object.values(selectors)){el.selectedIndex=0;el.disabled=true}
+  const current=new AbortController(),abort=()=>current.abort(),timer=setTimeout(abort,15000),credential=token.value;
+  controller.signal.addEventListener("abort",abort,{once:true});
+  try{
+   const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
+   const dimensions={product_id:"programs",user_id:"users",device_id:"computers"};
+   const pages=await Promise.all(Object.entries(dimensions).map(async ([key,dimension])=>[key,await provider.catalog({dimension,start:scope.from,end:end.toISOString().slice(0,10),limit:1000,token:credential,signal:current.signal})]));
+   if(controller.signal.aborted||credential!==token.value)return;
+   for(const [key,page] of pages){const el=selectors[key],all=make("option",T("Все","All"));all.value="";el.replaceChildren(all);for(const item of page.items){const opt=make("option",String(item.id));opt.value=String(item.id);el.append(opt)}el.disabled=false}
+   catalogToken=credential;message(pages.some(([,p])=>p.has_more)?T("SQL-справочники: первые 1000 ID каждого типа","SQL catalogs: first 1000 IDs per type"):T("SQL-справочники загружены","SQL catalogs loaded"));
+  }catch(e){if(!controller.signal.aborted)message(T("Ошибка справочников: ","Catalog error: ")+e.message)}
+  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(!controller.signal.aborted)catalog.disabled=load.disabled=false}
+ };
+ token.addEventListener("input",()=>{catalogToken=null;for(const el of Object.values(selectors)){el.selectedIndex=0;el.disabled=true}prev.disabled=next.disabled=true});
+ for(const el of Object.values(selectors))el.addEventListener("change",()=>{prev.disabled=next.disabled=true;body.replaceChildren();message(T("Фильтры изменены. Нажмите «Загрузить».","Filters changed. Click Load."))});
+
  function message(s){status.textContent=s;if(statusNode)statusNode.textContent=s}
  async function run(target){
   if(controller.signal.aborted)return;request?.abort();request=new AbortController();const current=request,n=++seq;
   const abort=()=>current.abort();controller.signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,15000);
-  load.disabled=prev.disabled=next.disabled=true;message(T("Загрузка серверного отчёта…","Loading server report…"));
+  catalog.disabled=load.disabled=prev.disabled=next.disabled=true;message(T("Загрузка серверного отчёта…","Loading server report…"));
   try{
    if(scope.channel!=="POLL")throw Error(T("Серверные агрегаты доступны только для POLL","Server aggregates support POLL only"));
-   const filters={product_id:scope.product,user_id:scope.user,device_id:scope.device};
-   // Fixture selector values are never authoritative SQL Server identities.
-   // Require clearing demo filters until native catalog options are provided.
-   const activeFilter={programs:"product_id",users:"user_id",computers:"device_id"}[dimension];
-   // The existing global dropdowns are fixture-only, not SQL identity catalogs.
-   // Reject selected fixture IDs rather than accidentally querying unrelated real IDs.
-   if(filters[activeFilter]!==""&&filters[activeFilter]!=null)
-    throw Error(T("Фильтр выбран из демо-справочника. Сбросьте его до «Все»: серверные справочники ещё не подключены.","Filter comes from the demo catalog. Reset to All; SQL catalogs are not connected yet."));
-   if(Object.entries(filters).some(([key,value])=>value!==""&&value!=null&&key!==activeFilter))
-    throw Error(T("Несовместимый фильтр другого измерения. Выберите «Все».","Unsupported cross-dimension filter. Select All."));
-
-   for(const [key,val] of Object.entries(filters)){
-    if(val===""||val==null){filters[key]=null;continue;}
-    if(!/^[1-9]\d*$/.test(String(val)))throw Error(T("Выбран демо-идентификатор; выберите «Все» или ID из SQL Server","Fixture ID selected; choose All or SQL Server ID"));
-    filters[key]=Number(val);
-   }
+   if([scope.product,scope.user,scope.device].some(v=>v!==""&&v!=null))throw Error(T("Сбросьте глобальные демо-фильтры до «Все»; используйте SQL-фильтры ниже.","Reset global fixture filters to All; use SQL filters below."));
+   const filters=Object.fromEntries(Object.entries(selectors).map(([key,el])=>[key,el.value?Number(el.value):null]));
+   if(Object.values(filters).some(v=>v!==null)&&catalogToken!==token.value)throw Error(T("Обновите SQL-справочники","Reload SQL catalogs"));
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
    const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:token.value,signal:current.signal,...filters});
    if(controller.signal.aborted||n!==seq)return;
@@ -44,7 +56,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
    body.replaceChildren(...rows);offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
    prev.disabled=offset===0;next.disabled=!result.has_more;
   }catch(e){if(controller.signal.aborted||n!==seq)return;body.replaceChildren();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
-  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){load.disabled=false}}
+  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){catalog.disabled=load.disabled=false}}
  }
  load.onclick=()=>run(0);prev.onclick=()=>run(Math.max(0,offset-100));next.onclick=()=>run(offset+100);
 }
