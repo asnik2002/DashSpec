@@ -1,5 +1,4 @@
 import {licenseForecast} from "./license-forecast.mjs";
-import {createSourceFixture} from "./source-data.mjs";
 import {paintHeatCell,heatPaletteControl,heatLegend} from "./heat-palette.mjs";
 import {updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "./report-columns.mjs";
 import {boundedFrequency,virtualReportWindow} from "./report-window.mjs";
@@ -155,7 +154,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     }
     return details;
 }
-export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null){
+export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null,sourceData=null){
  installLinkedReportSelection(container);
   const config=validateReportPage(pageConfig,view);
   const words=lang==="en"?{layout:"Report layout and widgets",show:"Show",wide:"Full width",type:"Type",color:"Color",font:"Font, px",height:"Height, px",x:"X caption",y:"Y caption",note:"Comment",up:"Move up",down:"Move down",reset:"Reset page layout",line:"Line","multi-line":"Multi-series lines",area:"Area",column:"Columns",bar:"Bars",dot:"Dots",donut:"Donut",pie:"Pie",heatmap:"Heatmap",table:"Table"}:{layout:"Настройки отчёта и виджетов",show:"Показывать",wide:"На всю ширину",type:"Вид",color:"Цвет",font:"Шрифт, px",height:"Высота, px",x:"Подпись X",y:"Подпись Y",note:"Комментарий",up:"Выше",down:"Ниже",reset:"Сброс настроек страницы",line:"Линия","multi-line":"Несколько рядов",area:"Область",column:"Столбцы",bar:"Полосы",dot:"Точки",donut:"Кольцо",pie:"Круг",heatmap:"Тепловая карта",table:"Таблица"};
@@ -415,12 +414,6 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     renderConcurrentTimeline(left,plot,d.points,show,en,{can:delta=>delta<0?!previous.disabled:!next.disabled,move:delta=>delta<0?previous.onclick():next.onclick()},heat);detail.append(left,right);concurrentDetail.append(detail,ganttDetail);
   }
   if(concurrentHeat){heat.append(concurrentDetail);if(m.matrix.length&&m.days.length){let best=null;for(const g of m.matrix)g.cells.forEach((cell,i)=>{const v=dailyHeatValue(cell);if(v!==null&&(!best||v>best.value))best={product:g.name,date:m.days[i],value:v}});if(best)showConcurrent(best.product,best.date,null)}}
-  if(view==="programs"&&m.poll){
-    const section=el("section",undefined,"license-forecast"),heading=el("h3",en?"License demand forecast":"Прогноз потребности в лицензиях");section.append(heading);addFullscreenButton(section,lang,heading);
-    const rows=licenseForecast(createSourceFixture(),data.business_day),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody"),wrap=el("div",undefined,"table-wrap");
-    for(const name of (en?["Software","Annual max","Forecast","Purchased","Support due","Buy · actual","Buy · forecast"]:["Программа","Max за год","Расчётная потребность","Закуплено лицензий","Необходимо оплатить ТП","Докупить · факт","Докупить · прогноз"]))hr.append(el("th",name));
-    head.append(hr);for(const row of rows){const tr=el("tr");for(const v of [row.product,row.max,row.forecast,row.purchased,row.support,row.actualGap,row.forecastGap])tr.append(el("td",v===null?(en?"Unknown":"Нет сведений"):String(v)));tr.title=(en?"Days at full capacity: ":"Дней с загрузкой 100%: ")+row.full+" / "+row.days;body.append(tr)}table.append(head,body);wrap.append(table);section.append(wrap,el("small",en?"DEMO license samples · annual period ending ":"DEMO: наблюдения лицензий · год по " + data.business_day));heat.append(section);
-  }
   if(m.crossMatrix){
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
@@ -515,6 +508,20 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");if(f[filterKey]===g.name){row.classList.add("linked-selection-active");row.setAttribute("aria-selected","true")}for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
   const gantt=panel("gantt",t("gantt"));
   if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
+  if(view==="programs"&&m.poll&&sourceData){
+    const section=el("section",undefined,"license-forecast"),heading=el("h2",en?"License demand forecast":"Прогноз потребности в лицензиях");section.append(heading);
+    const threshold=el("select");for(const n of [1,2,3,5,10]){const option=el("option",String(n));option.value=String(n);threshold.append(option)}
+    let fullDays=2;try{const saved=Number(localStorage.getItem("dashspec.licenseForecast.fullDays"));if([1,2,3,5,10].includes(saved))fullDays=saved}catch{}threshold.value=String(fullDays);
+    const setting=el("label",en?"Days at 100% capacity for +5% reserve":"Дней при загрузке 100% для резерва +5%");setting.append(threshold);const controls=el("div",undefined,"license-forecast-controls");controls.append(setting);section.append(controls);
+    const end=data.business_day,startDate=new Date(end+"T00:00:00Z");startDate.setUTCDate(startDate.getUTCDate()-364);const start=startDate.toISOString().slice(0,10);
+    const annual=buildReport(data,{...filters,channel:"POLL",product:"",user:"",device:"",from:start,to:end},"programs");
+    const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody"),wrap=el("div",undefined,"table-wrap");
+    const labels=en?["Software","Annual max","Forecast demand","Purchased licenses","Support payment due","Additional · actual","Additional · forecast"]:["Программа","Max за год","Расчётная потребность","Закуплено лицензий","Необходимо оплатить ТП","Необходимо докупить · факт","Необходимо докупить · прогноз"];
+    for(const label of labels)hr.append(el("th",label));head.append(hr);table.append(head,body);wrap.append(table);section.append(wrap);
+    const draw=()=>{const rows=licenseForecast(annual,sourceData,end,fullDays);body.replaceChildren();for(const item of rows){const tr=el("tr"),values=[item.product,item.annualMax,item.forecast,item.purchased,item.supportDue,item.actualGap,item.forecastGap];for(const value of values){const td=el("td",value===null?(en?"No data":"Нет данных"):typeof value==="number"?fmt(value):String(value));if(typeof value==="number")td.classList.add("num");tr.append(td)}tr.title=(en?"100% capacity days: ":"Дней при 100% загрузке: ")+item.saturatedDays+" / "+item.observedDays+" · "+(en?"six-month trend: ":"тренд за полугодие: ")+fmt(item.trend*100)+"%";body.append(tr)}};
+    threshold.onchange=()=>{fullDays=Number(threshold.value);try{localStorage.setItem("dashspec.licenseForecast.fullDays",String(fullDays))}catch{}draw()};draw();
+    section.append(el("small",en?"Period: 365 days ending ":"Период: 365 дней по ")+start+" — "+end+". "+(en?"POLL presence estimates do not prove license checkout. Purchase and support figures are unavailable in the current demo catalog.":"POLL показывает присутствие, а не подтверждённое получение лицензии. Закупки и ТП пока не подключены к реальному реестру; демонстрационные значения закупок помечены как тестовые."));gantt.append(section);
+  }
   if(view==="programs"&&config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
     st.setAttribute("data-filter-scope","sessions");const sessionCols=config.tables.sessions,sessionIds=["product","user","device","start","end","minutes","status"],sessionLabels=en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"];
