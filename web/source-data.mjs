@@ -42,8 +42,9 @@ export function readDevicePatterns(){try{return validateDevicePatterns(JSON.pars
 export function saveDevicePatterns(value){const result=validateDevicePatterns(value);localStorage.setItem("dashspec.device-patterns.v1",JSON.stringify(result));return result}
 export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["P&ID","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
+export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
 export function createSourceFixture(){
- const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));
+ const catalog=createSourceCatalog();
  const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
  const processes=createAgentFixture().map((r,i)=>{
   const p=byExe.get(r.executable_name);return {time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)};
