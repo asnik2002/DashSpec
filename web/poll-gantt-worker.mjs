@@ -7,10 +7,10 @@ self.onmessage=async ({data})=>{
   if(data.kind==="cancel"){epoch++;return;}
   const token=++epoch;
   if(data.kind==="init"){
-   sessions=data.packed;
-   if(!sessions||!Array.isArray(sessions.identities)||!(sessions.starts instanceof Float64Array)||!(sessions.ends instanceof Float64Array)||!(sessions.identityIndex instanceof Uint32Array)||!(sessions.flags instanceof Uint8Array))throw Error("Invalid packed Gantt dataset");
-   const n=sessions.starts.length;if(sessions.ends.length!==n||sessions.identityIndex.length!==n||sessions.flags.length!==n)throw Error("Inconsistent packed Gantt dataset");
-   self.postMessage({kind:"ready",count:sessions.starts.length});return;
+   const candidate=data.packed;
+   if(!candidate||!Array.isArray(candidate.identities)||!(candidate.starts instanceof Float64Array)||!(candidate.ends instanceof Float64Array)||!(candidate.identityIndex instanceof Uint32Array)||!(candidate.flags instanceof Uint8Array))throw Error("Invalid packed Gantt dataset");
+   const n=candidate.starts.length;if(candidate.ends.length!==n||candidate.identityIndex.length!==n||candidate.flags.length!==n)throw Error("Inconsistent packed Gantt dataset");
+   sessions=candidate;self.postMessage({kind:"ready",count:sessions.starts.length});return;
   }
   if(data.kind==="append"){if(!sessions)throw Error("Gantt worker is not initialized");const result=appendPackedGantt(sessions,data.delta);sessions=result.packed;self.postMessage({kind:"updated",generation:result.generation,previousCount:result.previousCount,count:result.count,changedIdentities:result.changedIdentities});return;}
   const {id,kind,from,to}=data;if(!Number.isSafeInteger(id)||!sessions)throw Error("Gantt worker is not initialized");if(kind!=="day"&&kind!=="range")throw Error("Invalid Gantt worker request");
