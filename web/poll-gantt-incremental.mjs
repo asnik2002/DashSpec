@@ -9,7 +9,7 @@ export function appendPackedGantt(p,delta){
  const oldN=p.starts.length,addN=delta.starts.length,n=oldN+addN;
  const starts=new Float64Array(n),ends=new Float64Array(n),identityIndex=new Uint32Array(n),flags=new Uint8Array(n);
  starts.set(p.starts);ends.set(p.ends);identityIndex.set(p.identityIndex);flags.set(p.flags);
- const changed=new Set();
- for(let i=0;i<addN;i++){const a=delta.starts[i],b=delta.ends[i],idx=delta.identityIndex[i],flag=delta.flags[i];if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||a%300000||b%300000||idx>=remap.length||flag>1)throw Error("Invalid delta record");const mapped=remap[idx];starts[oldN+i]=a;ends[oldN+i]=b;identityIndex[oldN+i]=mapped;flags[oldN+i]=flag;changed.add(identities[mapped])}
- const generation=(p.generation??0)+1;return {packed:{identities,starts,ends,identityIndex,flags,generation},changedIdentities:[...changed],previousCount:oldN,count:n,generation};
+ const changed=new Set();let minStart=Infinity,maxEnd=-Infinity;
+ for(let i=0;i<addN;i++){const a=delta.starts[i],b=delta.ends[i],idx=delta.identityIndex[i],flag=delta.flags[i];if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||a%300000||b%300000||idx>=remap.length||flag>1)throw Error("Invalid delta record");const mapped=remap[idx];starts[oldN+i]=a;ends[oldN+i]=b;identityIndex[oldN+i]=mapped;flags[oldN+i]=flag;changed.add(identities[mapped]);minStart=Math.min(minStart,a);maxEnd=Math.max(maxEnd,b)}
+ const generation=(p.generation??0)+1;return {packed:{identities,starts,ends,identityIndex,flags,generation},changedIdentities:[...changed],changedWindow:addN?{from:new Date(minStart).toISOString().slice(0,10),to:new Date(maxEnd-1).toISOString().slice(0,10)}:null,previousCount:oldN,count:n,generation};
 }
