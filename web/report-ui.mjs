@@ -23,7 +23,7 @@ const fmt=n=>n===null||n===undefined?"—":Number(n.toFixed(2)).toLocaleString()
 let key="",range=null;
 const openSettings=new Set(),layoutEditing=new Set();
 export function resetReportZoom(){key="";range=null}
-export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,expanded=false){
+export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,expanded=false,onlyWidget=null){
   const config=validateReportPage(pageConfig,view);
   const words=lang==="en"?{layout:"Report layout and widgets",show:"Show",wide:"Full width",type:"Type",color:"Color",font:"Font, px",height:"Height, px",x:"X caption",y:"Y caption",note:"Comment",up:"Move up",down:"Move down",reset:"Reset page layout",line:"Line","multi-line":"Multi-series lines",area:"Area",column:"Columns",bar:"Bars",dot:"Dots",donut:"Donut",pie:"Pie",heatmap:"Heatmap",table:"Table"}:{layout:"Настройки отчёта и виджетов",show:"Показывать",wide:"На всю ширину",type:"Вид",color:"Цвет",font:"Шрифт, px",height:"Высота, px",x:"Подпись X",y:"Подпись Y",note:"Комментарий",up:"Выше",down:"Ниже",reset:"Сброс настроек страницы",line:"Линия","multi-line":"Несколько рядов",area:"Область",column:"Столбцы",bar:"Полосы",dot:"Точки",donut:"Кольцо",pie:"Круг",heatmap:"Тепловая карта",table:"Таблица"};
   const labels=id=>words[id]??id;
@@ -32,7 +32,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     const details=el("details",undefined,"report-config");details.open=expanded||openSettings.has(view);
     details.addEventListener("toggle",()=>{if(details.open)openSettings.add(view);else openSettings.delete(view)});
     details.append(el("summary",labels("layout")));
-    if(session){
+    if(session&&!onlyWidget){
       const en=lang==="en",bar=el("div",undefined,"report-toolbar");
       const status=el("strong",(session.draft?(en?"Preview — not saved":"Предпросмотр — не сохранён"):(en?"Published":"Опубликовано"))+" · v"+session.version);
       status.setAttribute("role","status");bar.append(status);
@@ -66,6 +66,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     const reset=el("button",labels("reset"));reset.onclick=()=>update(defaultReportPage(view));details.append(reset);
     const cards=el("div",undefined,"report-config-grid");let dragged=null;
     for(const id of config.order){
+      if(onlyWidget&&id!==onlyWidget)continue;
       const w=config.widgets[id],card=el("fieldset",undefined,"report-config-card");const legend=el("legend",id==="userPeak"?(view==="computers"?(en?"Heatmap · Peak concurrent computers":"Тепловая карта · Максимум одновременно работающих компьютеров по дням"):(en?"Heatmap · Peak concurrent users":"Тепловая карта · Максимум одновременно работающих пользователей по дням")):t(id)),handle=el("span","↕","report-drag-handle");
       handle.draggable=true;handle.title=lang==="ru"?"Перетащите для изменения порядка":"Drag to reorder";
       handle.addEventListener("dragstart",e=>{dragged=id;e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move"});
@@ -101,6 +102,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       card.append(actions);cards.append(card);
     }
     details.append(cards);
+    if(onlyWidget){reset.hidden=true;return details}
     const elements=el("details",undefined,"report-elements-config");elements.open=false;elements.append(el("summary",en?"Individual KPI and zoom controls":"Отдельные KPI и кнопки масштаба"));
     const ep=config.elements,changeElements=next=>update({...config,elements:validateReportElements(next)});
     const cols=el("label",en?"KPI columns":"Столбцов KPI"),sel=el("select");for(const n of [2,3,4,5,6,7]){const o=el("option",String(n));o.value=String(n);sel.append(o)}sel.value=String(ep.columns);sel.onchange=()=>changeElements({...ep,columns:Number(sel.value)});cols.append(sel);elements.append(cols);
@@ -155,7 +157,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     }
     return details;
 }
-export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null,sourceData=null){
+export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null,sourceData=null,onWidgetSettings=null){
  installLinkedReportSelection(container);
   const config=validateReportPage(pageConfig,view);
   const words=lang==="en"?{layout:"Report layout and widgets",show:"Show",wide:"Full width",type:"Type",color:"Color",font:"Font, px",height:"Height, px",x:"X caption",y:"Y caption",note:"Comment",up:"Move up",down:"Move down",reset:"Reset page layout",line:"Line","multi-line":"Multi-series lines",area:"Area",column:"Columns",bar:"Bars",dot:"Dots",donut:"Donut",pie:"Pie",heatmap:"Heatmap",table:"Table"}:{layout:"Настройки отчёта и виджетов",show:"Показывать",wide:"На всю ширину",type:"Вид",color:"Цвет",font:"Шрифт, px",height:"Высота, px",x:"Подпись X",y:"Подпись Y",note:"Комментарий",up:"Выше",down:"Ниже",reset:"Сброс настроек страницы",line:"Линия","multi-line":"Несколько рядов",area:"Область",column:"Столбцы",bar:"Полосы",dot:"Точки",donut:"Кольцо",pie:"Круг",heatmap:"Тепловая карта",table:"Таблица"};
@@ -172,7 +174,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const heatLabel=concurrentHeat?(en?"Peak simultaneous observed presences":"Пик одновременного присутствия ПО, шт."):m.poll&&config.widgets.heat.metric==="sessions"?(en?"Estimated session starts (count)":"Начала расчётных сеансов, шт."):m.poll&&config.widgets.heat.metric==="hours"?(en?"Estimated hours":"Расчётные часы"):(en?"Positive observations (count)":"Положительные наблюдения, шт.");
   const displayUnit=m.poll?(en?"estimated h":"расч. ч"):m.unit;
 
-  const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary)};
+  const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary,sourceData,onWidgetSettings)};
   container.replaceChildren();
   if(onSummary)onSummary(container,f,config.executive);
   const kpis=el("div",undefined,"report-kpis");
@@ -262,7 +264,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const w=config.widgets[id],p=panels.get(id);
     p.style.fontSize=w.fontSize+"px";p.style.setProperty?.("--widget-font",w.fontSize+"px");p.style.setProperty?.("--widget-height",w.height+"px");
     const heading=el("h2");if(onChartFilter){const b=el("button",title,"chart-title-filter");b.title=(en?"Filter chart: ":"Фильтр диаграммы: ")+title;b.onclick=()=>onChartFilter(b);heading.append(b)}else heading.textContent=title;p.append(heading);
-    if(["userPeak","trend","ranking","heat","quality","distribution","table","gantt"].includes(id))addFullscreenButton(p,lang,heading);
+    if(["userPeak","trend","ranking","heat","quality","distribution","table","gantt"].includes(id)){
+      if(view==="programs"&&onWidgetSettings){const b=el("button","⚙","chart-widget-settings");b.type="button";b.title=(en?"Settings: ":"Настройки: ")+title;b.setAttribute("aria-label",b.title);b.onclick=()=>onWidgetSettings(id);heading.append(b)}
+      addFullscreenButton(p,lang,heading);
+    }
     if(onConfig&&w.visible){
       let suppressCtrlClick=false;const clear=()=>{if(ctrlGesture?.widget!==id)return;ctrlGesture=null;p.classList.remove?.("ctrl-dragging");ctrlTarget?.classList.remove?.("ctrl-drop-target");ctrlTarget=null};
       const targetAt=e=>{const hit=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.("[data-widget]");return hit&&grid.contains?.(hit)?hit:null};
