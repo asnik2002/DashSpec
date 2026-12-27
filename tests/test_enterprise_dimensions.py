@@ -6,7 +6,9 @@ class Cursor:
  def __init__(self): self.calls=[]; self.rows=[(date(2026,12,1),7,20,4,3,2),(date(2026,12,1),9,10,2,2,2)]
  def execute(self,*args): self.calls.append(args)
  def fetchone(self): return ("DashSpec_Test_X",)
- def fetchall(self): return self.rows
+ def fetchall(self):
+  if "FULL OUTER JOIN" in self.calls[-1][0]: return [(date(2026,12,1),2,None)]+([(date(2026,12,2),2,None)] if self.calls[-1][2]>date(2026,12,2) else [])
+  return self.rows
  def close(self): pass
 class Connection:
  def __init__(self): self.cur=Cursor()
@@ -19,11 +21,11 @@ class Tests(unittest.TestCase):
   r=a.dimension_page(dimension="users",start=date(2026,12,1),end=date(2026,12,3),user_id=7,limit=1)
   self.assertEqual(r['items'][0]['user_id'],7)
   self.assertTrue(r['has_more'])
-  self.assertIn('FROM bigdata.daily_user',c.cur.calls[-1][0]);self.assertEqual(c.cur.calls[-1][1:],(date(2026,12,1),date(2026,12,3),7,0,2))
+  self.assertIn('FROM bigdata.daily_user',c.cur.calls[-2][0]);self.assertEqual(c.cur.calls[-2][1:],(date(2026,12,1),date(2026,12,3),7,0,2))
  def test_device(self):
   c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
   a.dimension_page(dimension="computers",start=date(2026,12,1),end=date(2026,12,2))
-  self.assertIn('FROM bigdata.daily_device',c.cur.calls[-1][0])
+  self.assertIn('FROM bigdata.daily_device',c.cur.calls[-2][0])
  def test_reject_wrong_dimension_and_invalid_filter(self):
   a=SqlServerReadAdapter(Connection,approved_test_database="DashSpec_Test_X")
   for kw in ({"dimension":"unknown"},{"dimension":"programs","user_id":0},{"dimension":"users","device_id":True},{"dimension":"computers","product_id":2147483648}):
@@ -32,7 +34,7 @@ class Tests(unittest.TestCase):
   for dimension,filters in (("programs",{"user_id":1}),("users",{"device_id":2}),("computers",{"product_id":3})):
    c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
    r=a.dimension_page(dimension=dimension,start=date(2026,12,1),end=date(2026,12,2),limit=1,**filters)
-   query,*params=c.cur.calls[-1]
+   query,*params=c.cur.calls[-2]
    self.assertIn("FROM bigdata.poll_fact f WHERE",query)
    self.assertIn("NOT EXISTS (SELECT 1 FROM bigdata.dirty_day",query)
    self.assertIn("f."+next(iter(filters))+"=?",query)

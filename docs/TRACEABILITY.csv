@@ -227,3 +227,6 @@ M12-FR-001,tests/test_enterprise_sql_result_integrity.py,PASS,Cross-dimensional 
 M13-FR-001,tests/test_web_model.mjs,PASS,DOM call mock models native select default; actual browser NOT RUN
 M07-FR-001,web/poll-gantt-transfer.test.mjs,PASS,Incoming packed transfer regression; real worker/browser NOT RUN
 M07-FR-001,web/poll-gantt-incremental.test.mjs,PASS,Incoming incremental fixture model regression; actual sources NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Full-window test revision and clean generation guard including lookahead and changed off-page days; actual SQL snapshot NOT RUN
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Test-only continuation token and refusal on conflict; actual browser NOT RUN
+M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Synthetic loopback rejects malformed or absent revision and emits 409 on generation conflict; external ACL NOT RUN

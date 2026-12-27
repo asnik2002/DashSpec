@@ -3,7 +3,7 @@ import json
 import os
 import hmac
 from datetime import date
-from .enterprise_sql import SqlServerReadAdapter, odbc_connector
+from .enterprise_sql import SqlServerReadAdapter, odbc_connector, PageRevisionChanged
 import re
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,8 +40,8 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     self.send_error(503)
                     return
                 try:
-                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=8,errors="strict")
-                    permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id"}
+                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=9,errors="strict")
+                    permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id","page_revision"}
                     if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 or not v[0] for v in q.values()):
                         raise ValueError("invalid parameters")
                     dimension=q.get("dimension",["programs"])[0]
@@ -52,7 +52,14 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                         self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                         return
                     filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
-                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]),**filters)
+                    revision=q.get("page_revision",[None])[0]
+                    offset=int(q["offset"][0])
+                    if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
+                        raise ValueError("invalid page revision")
+                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**filters)
+                except PageRevisionChanged:
+                    self.send_error(409)
+                    return
                 except ValueError:
                     self.send_error(400)
                     return

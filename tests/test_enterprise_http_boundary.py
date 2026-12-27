@@ -4,6 +4,7 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from dashspec.enterprise_http import make_handler
+from dashspec.enterprise_sql import PageRevisionChanged
 
 class FixtureAdapter:
     def __init__(self):
@@ -59,3 +60,18 @@ class EnterpriseBoundaryTests(unittest.TestCase):
         self.assertEqual(len(self.adapter.calls),1)
         self.assertEqual(self.adapter.calls[0]["user_id"],7)
         self.assertEqual(self.adapter.calls[0]["dimension"],"computers")
+
+    def test_continuation_requires_well_formed_revision(self):
+        good="Bearer "+self.credential
+        url=self.url.replace("offset=0","offset=10")
+        for suffix in ("","&page_revision=bad","&page_revision="+"a"*64+"&page_revision="+"b"*64):
+            with self.subTest(suffix=suffix):
+                self.assertEqual(self.request(url+suffix,auth=good),400)
+        self.assertEqual(self.adapter.calls,[])
+        self.assertEqual(self.request(url+"&page_revision="+"a"*64,auth=good),200)
+        self.assertEqual(self.adapter.calls[0]["page_revision"],"a"*64)
+
+    def test_generation_conflict_is_http_409(self):
+        def changed(**kwargs): raise PageRevisionChanged("changed")
+        self.adapter.dimension_page=changed
+        self.assertEqual(self.request(self.url,auth="Bearer "+self.credential),409)

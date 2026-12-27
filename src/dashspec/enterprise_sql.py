@@ -1,6 +1,9 @@
 """Read-only SQL Server test adapter; no production authorization implied."""
 from datetime import date
 from contextlib import closing
+from hashlib import sha256
+import json
+import re
 
 DIMENSIONS = {"programs": ("daily_product", "product_id"), "users": ("daily_user", "user_id"), "computers": ("daily_device", "device_id")}
 
@@ -12,6 +15,43 @@ def _count(value, *, minimum=0, maximum=MAX_SAFE_INTEGER):
     if type(value) is not int or not minimum <= value <= maximum:
         raise RuntimeError("invalid or unrepresentable test SQL integer")
     return value
+
+class PageRevisionChanged(RuntimeError):
+    """Test report must restart because its observed generation set changed."""
+
+def _generation_manifest(cursor, start, end):
+    # Include dirty days and absent days in the revision identity (absence is
+    # represented by the lack of an entry, not by a zero observation).
+    cursor.execute(
+        "SELECT COALESCE(g.slot_day,d.slot_day),g.generation,d.generation "
+        "FROM bigdata.day_generation g FULL OUTER JOIN bigdata.dirty_day d "
+        "ON g.slot_day=d.slot_day WHERE COALESCE(g.slot_day,d.slot_day)>=? "
+        "AND COALESCE(g.slot_day,d.slot_day)<? ORDER BY COALESCE(g.slot_day,d.slot_day)",
+        start,end)
+    manifest={}
+    previous=None
+    rows=cursor.fetchall()
+    if len(rows)>(end-start).days:
+        raise RuntimeError("invalid generation manifest size")
+    for row in rows:
+        if len(row)!=3:
+            raise RuntimeError("invalid generation manifest shape")
+        day,generation,dirty=row
+        if type(day) is not date or not start<=day<end or (previous is not None and day<=previous):
+            raise RuntimeError("invalid generation manifest day")
+        _count(generation,minimum=1)
+        if dirty is not None:
+            _count(dirty,minimum=1)
+            if dirty!=generation:
+                raise RuntimeError("inconsistent dirty generation")
+        manifest[day]=(generation,dirty)
+        previous=day
+    return manifest
+
+def _page_revision(database,dimension,start,end,limit,ids,manifest):
+    data=[database,dimension,start.isoformat(),end.isoformat(),limit,sorted(ids.items()),
+          [(day.isoformat(),*values) for day,values in manifest.items()]]
+    return sha256(json.dumps(data,separators=(",",":"),ensure_ascii=True).encode("ascii")).hexdigest()
 
 def _daily_items(rows, *, dimension, key, metrics, start, end, limit, expected_id):
     if len(rows)>limit+1:
@@ -81,7 +121,7 @@ class SqlServerReadAdapter:
         except Exception:
             return {"sql_server":"unavailable","sources":"not_verified","production_enabled":False}
 
-    def dimension_page(self, *, dimension, start, end, offset=0, limit=100, product_id=None, user_id=None, device_id=None):
+    def dimension_page(self, *, dimension, start, end, offset=0, limit=100, product_id=None, user_id=None, device_id=None,page_revision=None):
         if dimension not in DIMENSIONS:
             raise ValueError("invalid dimension")
         if type(start) is not date or type(end) is not date or not 1<=(end-start).days<=366:
@@ -91,8 +131,12 @@ class SqlServerReadAdapter:
         ids={"product_id":product_id,"user_id":user_id,"device_id":device_id}
         if any(value is not None and (type(value) is not int or not 1<=value<=2147483647) for value in ids.values()):
             raise ValueError("invalid filter")
+        if page_revision is not None and (type(page_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",page_revision)):
+            raise ValueError("invalid page revision")
+        if offset and page_revision is None:
+            raise ValueError("page revision required")
         if any(value is not None and name != DIMENSIONS[dimension][1] for name,value in ids.items()):
-            return self._filtered_page(dimension,start,end,offset,limit,ids)
+            return self._filtered_page(dimension,start,end,offset,limit,ids,page_revision)
         table,key=DIMENSIONS[dimension]
         clauses=["p.slot_day>=?", "p.slot_day<?", "NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=p.slot_day)",
                  "EXISTS (SELECT 1 FROM bigdata.day_generation g WHERE g.slot_day=p.slot_day AND g.generation=p.generation)"]
@@ -102,14 +146,30 @@ class SqlServerReadAdapter:
         metrics=("observations,unique_users,peak_users" if dimension=="programs" else "observations,unique_products,unique_devices" if dimension=="users" else "observations,unique_users,unique_products")
         query=(f"SELECT p.slot_day,p.{key},p.{metrics.replace(',', ',p.')},p.generation "
                f"FROM bigdata.{table} p WHERE "+" AND ".join(clauses)+f" ORDER BY p.slot_day,p.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
+        return self._checked_page(query,params,dimension,start,end,offset,limit,ids,page_revision,metrics.split(","))
+
+    def _checked_page(self,query,params,dimension,start,end,offset,limit,ids,page_revision,metrics):
+        _,key=DIMENSIONS[dimension]
         with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
             self._verify(cur)
+            before=_generation_manifest(cur,start,end)
+            revision=_page_revision(self._database,dimension,start,end,limit,ids,before)
+            if page_revision is not None and page_revision!=revision:
+                raise PageRevisionChanged("test report generation changed")
             cur.execute(query,*params,offset,limit+1)
             rows=cur.fetchall()
-        return {"data_mode":"test_database","dimension":dimension,"offset":offset,"limit":limit,"has_more":len(rows)>limit,
-                "items":_daily_items(rows,dimension=dimension,key=key,metrics=metrics.split(","),start=start,end=end,limit=limit,expected_id=ids[key])}
+            items=_daily_items(rows,dimension=dimension,key=key,metrics=metrics,start=start,end=end,limit=limit,expected_id=ids[key])
+            # Validate every row including lookahead against the full window.
+            for row in rows:
+                if before.get(row[0])!=(row[-1],None):
+                    raise PageRevisionChanged("test report row generation changed")
+            after=_generation_manifest(cur,start,end)
+            if before!=after:
+                raise PageRevisionChanged("test report generation changed during read")
+        return {"data_mode":"test_database","dimension":dimension,"offset":offset,"limit":limit,
+                "page_revision":revision,"has_more":len(rows)>limit,"items":items}
 
-    def _filtered_page(self, dimension, start, end, offset, limit, ids):
+    def _filtered_page(self, dimension, start, end, offset, limit, ids, page_revision):
         # Filter facts BEFORE calculating distinct counts and concurrent peaks.
         _, key = DIMENSIONS[dimension]
         clauses = ["f.slot_day>=?", "f.slot_day<?",
@@ -138,12 +198,7 @@ class SqlServerReadAdapter:
                       f"COUNT_BIG(DISTINCT f.{distinct[1]}),g.generation FROM filtered f "
                       f"JOIN bigdata.day_generation g ON g.slot_day=f.slot_day GROUP BY f.slot_day,f.{key},g.generation "
                       f"ORDER BY f.slot_day,f.{key}")
-        with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
-            self._verify(cur)
-            cur.execute(base+" "+select+" OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",*params,offset,limit+1)
-            rows=cur.fetchall()
-        return {"data_mode":"test_database","dimension":dimension,"offset":offset,"limit":limit,
-                "has_more":len(rows)>limit,"items":_daily_items(rows,dimension=dimension,key=key,metrics=metrics,start=start,end=end,limit=limit,expected_id=ids[key])}
+        return self._checked_page(base+" "+select+" OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",params,dimension,start,end,offset,limit,ids,page_revision,metrics)
 
     def catalog_page(self, *, dimension, start, end, offset=0, limit=100):
         """Observed SQL identities only; never infer names from fixture IDs."""
@@ -165,8 +220,8 @@ class SqlServerReadAdapter:
                 "identity_kind":"observed_sql_id","offset":offset,"limit":limit,
                 "has_more":len(rows)>limit,"items":_catalog_items(rows,limit)}
 
-    def daily_page(self, *, start, end, offset=0, limit=100):
-        result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit)
+    def daily_page(self, *, start, end, offset=0, limit=100, page_revision=None):
+        result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit,page_revision=page_revision)
         result.pop("dimension")
         return result
 

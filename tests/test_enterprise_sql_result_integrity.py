@@ -19,7 +19,7 @@ class EnterpriseResultIntegrity(unittest.TestCase):
     def test_stale_aggregate_generation_is_excluded_in_sql(self):
         result,c=self.daily([VALID])
         self.assertEqual(result["items"][0]["generation"],2)
-        self.assertIn("g.generation=p.generation",c.cur.calls[-1][0])
+        self.assertIn("g.generation=p.generation",c.cur.calls[-2][0])
     def test_mixed_generation_and_duplicate_grain_rejected_including_lookahead(self):
         for rows in ([VALID,(DAY,8,10,3,2,3)],[VALID,VALID],[(DAY,8,10,3,2,2),VALID]):
             with self.subTest(rows=rows),self.assertRaises(RuntimeError):
