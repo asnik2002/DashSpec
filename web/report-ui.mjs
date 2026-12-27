@@ -1,3 +1,5 @@
+import {licenseForecast} from "./license-forecast.mjs";
+import {createSourceFixture} from "./source-data.mjs";
 import {paintHeatCell,heatPaletteControl,heatLegend} from "./heat-palette.mjs";
 import {updateTableColumn,moveTableColumn,tableColumnValue,tableColumnHighlight} from "./report-columns.mjs";
 import {boundedFrequency,virtualReportWindow} from "./report-window.mjs";
@@ -413,6 +415,12 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     renderConcurrentTimeline(left,plot,d.points,show,en,{can:delta=>delta<0?!previous.disabled:!next.disabled,move:delta=>delta<0?previous.onclick():next.onclick()},heat);detail.append(left,right);concurrentDetail.append(detail,ganttDetail);
   }
   if(concurrentHeat){heat.append(concurrentDetail);if(m.matrix.length&&m.days.length){let best=null;for(const g of m.matrix)g.cells.forEach((cell,i)=>{const v=dailyHeatValue(cell);if(v!==null&&(!best||v>best.value))best={product:g.name,date:m.days[i],value:v}});if(best)showConcurrent(best.product,best.date,null)}}
+  if(view==="programs"&&m.poll){
+    const section=el("section",undefined,"license-forecast"),heading=el("h3",en?"License demand forecast":"Прогноз потребности в лицензиях");section.append(heading);addFullscreenButton(section,lang,heading);
+    const rows=licenseForecast(createSourceFixture(),data.business_day),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody"),wrap=el("div",undefined,"table-wrap");
+    for(const name of (en?["Software","Annual max","Forecast","Purchased","Support due","Buy · actual","Buy · forecast"]:["Программа","Max за год","Расчётная потребность","Закуплено лицензий","Необходимо оплатить ТП","Докупить · факт","Докупить · прогноз"]))hr.append(el("th",name));
+    head.append(hr);for(const row of rows){const tr=el("tr");for(const v of [row.product,row.max,row.forecast,row.purchased,row.support,row.actualGap,row.forecastGap])tr.append(el("td",v===null?(en?"Unknown":"Нет сведений"):String(v)));tr.title=(en?"Days at full capacity: ":"Дней с загрузкой 100%: ")+row.full+" / "+row.days;body.append(tr)}table.append(head,body);wrap.append(table);section.append(wrap,el("small",en?"DEMO license samples · annual period ending ":"DEMO: наблюдения лицензий · год по " + data.business_day));heat.append(section);
+  }
   if(m.crossMatrix){
     const cross=m.crossMatrix,crossKey={product_id:"product",user_id:"user"}[cross.dimension];
     const caption=el("h3",view==="programs"?(en?"Software × users":"ПО × пользователи"):view==="users"?(en?"Users × software":"Пользователи × ПО"):(en?"Computers × software":"Компьютеры × ПО"));
