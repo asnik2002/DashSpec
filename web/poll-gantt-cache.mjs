@@ -1,7 +1,7 @@
 export function createGanttModelCache({maxEntries=4,maxIntervals=1500000}={}){
- if(!Number.isInteger(maxEntries)||maxEntries<1||!Number.isInteger(maxIntervals)||maxIntervals<1)throw Error("Invalid Gantt cache limits");
- const entries=new Map();let intervals=0;
  const validateLimit=n=>Number.isSafeInteger(n)&&n>0;
+ if(!validateLimit(maxEntries)||!validateLimit(maxIntervals))throw Error("Invalid Gantt cache limits");
+ const entries=new Map();let intervals=0;
  const keyOf=(generation,kind,from,to)=>JSON.stringify([generation,kind,from,to]);
  const weight=model=>Number.isSafeInteger(model?.intervals)&&model.intervals>=0?model.intervals:null;
  function trim(){while(entries.size>maxEntries||intervals>maxIntervals){const [key,item]=entries.entries().next().value;entries.delete(key);intervals-=item.weight}}
