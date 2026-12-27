@@ -15,6 +15,11 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  let worker=null,pendingKey=null,pendingKind=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null,queuedRequest=null;
  function cancelPending(dispose=false){queuedRequest=null;pendingKey=null;pendingKind=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false;workerObserver?.disconnect();workerObserver=null}}
  function disposeWorker(){cancelPending(true);workerObserver?.disconnect();workerObserver=null}
+ function packSessions(rows){
+  const identities=[],lookup=new Map(),n=rows.length,starts=new Float64Array(n),ends=new Float64Array(n),identityIndex=new Uint32Array(n),flags=new Uint8Array(n);
+  for(let i=0;i<n;i++){const item=rows[i],identity=item.identity;if(typeof identity!=="string")throw Error("Invalid session identity");let index=lookup.get(identity);if(index===undefined){index=identities.length;lookup.set(identity,index);identities.push(identity)}const a=Date.parse(item.start),b=Date.parse(item.end);if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||item.minutes!==(b-a)/60000||typeof item.preliminary!=="boolean")throw Error("Invalid session for transfer");starts[i]=a;ends[i]=b;identityIndex[i]=index;flags[i]=item.preliminary?1:0}
+  return {packed:{identities,starts,ends,identityIndex,flags},transfer:[starts.buffer,ends.buffer,identityIndex.buffer,flags.buffer]};
+ }
  function prepareAsync(kind,from,to){
   const key=JSON.stringify([kind,from,to]);if(pendingKey===key)return true;
   if(pendingKey)cancelPending(true);
@@ -24,7 +29,7 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
     worker.onerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
     worker.onmessageerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
     worker.onmessage=({data})=>{if(data.kind==="ready"){workerReady=true;if(queuedRequest){const q=queuedRequest;queuedRequest=null;pendingKey=q.key;pendingKind=q.kind;const id=++requestId;worker.postMessage({id,kind:q.kind,from:q.from,to:q.to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…")}return}if(data.id!==requestId||!pendingKey)return;if(data.progress){const p=data.progress;status.textContent=p.phase==="finalize"?L("Формирование модели…","Finalizing model…"):L("Обработка сеансов: ","Scanning sessions: ")+p.processed.toLocaleString()+" / "+p.total.toLocaleString()+" ("+Math.floor(p.processed/Math.max(1,p.total)*100)+"%)";return}if(data.error){cancelPending(false);status.textContent=L("Ошибка расчёта: ","Calculation error: ")+data.error;return}const current=pendingKey,currentKind=pendingKind;cancelPending(false);if(!panel.isConnected){disposeWorker();return}if(currentKind==="day"){prepared=data.model;selection=null}else multi=data.model;draw()};
-    worker.postMessage({kind:"init",sessions});
+    const payload=packSessions(sessions);worker.postMessage({kind:"init",packed:payload.packed},payload.transfer);
     workerObserver=new MutationObserver(()=>{if(!panel.isConnected)disposeWorker()});workerObserver.observe(document.documentElement,{childList:true,subtree:true});
    }
    if(!workerReady){pendingKey=key;pendingKind=kind;queuedRequest={key,kind,from,to};status.textContent=L("Подготовка фонового потока…","Preparing background worker…");return true}
