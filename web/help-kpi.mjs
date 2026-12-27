@@ -25,4 +25,30 @@ const descriptions=[
 ["Максимум дневного числа разных ПК категории P&ID.","Maximum daily distinct P&ID devices."],
 ["Положительные строки P&ID / 12; среднее — на активный ПК-день.","Positive P&ID rows / 12; mean per active device-day."]
 ];
-export function kpiHelp(lang){const i=lang==="en"?1:0;return executiveLabels.map((label,n)=>[(i?"Analytics — KPI ":"Аналитика — KPI ")+(n+1)+". "+label[i],descriptions[n][i]+" "+kpiFormulaNotes[n][i]])}
+const kpiExamples=[
+["120 уникальных пар продукт–версия → 120.","120 distinct product/version pairs → 120."],
+["18 разных user_id → 18 пользователей.","18 distinct user_id values → 18 users."],
+["22 разных device → 22 компьютера.","22 distinct devices → 22 computers."],
+["1440 deviceMinutes / 60 = 24 часа.","1440 deviceMinutes / 60 = 24 hours."],
+["240 ПО-пользователь-интервалов / 80 активных интервалов = 3.","240 software-user slots / 80 active slots = 3."],
+["Максимум дневных уникальных пользователей: max(12,17,15) = 17.","Maximum daily distinct users: max(12,17,15) = 17."],
+["Максимум дневных уникальных ПК: max(18,20,19) = 20.","Maximum daily distinct devices: max(18,20,19) = 20."],
+["120 положительных строк / 12 = 10 расчётных часов.","120 positive rows / 12 = 10 estimated hours."],
+["180 ПО-ПК-интервалов / 60 активных ПК-интервалов = 3.","180 software-device slots / 60 active device slots = 3."],
+["Минимум пользователей по наблюдаемым будням: min(10,8,11) = 8.","Minimum weekday users: min(10,8,11) = 8."],
+["Минимум ПК по наблюдаемым будням: min(12,9,13) = 9.","Minimum weekday devices: min(12,9,13) = 9."],
+["60 положительных строк / 12 = 5 расчётных часов.","60 positive rows / 12 = 5 estimated hours."],
+["50 записей каталога − 37 с наблюдениями = 13 без наблюдений.","50 catalog entries − 37 observed = 13 without observations."],
+["6 пользователей из 30 имеют активность менее 20% закрытых дней → 6.","6 of 30 users active on less than 20% of closed days → 6."],
+["Максимум дневных уникальных CAD-ПК: max(10,12,9) = 12.","Maximum daily distinct CAD devices: max(10,12,9) = 12."],
+["360 CAD-строк / 12 = 30 ч; 30 / 10 CAD-ПК-дней = 3 ч/ПК-день.","360 CAD rows / 12 = 30 h; 30 / 10 CAD device-days = 3 h/device-day."],
+["Максимум разных ПО в интервале: 7.","Maximum distinct software in a slot: 7."],
+["Максимум разных пользователей в интервале: 14.","Maximum distinct users in a slot: 14."],
+["Максимум дневных уникальных SPI-ПК: 8.","Maximum daily distinct SPI devices: 8."],
+["240 SPI-строк / 12 = 20 ч; 20 / 10 SPI-ПК-дней = 2 ч/ПК-день.","240 SPI rows / 12 = 20 h; 20 / 10 SPI device-days = 2 h/device-day."],
+["Максимум разных ПО на user-slot: 5.","Maximum distinct software per user-slot: 5."],
+["4 пользователя активны во все наблюдаемые закрытые дни → 4.","4 users active on every observed closed day → 4."],
+["Максимум дневных уникальных P&ID-ПК: 6.","Maximum daily distinct P&ID devices: 6."],
+["120 P&ID-строк / 12 = 10 ч; 10 / 5 P&ID-ПК-дней = 2 ч/ПК-день.","120 P&ID rows / 12 = 10 h; 10 / 5 P&ID device-days = 2 h/device-day."]
+];
+export function kpiHelp(lang){const i=lang==="en"?1:0;return executiveLabels.map((label,n)=>[(i?"Analytics — KPI ":"Аналитика — KPI ")+(n+1)+". "+label[i],descriptions[n][i]+" "+kpiFormulaNotes[n][i]+" "+(i?"Worked example: ":"Числовой пример: ")+kpiExamples[n][i]])}
