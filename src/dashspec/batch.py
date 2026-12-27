@@ -1,6 +1,8 @@
 """M05: offline reference for atomic ingest; not a database or production adapter."""
 from copy import deepcopy
 from collections import Counter
+from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from uuid import UUID
 import json
 from hashlib import sha256
@@ -13,6 +15,18 @@ def _hash(value):
                                  separators=(",", ":")).encode()).hexdigest()
     except (TypeError, ValueError, OverflowError) as e:
         raise ContractError("invalid batch payload") from e
+
+def _canonical_utc(value, label):
+    if not isinstance(value,str) or not value.endswith("Z"):
+        raise ContractError(f"{label} requires canonical UTC")
+    try:
+        stamp=datetime.fromisoformat(value[:-1]+"+00:00")
+    except (ValueError,OverflowError) as exc:
+        raise ContractError(f"invalid {label}") from exc
+    if stamp.isoformat().replace("+00:00","Z")!=value:
+        raise ContractError(f"{label} requires canonical UTC")
+    return stamp
+
 
 def _validate_poll_identity(row):
     """Verify the existing POLL normalization envelope, not an inferred source schema."""
@@ -34,6 +48,31 @@ def _validate_poll_identity(row):
         row["event_key"] != _hash(["SRC-POLL","POLL",record if record is not None else group]) or
         row["content_hash"] != _hash([when,normalized])):
         raise ContractError("POLL identity or content digest mismatch")
+    # A caller can recompute a digest for an invalid envelope. Validate the
+    # original normalizer's semantic invariants before accepting the revision.
+    from .source_adapters import normalize_poll
+    event=_canonical_utc(when,"event timestamp")
+    receipt=_canonical_utc(row.get("received_at_utc"),"receipt timestamp")
+    modified=row.get("source_modified_at_utc")
+    if modified is not None and _canonical_utc(modified,"modification timestamp")>receipt:
+        raise ContractError("source modification after receipt")
+    try:
+        local=event.astimezone(ZoneInfo(normalized.get("timezone_name")))
+    except (ZoneInfoNotFoundError,TypeError,ValueError,OverflowError) as exc:
+        raise ContractError("invalid normalized POLL timezone") from exc
+    rebuilt=normalize_poll({
+        "user_name":group[0],"computer_name":group[1],"executable_name":group[2],
+        "sample_time":local,"cpu_percent":normalized.get("cpu_percent")
+    },timezone_name=normalized["timezone_name"],received_at=receipt,
+       source_record_id=record,fixture=True)
+    if (type(normalized.get("source_offset_minutes")) is not int or
+        normalized!=rebuilt["normalized"] or row.get("business_day")!=rebuilt["business_day"]):
+        raise ContractError("inconsistent normalized POLL payload or business day")
+    status=row.get("day_status")
+    if status not in ("provisional","awaiting_close","closed","corrected","incomplete") or (
+        rebuilt["day_status"]=="provisional" and status!="provisional"
+    ):
+        raise ContractError("invalid POLL maturity at receipt")
 
 def empty_fixture_state():
     return {"batches": {}, "revisions": {}, "cursors": {}, "quarantine": {}}

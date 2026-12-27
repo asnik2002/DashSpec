@@ -213,3 +213,9 @@ M06-FR-001,docs/modules/M06.md,PASS,Fixture POLL receipt and aware nonexistent D
 M07-FR-001,docs/modules/M07.md,PASS,Fixture unclosed estimated presence marked preliminary; real sessions NOT RUN
 M10-FR-002,docs/modules/M10.md,PASS,Scoped fixture revision UTC instant ordering and duplicate consistency; real reconciliation NOT RUN
 M09-FR-001,docs/modules/M09.md,PASS,GCC fixture malformed pages and FlexLM partial headers overflow rejected; real sources NOT RUN
+M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 source history preserves committed evidence during channel failure and supports as-of replay; actual monitoring NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture semantic validation of rehashed POLL payload and A-B-A revision retry; SQL NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Fixture UTC chronology and local-zone business-day consistency; real source NOT RUN
+M24-FR-002,docs/modules/M24.md,PASS,Fixture channel isolation and recovery with historical health; real restore NOT RUN
+M13-FR-001,web/help-sql.test.mjs,PASS,21 localized help pages and all 10 offline SQL examples execute on fixture with independent row/group checks; real SQL/browser NOT RUN
+M13-FR-001,web/help-sql.test.mjs,PASS,72 RU/EN pages with unique headings and correlated topic; all 10 offline examples checked against fixture; real SQL and browser NOT RUN
