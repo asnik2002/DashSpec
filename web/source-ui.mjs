@@ -148,7 +148,7 @@ export function renderUtilities(host,source,report,f,lang,mode="report"){
 }
 export function renderExecutive(host,report,source,f,lang,config=defaultExecutiveConfig()){
  const L=(ru,en)=>text(lang,ru,en),s=executiveSummary(report,source,f);const section=el("section",undefined,"executive"),grid=el("div",undefined,"executive-grid");
- section.append(el("h2",L("Сводка портфеля и использования ПО","Portfolio and software usage summary")),el("p",L("Показатели POLL за выбранный период. Расчётные часы, не лицензии. Минимумы — только наблюдаемые будние дни; категории ПК демонстрационные. «—» означает недостаток сведений.","POLL indicators for the selected period. Estimated hours, not licenses. Minimums use observed weekdays only; computer categories are synthetic. — means insufficient evidence."),"report-note"));
+ section.append(el("h2",L("Сводка портфеля и использования ПО","Portfolio and software usage summary")),el("p",L("Показатели POLL за выбранный период. Расчётные часы, не лицензии. Минимумы — только наблюдаемые будние дни; категории ПК определяются по настраиваемым подстрокам имени. «—» означает недостаток сведений.","POLL indicators for the selected period. Estimated hours, not licenses. Minimums use observed weekdays only; computer categories use configurable name substrings. — means insufficient evidence."),"report-note"));
  const reasons={12:L("Нет подтверждённого полного покрытия портфеля","No verified complete portfolio coverage"),13:L("Нет полного календаря, списка пользователей и покрытия","No complete calendar, user roster or coverage"),21:L("Нет полного календаря и покрытия","No complete calendar or coverage")};
 
  let intervalCache=null;
