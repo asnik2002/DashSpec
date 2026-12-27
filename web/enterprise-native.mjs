@@ -36,13 +36,14 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   }catch(e){if(!controller.signal.aborted)message(T("Ошибка справочников: ","Catalog error: ")+e.message)}
   finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(!controller.signal.aborted)catalog.disabled=load.disabled=false}
  };
- token.addEventListener("input",()=>{catalogToken=null;for(const el of Object.values(selectors)){el.selectedIndex=0;el.disabled=true}prev.disabled=next.disabled=true});
+ token.addEventListener("input",()=>{catalogToken=null;request?.abort();body.replaceChildren();for(const el of Object.values(selectors)){el.selectedIndex=0;el.disabled=true}prev.disabled=next.disabled=true});
  for(const el of Object.values(selectors))el.addEventListener("change",()=>{prev.disabled=next.disabled=true;body.replaceChildren();message(T("Фильтры изменены. Нажмите «Загрузить».","Filters changed. Click Load."))});
 
  function message(s){status.textContent=s;if(statusNode)statusNode.textContent=s}
  async function run(target){
-  if(controller.signal.aborted)return;request?.abort();request=new AbortController();const current=request,n=++seq;
+  if(controller.signal.aborted)return;request?.abort();request=new AbortController();const current=request,n=++seq,credential=token.value;
   const abort=()=>current.abort();controller.signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,15000);
+  for(const el of Object.values(selectors))el.disabled=true;
   catalog.disabled=load.disabled=prev.disabled=next.disabled=true;message(T("Загрузка серверного отчёта…","Loading server report…"));
   try{
    if(scope.channel!=="POLL")throw Error(T("Серверные агрегаты доступны только для POLL","Server aggregates support POLL only"));
@@ -50,13 +51,13 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
    const filters=Object.fromEntries(Object.entries(selectors).map(([key,el])=>[key,el.value?Number(el.value):null]));
    if(Object.values(filters).some(v=>v!==null)&&catalogToken!==token.value)throw Error(T("Обновите SQL-справочники","Reload SQL catalogs"));
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
-   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:token.value,signal:current.signal,...filters});
-   if(controller.signal.aborted||n!==seq)return;
+   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,...filters});
+   if(controller.signal.aborted||n!==seq||credential!==token.value)return;
    const rows=result.items.map(row=>{const r=make("tr");for(const key of ["slot_day",...OPTIONS[dimension],"generation"])r.append(make("td",row[key]==null?"—":String(row[key])));return r});
    body.replaceChildren(...rows);offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
    prev.disabled=offset===0;next.disabled=!result.has_more;
   }catch(e){if(controller.signal.aborted||n!==seq)return;body.replaceChildren();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
-  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){catalog.disabled=load.disabled=false}}
+  finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){catalog.disabled=load.disabled=false;for(const el of Object.values(selectors))el.disabled=catalogToken!==token.value}}
  }
  load.onclick=()=>run(0);prev.onclick=()=>run(Math.max(0,offset-100));next.onclick=()=>run(offset+100);
 }
