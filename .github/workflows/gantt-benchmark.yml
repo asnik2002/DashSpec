@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Run benchmark matrix
-        run: node --expose-gc tools/benchmark-gantt.mjs 10000 100000 500000 1000000 | tee gantt-benchmark-results.json
+        run: set -o pipefail; node --expose-gc tools/benchmark-gantt.mjs 10000 100000 500000 1000000 | tee gantt-benchmark-results.json
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
