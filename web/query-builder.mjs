@@ -18,7 +18,11 @@ export function parseBuilderSql(sql){
  if(typeof sql!=="string"||sql.length>16000)throw Error("Invalid SQL");
  const re=/^\s*SELECT\s+(\*|[\w, ]+)\s+FROM\s+(software_usage|software|utility_usage)(?:\s+INNER\s+JOIN\s+(software_usage|software|utility_usage)\s+ON\s+(software_usage|software|utility_usage)\.(\w+)\s*=\s*(software_usage|software|utility_usage)\.(\w+))?(?:\s+WHERE\s+(\w+)\s+(=|!=|<>|>=|<=|>|<|LIKE)\s+('(?:''|[^'])*'|-?\d+(?:\.\d+)?))?(?:\s+GROUP\s+BY\s+(\w+))?(?:\s+HAVING\s+(COUNT|SUM|AVG|MIN|MAX)\((\*|\w+)\)\s*(>=|<=|=|>|<)\s+('(?:''|[^'])*'|-?\d+(?:\.\d+)?))?(?:\s+ORDER\s+BY\s+(\w+)\s+(ASC|DESC))?(?:\s+LIMIT\s+(\d+))?\s*;?\s*$/i;
  const m=sql.match(re);if(!m)throw Error("SQL is outside the visual builder's supported subset");
- const [,colText,table,joinTable,leftTable,joinLeft,rightTable,joinRight,whereField,whereOp,whereRaw,groupBy,havingAgg,havingRaw,havingOp,havingRawValue,orderBy,orderDir,limit]=m;
+ let [,colText,table,joinTable,leftTable,joinLeft,rightTable,joinRight,whereField,whereOp,whereRaw,groupBy,havingAgg,havingRaw,havingOp,havingRawValue,orderBy,orderDir,limit]=m;
+ table=table.toLowerCase();joinTable=joinTable?.toLowerCase();leftTable=leftTable?.toLowerCase();rightTable=rightTable?.toLowerCase();whereOp=whereOp?.toUpperCase();
+ if(joinTable&&leftTable===joinTable&&rightTable===table){[leftTable,rightTable]=[rightTable,leftTable];[joinLeft,joinRight]=[joinRight,joinLeft]}
+ // Reject literals that cannot round-trip through the current form without changing meaning.
+ for(const raw of [whereRaw,havingRawValue])if(raw?.startsWith("\x27")){const v=raw.slice(1,-1).replace(/\x27\x27/g,"\x27");if(v!==v.trim()||!v||/^-?\d+(?:\.\d+)?$/.test(v))throw Error("String literal cannot be represented losslessly by the visual builder")}
  const parseValue=v=>v?.startsWith("'")?v.slice(1,-1).replace(/''/g,"'"):v??"";
  const c={table,fields:colText.trim()==="*"?[]:colText.split(",").map(x=>x.trim()),joinTable:joinTable??"",joinLeft:joinLeft??"",joinRight:joinRight??"",whereField:whereField??"",whereOp:whereOp??"=",whereValue:parseValue(whereRaw),groupBy:groupBy??"",havingAgg:havingAgg?.toUpperCase()??"",havingField:havingRaw&&havingRaw!=="*"?havingRaw:"",havingOp:havingOp??">",havingValue:parseValue(havingRawValue),orderBy:orderBy??"",orderDir:orderDir?.toUpperCase()??"ASC",limit:limit??""};
  if(joinTable&&(!((leftTable===table&&rightTable===joinTable)||(rightTable===table&&leftTable===joinTable))))throw Error("Join aliases are not supported by the visual builder");
