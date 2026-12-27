@@ -1,7 +1,7 @@
 export function appendPackedGantt(p,delta){
  const valid=x=>x&&Array.isArray(x.identities)&&x.starts instanceof Float64Array&&x.ends instanceof Float64Array&&x.identityIndex instanceof Uint32Array&&x.flags instanceof Uint8Array&&x.starts.length===x.ends.length&&x.starts.length===x.identityIndex.length&&x.starts.length===x.flags.length;
  if(!valid(p)||!valid(delta))throw Error("Invalid packed Gantt dataset");
- const identities=p.identities.slice(),lookup=new Map(identities.map((v,i)=>[v,i]));
+ for(let i=0;i<p.starts.length;i++)if(p.identityIndex[i]>=p.identities.length||p.flags[i]>1||!Number.isFinite(p.starts[i])||!Number.isFinite(p.ends[i])||p.ends[i]<=p.starts[i]||p.starts[i]%300000||p.ends[i]%300000)throw Error("Invalid existing record");\n const identities=p.identities.slice(),lookup=new Map(identities.map((v,i)=>[v,i]));
  for(let i=0;i<delta.identities.length;i++)if(typeof delta.identities[i]!=="string"||delta.identities[i].length>4096)throw Error("Invalid delta identity");
  const remap=new Uint32Array(delta.identities.length);
  for(let i=0;i<delta.identities.length;i++){let idx=lookup.get(delta.identities[i]);if(idx===undefined){idx=identities.length;lookup.set(delta.identities[i],idx);identities.push(delta.identities[i])}remap[i]=idx}
