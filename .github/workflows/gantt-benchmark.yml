@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'web/poll-gantt.mjs'
+      - 'web/poll-gantt.test.mjs'
       - 'tools/benchmark-gantt.mjs'
       - '.github/workflows/gantt-benchmark.yml'
 jobs:
@@ -15,6 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check Gantt module syntax
+        run: node --check web/poll-gantt.mjs
+      - name: Run Gantt regression tests
+        run: node --test web/poll-gantt.test.mjs
       - name: Run benchmark matrix
         run: set -o pipefail; node --expose-gc tools/benchmark-gantt.mjs 10000 100000 500000 1000000 | tee gantt-benchmark-results.json
       - name: Upload benchmark report
