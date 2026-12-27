@@ -1,4 +1,4 @@
-import {prepareGanttDay,pageGanttDay} from "./poll-gantt.mjs";
+import {prepareGanttDay,pageGanttDay,ganttCsv} from "./poll-gantt.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const time=t=>t.slice(11,19);
@@ -10,10 +10,12 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
  date.setAttribute("aria-label",L("Дата диаграммы Gantt","Gantt date"));for(const d of days){const option=el("option",d);option.value=d;date.append(option)}
  const latest=sessions.reduce((v,s)=>s.end>v?s.end:v,"");date.value=latest?new Date(Date.parse(latest)-1).toISOString().slice(0,10):days.at(-1);
  if(!days.includes(date.value))date.value=days.at(-1);
- const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);prev.title=L("Предыдущий день","Previous day");next.title=L("Следующий день","Next day");pagePrev.title=L("Предыдущая страница связок","Previous identity page");pageNext.title=L("Следующая страница связок","Next identity page");toolbar.append(dateLabel,prev,next,pagePrev,pageNext,status);panel.append(toolbar,body);host.append(panel);
+ const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);prev.title=L("Предыдущий день","Previous day");next.title=L("Следующий день","Next day");pagePrev.title=L("Предыдущая страница связок","Previous identity page");pageNext.title=L("Следующая страница связок","Next identity page");const csv=el("button",L("CSV · весь день","CSV · full day"));csv.type="button";toolbar.append(dateLabel,prev,next,pagePrev,pageNext,csv,status);panel.append(toolbar,body);host.append(panel);
  body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null;
+ csv.onclick=()=>{if(!prepared)return;const url=URL.createObjectURL(new Blob([ganttCsv(prepared)],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="DashSpec-POLL-"+prepared.date+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  function draw(){
   if(!prepared||prepared.date!==date.value)prepared=prepareGanttDay(sessions,date.value);
+  csv.disabled=prepared.intervals===0;
   const m=pageGanttDay(prepared,{page,size:style.pageSize||25});page=m.index;body.replaceChildren();
   const dayIndex=days.indexOf(date.value);prev.disabled=dayIndex<=0;next.disabled=dayIndex<0||dayIndex>=days.length-1;pagePrev.disabled=page===0;pageNext.disabled=page>=m.pages-1;status.textContent=L("Страница ","Page ")+(page+1)+"/"+m.pages+" · "+m.totalLanes+" "+L("связок, ","identities, ")+m.intervals+" "+L("интервалов","intervals");
   if(!m.lanes.length){body.append(el("p",L("Нет положительных интервалов; отсутствие данных не доказывает простой.","No positive intervals; missing data does not prove inactivity.")));return}
