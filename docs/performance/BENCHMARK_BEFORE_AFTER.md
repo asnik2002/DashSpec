@@ -39,3 +39,20 @@ Cache hit = **повтор идентичных bounds на том же snapshot
 | 1M | 68.87 | 427.16 | 288000 | 170.73 |
 | 5M | 468.58 | 457.55 | 288000 | 324.14 |
 10M текущий harness не поддерживает. Это не доказательство ускорения native подготовки новым патчем, а контроль масштабируемости существующего движка.
+
+## Follow-up 28.12.2026 — filters, source pager and forecast
+
+Baseline: d4773db4b7f5e87722d390ce63801fe2672d4be8 (tree verified); Node v24.24.0, Linux. Run `node --expose-gc tools/benchmark-filter-forecast.mjs /path/to/baseline/web`. Deterministic synthetic data; paired A/B alternating execution order, assertions for exact parity; no production telemetry. Median/p95, ms; 7 warm-page and pager iterations, 3 cold search pairs, 5 forecast iterations. Warm means the identical query result is already cached, not a new wildcard query and not DOM latency.
+
+| Scenario | Input | Before median / p95 | After median / p95 | Median ratio |
+|---|---:|---:|---:|---:|
+| Warm catalogue page | 10k | 1.206 / 1.365 | 0.005 / 0.092 | 241× |
+| Warm catalogue page | 100k | 13.999 / 17.946 | 0.025 / 0.032 | 560× |
+| Warm catalogue page | 1M | 179.871 / 191.964 | 0.035 / 0.055 | 5139× |
+| Cold two wildcard queries | 10k | 1.804 / 2.135 | 2.455 / 3.062 | 0.73× |
+| Cold two wildcard queries | 100k | 17.259 / 69.224 | 18.449 / 62.332 | 0.94× |
+| Cold two wildcard queries | 1M | 220.898 / 222.672 | 202.301 / 219.695 | 1.09× |
+| Annual forecast | 1000 products × 365 days | 504.971 / 680.827 | 377.921 / 669.372 | 1.34× |
+| Repeated utility searches | 46 592 rows | 75.996 / 125.195 | 30.687 / 46.188 | 2.48× |
+
+Catalogue construction: 6.876 / 35.767 / 351.778 ms, respectively; observed process RSS 53 / 128.9 / 413.3 MiB, not comparative heap allocations or evidence of no leakage. Pager retains at most one full ordered array and one current result; cache release on picker close. New sort key/direction invalidates ordered view. Browser timing, 5M/10M catalogue, source table 100k/1M and SQL NOT RUN. Microbenchmark ratios at very small durations are noisy and must not be interpreted as whole-app acceleration or CI thresholds.

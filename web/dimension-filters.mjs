@@ -15,9 +15,9 @@ export function dimensionPredicate(value,computer=false){
  return name=>{if(exact.has(name))return true;const normalized=String(name??"").toUpperCase();return patterns.some(p=>normalized.includes(p))};
 }
 export function validDimension(value){try{if(typeof value!=="string"&&(!Array.isArray(value)||!value.length))return false;dimensionValues(value);return true}catch{return false}}
-// Glob matching uses bounded dynamic programming, not user-controlled regex.
-export function compileDimensionSearch(query){
- const q=String(query).trim().toLocaleLowerCase();
+// Glob matching uses bounded tokens and iterative wildcard matching, not user-controlled regex.
+const normalizeSearch=value=>String(value).trim().toLocaleLowerCase();
+function compileNormalizedSearch(q){
  if(!q)return ()=>true;
  if(q.length>200)return ()=>false;
  const parts=[...new Set(q.split(/[;|]/).map(v=>v.trim()).filter(Boolean))].map(part=>{
@@ -47,7 +47,22 @@ export function compileDimensionSearch(query){
    return j===tokens.length;
   };
  });
- return value=>{const normalized=String(value).toLocaleLowerCase();return parts.some(fn=>fn(normalized))};
+ return normalized=>parts.some(fn=>fn(normalized));
+}
+export function compileDimensionSearch(query){
+ const match=compileNormalizedSearch(normalizeSearch(query));
+ return value=>match(String(value).toLocaleLowerCase());
+}
+// One immutable catalogue snapshot and one cached query; callers replace the
+// snapshot explicitly when options change. Repeated paging does not rescan.
+export function createDimensionSearchIndex(entries){
+ const records=Object.freeze(Array.from(entries,entry=>Object.freeze({value:entry.value,text:entry.text,normalized:String(entry.text).toLocaleLowerCase()})));
+ let previous=null,found=records;
+ return Object.freeze({search(query){
+  const key=normalizeSearch(query);
+  if(key!==previous){const match=compileNormalizedSearch(key);found=key?Object.freeze(records.filter(r=>match(r.normalized))):records;previous=key}
+  return found;
+ }});
 }
 export function selectDimension(select,value){
  const set=new Set(dimensionValues(value));

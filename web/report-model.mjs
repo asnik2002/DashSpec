@@ -1,3 +1,4 @@
+import {normalizeFilterPreset} from "./dimension-filters.mjs";
 import {createDailySelectionCache} from "./daily-selection-cache.mjs";
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
 import {channels,parseFixtures,filterRows,isIndexedFixtureData} from "./model.mjs";
@@ -90,6 +91,8 @@ function selectReportRows(data,filters){
 }
 export function buildReport(data,filters,view){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
+  // Validate before any cache lookup; canonical OR scopes share one cache entry.
+  filters=normalizeFilterPreset(filters);
   const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
   if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}
   diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
