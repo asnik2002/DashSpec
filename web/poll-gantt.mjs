@@ -71,12 +71,21 @@ export function ganttCalendarBounds(anchor,mode){
 }
 
 const displayBinCache=new WeakMap();
-export function ganttDisplayBins(lane,model,maxBins=240){
+
+export function ganttVisibleIntervals(lane,fromMs,toMs){
+ if(!lane||!Array.isArray(lane.intervals)||!Number.isFinite(fromMs)||!Number.isFinite(toMs)||toMs<=fromMs)throw Error("Invalid timeline query");
+ const rows=lane.intervals,loOf=x=>x.startMs??Date.parse(x.start),hiOf=x=>x.endMs??Date.parse(x.end);
+ let lo=0,hi=rows.length;
+ while(lo<hi){const mid=(lo+hi)>>>1;if(hiOf(rows[mid])<=fromMs)lo=mid+1;else hi=mid}
+ const out=[];for(let i=lo;i<rows.length;i++){const item=rows[i],start=loOf(item);if(start>=toMs)break;if(hiOf(item)>fromMs)out.push(item)}
+ return out;
+}
+\nexport function ganttDisplayBins(lane,model,maxBins=240){
  if(!Number.isInteger(maxBins)||maxBins<1||maxBins>2000)throw Error("Invalid bin count");
  let byModel=displayBinCache.get(lane);if(!byModel){byModel=new WeakMap();displayBinCache.set(lane,byModel)}let bySize=byModel.get(model);if(!bySize){bySize=new Map();byModel.set(model,bySize)}if(bySize.has(maxBins))return bySize.get(maxBins);
  const start=Date.parse(model.startDate+"T00:00:00Z"),duration=model.days*DAY,step=duration/maxBins;
  if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)throw Error("Invalid display range");
  const minutes=new Float64Array(maxBins),preliminary=new Float64Array(maxBins);
- for(const s of lane.intervals){const a=Math.max(0,(s.startMs??Date.parse(s.start))-start),b=Math.min(duration,(s.endMs??Date.parse(s.end))-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;minutes[i]+=overlap;if(s.preliminary)preliminary[i]+=overlap}}
+ for(const s of ganttVisibleIntervals(lane,start,start+duration)){const a=Math.max(0,(s.startMs??Date.parse(s.start))-start),b=Math.min(duration,(s.endMs??Date.parse(s.end))-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;minutes[i]+=overlap;if(s.preliminary)preliminary[i]+=overlap}}
  const result=[];for(let i=0;i<maxBins;i++){if(!minutes[i])continue;result.push({index:i,minutes:minutes[i],preliminaryMinutes:preliminary[i],left:i/maxBins*100,width:100/maxBins,coverage:Math.min(1,minutes[i]/(step/60000))})}bySize.set(maxBins,result);return result;
 }
