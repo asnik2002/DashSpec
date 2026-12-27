@@ -60,3 +60,14 @@ test("multi-ID daily response rejects out-of-scope rows and mixed window revisio
  assert.equal((await provider.daily(args)).items[0].product_id,7);ident=8;await assert.rejects(provider.daily(args),/Invalid daily row/);
  ident=9;window="c".repeat(64);await assert.rejects(provider.daily(args),/Invalid window revision/);
 });
+
+test("specialized predicates preserve unrestricted, exact and mixed matching",()=>{
+ assert.equal(dimensionPredicate("")(null),true);
+ assert.equal(dimensionPredicate(["A","B"])("a"),false);
+ assert.equal(dimensionPredicate(["A","B"])("B"),true);
+ const match=dimensionPredicate(["@contains:CAD","@contains:REV","PC1"],true);
+ for(const [value,expected] of [["cad-01",true],["rev-02",true],["PC1",true],["pc1",false],[null,false]])assert.equal(match(value),expected);
+});
+test("duplicate alternatives and all-star patterns preserve search semantics",()=>{
+ for(const [q,v,expected] of [["CAD;cad;CAD","AutoCAD",true],["CAD;CAD","Revit",false],["***","",true],["no|**","😀",true],[";|","",false]])assert.equal(compileDimensionSearch(q)(v),expected);
+});
