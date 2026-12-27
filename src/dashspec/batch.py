@@ -14,6 +14,27 @@ def _hash(value):
     except (TypeError, ValueError, OverflowError) as e:
         raise ContractError("invalid batch payload") from e
 
+def _validate_poll_identity(row):
+    """Verify the existing POLL normalization envelope, not an inferred source schema."""
+    normalized = row.get("normalized")
+    when = row.get("event_time_utc")
+    record = row.get("source_record_id")
+    if not isinstance(normalized, dict) or not isinstance(when,str) or not when:
+        raise ContractError("POLL normalized payload and timestamp required")
+    try:
+        group = [normalized[k] for k in ("user_name","computer_name","executable_name")] + [when]
+    except KeyError as exc:
+        raise ContractError("POLL grouping fields required") from exc
+    if any(not isinstance(v,str) or not v.strip() for v in group):
+        raise ContractError("invalid POLL grouping fields")
+    if record is not None and (not isinstance(record,str) or not record.strip()):
+        raise ContractError("invalid POLL source record")
+    expected_kind = "source_record" if record is not None else "provisional"
+    if (row["key_kind"] != expected_kind or
+        row["event_key"] != _hash(["SRC-POLL","POLL",record if record is not None else group]) or
+        row["content_hash"] != _hash([when,normalized])):
+        raise ContractError("POLL identity or content digest mismatch")
+
 def empty_fixture_state():
     return {"batches": {}, "revisions": {}, "cursors": {}, "quarantine": {}}
 
@@ -32,7 +53,10 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
         if cursor is not None and (not isinstance(cursor, str) or len(cursor)>512):
             raise ContractError("invalid opaque cursor")
     scope = (source, channel)
-    rows, rejected = list(rows), list(rejected)
+    try:
+        rows, rejected = list(rows), list(rejected)
+    except TypeError as exc:
+        raise ContractError("batch rows and quarantine must be iterable") from exc
     for row in rows:
         if not isinstance(row,dict) or (row.get("source_id"), row.get("channel_id")) != scope or row.get("data_mode") != "fixture":
             raise ContractError("fixture/source scope mismatch")
@@ -41,6 +65,8 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
         for field in ("event_key", "content_hash"):
             if not isinstance(row.get(field), str) or not re.fullmatch("[0-9a-f]{64}",row[field]):
                 raise ContractError("invalid observation digest")
+        if scope == ("SRC-POLL","POLL"):
+            _validate_poll_identity(row)
     for item in rejected:
         if not isinstance(item,dict) or item.get("data_mode") != "fixture" or "raw" not in item or not item.get("reason"):
             raise ContractError("fixture quarantine requires raw and reason")

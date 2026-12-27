@@ -205,3 +205,6 @@ M13-FR-001,web/help-training.test.mjs,PASS,Ten unique table topics in RU/EN incl
 M14-FR-005,web/chart-passports.test.mjs,PASS,Fixture chart passport requires same unit definition version and aggregation grain; actual rendering acceptance NOT RUN
 M17-FR-001,tests/test_web_model.mjs,PASS,Current annual synthetic capacities 5 with actual gap zero and forecast gap one for two products; real procurement NOT RUN
 M19-FR-001,tests/test_forecast_export.mjs,PASS,Blank NULL vs numeric zero and literal OOXML with synthetic provenance and TSV leading-control formula defense; Excel and browser NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture restore rejects inconsistent lease/fence/retry and receipts; real worker/restore NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture normalized POLL digest/key validation before mutation and atomic retry; SQL NOT RUN
+M06-FR-002,docs/modules/M06.md,PASS,Fixture keyset read rejects malformed mapping and cursor; UTC DST-fold bounds; real schema/SQL NOT RUN
