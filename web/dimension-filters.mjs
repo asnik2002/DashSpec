@@ -44,7 +44,7 @@ export function compileDimensionSearch(query){
    return j===tokens.length;
   };
  });
- return value=>parts.some(fn=>fn(String(value).toLocaleLowerCase()));
+ return value=>{const normalized=String(value).toLocaleLowerCase();return parts.some(fn=>fn(normalized))};
 }
 export function selectDimension(select,value){
  const set=new Set(dimensionValues(value));
