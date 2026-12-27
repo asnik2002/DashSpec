@@ -37,9 +37,12 @@ export function ganttCsv(model){
 export function ganttRangeStats(model,from,to){
  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>1440||from>=to)throw Error("Invalid selection");
  const start=Date.parse(model.date+"T00:00:00Z"),lo=start+from*60000,hi=start+to*60000;
- let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=[],products=new Map();
- for(const lane of model.lanes){let active=false;for(const s of ganttVisibleIntervals(lane,lo,hi)){const overlap=Math.max(0,Math.min(hi,(s.endMs??Date.parse(s.end)))-Math.max(lo,(s.startMs??Date.parse(s.start))))/60000;if(!overlap)continue;active=true;intervals++;minutes+=overlap;const a=Math.max(lo,(s.startMs??Date.parse(s.start))),b=Math.min(hi,(s.endMs??Date.parse(s.end)));const pair=[[a,1],[b,-1]];events.push(...pair);if(!products.has(lane.product))products.set(lane.product,[]);products.get(lane.product).push(...pair);if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
- const peak=items=>{let active=0,max=0;items.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const [,delta] of items){active+=delta;max=Math.max(max,active)}return max};
+ let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=new Map(),products=new Map();
+ // Aggregate equal timestamps first: adjacent intervals contribute a net delta of zero.
+ // Non-overlapping intervals within each identity preserve the half-open peak semantics.
+ const add=(items,a,b)=>{items.set(a,(items.get(a)??0)+1);items.set(b,(items.get(b)??0)-1)};
+ for(const lane of model.lanes){let active=false,productEvents=products.get(lane.product);for(const s of ganttVisibleIntervals(lane,lo,hi)){const a=Math.max(lo,s.startMs??Date.parse(s.start)),b=Math.min(hi,s.endMs??Date.parse(s.end)),overlap=(b-a)/60000;if(overlap<=0)continue;active=true;intervals++;minutes+=overlap;add(events,a,b);if(!productEvents){productEvents=new Map();products.set(lane.product,productEvents)}add(productEvents,a,b);if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
+ const peak=items=>{let active=0,max=0;for(const [,delta] of [...items].sort((a,b)=>a[0]-b[0])){active+=delta;max=Math.max(max,active)}return max};
  return {from,to,minutes,preliminaryMinutes,intervals,identities,peakConcurrentIdentities:peak(events),productPeaks:[...products].map(([product,items])=>({product,peak:peak(items)})).sort((a,b)=>b.peak-a.peak||a.product.localeCompare(b.product))};
 }
 

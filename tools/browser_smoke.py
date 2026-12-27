@@ -54,6 +54,24 @@ def main():
             assert page.locator(".report-matrix button").count()==720
             assert page.locator(".report-panel").count()==7
             assert page.locator("[data-widget=gantt] .gantt-interval").count()>0
+            gantt=page.locator("[data-widget=gantt] .poll-gantt")
+            grid=gantt.locator(".gantt-grid")
+            track=grid.locator(".gantt-track").first
+            track.scroll_into_view_if_needed()
+            grid.evaluate("(e)=>{e.dataset.auditSelectionGrid='retained'}")
+            box=track.bounding_box()
+            assert box and box["width"]>40
+            page.mouse.move(box["x"]+box["width"]*.2,box["y"]+box["height"]/2)
+            page.mouse.down()
+            page.mouse.move(box["x"]+box["width"]*.4,box["y"]+box["height"]/2,steps=5)
+            page.mouse.up()
+            assert grid.get_attribute("data-audit-selection-grid")=="retained"
+            assert grid.evaluate("(e)=>e.classList.contains('gantt-has-selection')")
+            assert grid.locator(".gantt-selection").count()==0
+            assert track.evaluate("(e)=>getComputedStyle(e,'::after').content")!="none"
+            gantt.get_by_role("button",name="Сброс выделения",exact=True).click()
+            assert not grid.evaluate("(e)=>e.classList.contains('gantt-has-selection')")
+            assert grid.get_attribute("data-audit-selection-grid")=="retained"
             assert page.locator("[data-widget=table] .poll-gantt").count()==0
             assert page.locator("[data-widget=table] .paged-report").count()==2
             assert page.locator(".poll-gantt .gantt-name").count()>0

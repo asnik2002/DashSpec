@@ -372,3 +372,6 @@ input[type="checkbox"]{width:13px!important;height:13px!important;min-width:13px
 .dimension-list>label>span{overflow-wrap:anywhere}
 
 .dimension-visibility>select{width:auto;max-width:100%}.settings-controls .dimension-control{display:grid;gap:4px;min-width:0}.dimension-menu{max-width:calc(100vw - 24px)}.dimension-list>label>input[type="checkbox"]{margin:0!important}
+
+/* Selection is painted without creating/removing a DOM node for each Gantt track. */
+.gantt-grid.gantt-has-selection .gantt-track::after{content:"";position:absolute;top:0;bottom:0;pointer-events:none;left:var(--gantt-selection-left);width:var(--gantt-selection-width);background:rgba(90,150,220,.16);border-inline:1px solid #5790cf}

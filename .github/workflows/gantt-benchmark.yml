@@ -13,6 +13,10 @@ on:
       - 'web/poll-gantt-incremental.mjs'
       - 'web/poll-gantt-incremental.test.mjs'
       - 'web/poll-gantt.test.mjs'
+      - 'web/poll-gantt-selection.mjs'
+      - 'web/poll-gantt-selection.test.mjs'
+      - 'tools/benchmark-gantt-selection.mjs'
+      - 'web/style.css'
       - 'tools/benchmark-gantt.mjs'
       - 'tools/benchmark-gantt-native.mjs'
       - '.github/workflows/gantt-benchmark.yml'
@@ -26,9 +30,9 @@ jobs:
         with:
           node-version: 22
       - name: Check Gantt module syntax
-        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs && node --check web/poll-gantt-cache.mjs && node --check web/poll-gantt-incremental.mjs && node --check tools/benchmark-gantt-native.mjs
+        run: node --check web/poll-gantt-selection.mjs && node --check tools/benchmark-gantt-selection.mjs && node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs && node --check web/poll-gantt-cache.mjs && node --check web/poll-gantt-incremental.mjs && node --check tools/benchmark-gantt-native.mjs
       - name: Run Gantt regression tests
-        run: node --test web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs web/poll-gantt-cache.test.mjs web/poll-gantt-incremental.test.mjs
+        run: node --test web/poll-gantt-selection.test.mjs web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs web/poll-gantt-cache.test.mjs web/poll-gantt-incremental.test.mjs
       - name: Run benchmark matrix
         run: set -o pipefail; node --expose-gc tools/benchmark-gantt-native.mjs 1000000 2000000 5000000 | tee gantt-benchmark-results.json
       - name: Upload benchmark report
