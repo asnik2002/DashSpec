@@ -1,0 +1,13 @@
+const keys=["location","project","product","user","utility","device","hour"];
+export function packUtilityRows(rows){
+ const dictionaries=keys.map(()=>[]),maps=keys.map(()=>new Map()),values=new Uint32Array(rows.length*keys.length);
+ for(let i=0;i<rows.length;i++)for(let j=0;j<keys.length;j++){const v=j===6?rows[i].time.slice(11,13):rows[i][keys[j]],m=maps[j];let id=m.get(v);if(id===undefined){id=dictionaries[j].length;m.set(v,id);dictionaries[j].push(v)}values[i*keys.length+j]=id}
+ return {dictionaries,values};
+}
+export function summarizePackedUtilities({dictionaries,values}){
+ if(!(values instanceof Uint32Array)||values.length%7||dictionaries.length!==7)throw Error("Invalid utility payload");
+ const counts=dictionaries.map(d=>new Uint32Array(d.length));
+ for(let i=0;i<values.length;i++){const c=counts[i%7],id=values[i];if(id>=c.length)throw Error("Invalid utility dictionary index");c[id]++}
+ const groups=Object.fromEntries(keys.filter(k=>k!=="device").map(k=>{const j=keys.indexOf(k);return [k,dictionaries[j].map((v,i)=>[v,counts[j][i]]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))]}));
+ return {total:values.length/7,unique:dictionaries[4].length,users:dictionaries[3].length,devices:dictionaries[5].length,groups};
+}
