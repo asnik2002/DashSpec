@@ -1,4 +1,4 @@
-// 50 verified illustrative SQL result previews; synthetic fixture data only.
+// Verified synthetic SQL result previews using query-50-examples fixture.
 export const sqlPreviewResults={
   "SELECT * FROM software LIMIT 20;": {
     "headers": [
@@ -55,7 +55,7 @@ export const sqlPreviewResults={
     "rows": [
       [
         "AutoCAD",
-        1
+        2
       ],
       [
         "Inventor",
@@ -71,7 +71,7 @@ export const sqlPreviewResults={
     "rows": [
       [
         "AutoCAD",
-        1
+        2
       ],
       [
         "Inventor",
@@ -89,7 +89,7 @@ export const sqlPreviewResults={
       [
         "AutoCAD",
         "2026",
-        1
+        2
       ],
       [
         "Inventor",
@@ -113,10 +113,10 @@ export const sqlPreviewResults={
         20
       ],
       [
-        null,
-        null,
-        null,
-        null
+        "Siemens",
+        8,
+        8,
+        8
       ]
     ]
   },
@@ -127,11 +127,11 @@ export const sqlPreviewResults={
     ],
     "rows": [
       [
-        "2026-12-02",
+        "2026-12-04",
         1
       ],
       [
-        "2026-12-01",
+        "2026-12-03",
         1
       ]
     ]
@@ -144,6 +144,10 @@ export const sqlPreviewResults={
     "rows": [
       [
         "P01",
+        2
+      ],
+      [
+        "P02",
         1
       ]
     ]
@@ -156,6 +160,10 @@ export const sqlPreviewResults={
     "rows": [
       [
         "Export",
+        1
+      ],
+      [
+        "Import",
         1
       ]
     ]
@@ -171,6 +179,11 @@ export const sqlPreviewResults={
         "P01",
         "AutoCAD",
         1
+      ],
+      [
+        "P02",
+        "AutoCAD",
+        1
       ]
     ]
   },
@@ -182,7 +195,7 @@ export const sqlPreviewResults={
     "rows": [
       [
         "AutoCAD",
-        1
+        2
       ],
       [
         "Inventor",
@@ -197,6 +210,9 @@ export const sqlPreviewResults={
     "rows": [
       [
         "Inventor"
+      ],
+      [
+        "NX"
       ]
     ]
   },
@@ -204,11 +220,7 @@ export const sqlPreviewResults={
     "headers": [
       "product"
     ],
-    "rows": [
-      [
-        "NX"
-      ]
-    ]
+    "rows": []
   },
   "SELECT product FROM software WHERE product LIKE 'A%';": {
     "headers": [
@@ -252,7 +264,7 @@ export const sqlPreviewResults={
         "AutoCAD"
       ],
       [
-        "Inventor"
+        "AutoCAD"
       ]
     ]
   },
@@ -369,11 +381,7 @@ export const sqlPreviewResults={
     "headers": [
       "product"
     ],
-    "rows": [
-      [
-        "NX"
-      ]
-    ]
+    "rows": []
   },
   "SELECT ABS(purchased) AS a, ROUND(purchased, 1) AS b, FLOOR(purchased) AS c, CEIL(purchased) AS d FROM software;": {
     "headers": [
