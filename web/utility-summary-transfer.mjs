@@ -24,3 +24,15 @@ export function summarizeUtilityTree(rows){
  for(const row of rows){let utilities=users.get(row.user);if(!utilities){utilities=new Map();users.set(row.user,utilities)}let item=utilities.get(row.utility);if(!item){item={count:0,last:"",projects:new Set()};utilities.set(row.utility,item)}item.count++;if(row.time>item.last)item.last=row.time;if(row.project)item.projects.add(row.project)}
  return [...users].map(([user,utilities])=>[user,[...utilities].map(([utility,v])=>[utility,v.count,v.last,[...v.projects].sort().join("; ")]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))) ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
 }
+
+export function packUtilityTreeRows(rows){
+ const keys=["user","utility","time","project"],dictionaries=keys.map(()=>[]),maps=keys.map(()=>new Map()),values=new Uint32Array(rows.length*4);
+ for(let i=0;i<rows.length;i++)for(let j=0;j<4;j++){const v=rows[i][keys[j]]??"",m=maps[j];let id=m.get(v);if(id===undefined){id=dictionaries[j].length;m.set(v,id);dictionaries[j].push(v)}values[i*4+j]=id}
+ return {dictionaries,values};
+}
+export function summarizePackedUtilityTree({dictionaries,values}){
+ if(!(values instanceof Uint32Array)||values.length%4||dictionaries.length!==4)throw Error("Invalid utility tree payload");
+ const [users,utilities,times,projects]=dictionaries,groups=new Map();
+ for(let i=0;i<values.length;i+=4){const user=users[values[i]],utility=utilities[values[i+1]],time=times[values[i+2]],project=projects[values[i+3]];let byUtility=groups.get(user);if(!byUtility){byUtility=new Map();groups.set(user,byUtility)}let item=byUtility.get(utility);if(!item){item={count:0,last:"",projects:new Set()};byUtility.set(utility,item)}item.count++;if(time>item.last)item.last=time;if(project)item.projects.add(project)}
+ return [...groups].map(([user,items])=>[user,[...items].map(([utility,v])=>[utility,v.count,v.last,[...v.projects].sort().join("; ")]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))) ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+}
