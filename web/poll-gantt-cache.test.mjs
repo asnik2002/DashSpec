@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGanttModelCache} from "./poll-gantt-cache.mjs";
+import {createGanttModelCache,ganttCacheBudget} from "./poll-gantt-cache.mjs";
 const model=(intervals)=>({intervals});
 test("cache returns model for exact generation and window",()=>{const c=createGanttModelCache();const m=model(10);c.set("g1","day","2026-01-01","2026-01-01",m);assert.equal(c.get("g1","day","2026-01-01","2026-01-01"),m);assert.equal(c.get("g2","day","2026-01-01","2026-01-01"),null)});
 test("cache isolates different periods and kinds",()=>{const c=createGanttModelCache();c.set("g","day","a","a",model(1));c.set("g","range","a","b",model(2));assert.equal(c.stats.entries,2);assert.equal(c.get("g","day","a","b"),null)});
@@ -19,3 +19,7 @@ test("cache rejects invalid interval accounting without changing retained entrie
 test("replacing an entry updates interval accounting exactly once",()=>{const c=createGanttModelCache({maxIntervals:20});c.set("g","day","a","a",model(7));assert.equal(c.set("g","day","a","a",model(12)),true);assert.equal(c.stats.entries,1);assert.equal(c.stats.intervals,12)});
 test("oversized replacement removes old model but never exceeds budget",()=>{const c=createGanttModelCache({maxIntervals:10});const old=model(5);c.set("g","day","a","a",old);assert.equal(c.set("g","day","a","a",model(11)),false);assert.equal(c.get("g","day","a","a"),null);assert.deepEqual(c.stats.entries,0);assert.equal(c.stats.intervals,0)});
 test("identity invalidation accepts empty input and leaves cache untouched",()=>{const c=createGanttModelCache();c.set("g","day","a","a",{intervals:4,lanes:[{key:"A"}]});assert.equal(c.invalidateIdentities("g",[]),0);assert.equal(c.stats.entries,1);assert.equal(c.stats.intervals,4)});
+
+test("device-aware cache defaults are conservative on small devices",()=>{assert.deepEqual(ganttCacheBudget(2),{maxEntries:2,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4),{maxEntries:3,maxIntervals:750000});assert.deepEqual(ganttCacheBudget(8),{maxEntries:4,maxIntervals:1500000})});
+test("unknown device memory preserves legacy defaults",()=>{for(const value of [undefined,null,NaN,Infinity,0,-1,"2"])assert.deepEqual(ganttCacheBudget(value),{maxEntries:4,maxIntervals:1500000})});
+test("explicit valid overrides take precedence independently",()=>{assert.deepEqual(ganttCacheBudget(2,{maxEntries:5,maxIntervals:-1}),{maxEntries:5,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4,{maxEntries:1.5,maxIntervals:100}),{maxEntries:3,maxIntervals:100})});
