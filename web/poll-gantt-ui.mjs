@@ -15,6 +15,14 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
  const zoom=el("select"),offset=el("input");zoom.setAttribute("aria-label",L("Масштаб времени","Time zoom"));offset.type="range";offset.min="0";offset.step="5";offset.value="0";offset.setAttribute("aria-label",L("Начало видимого интервала UTC","Visible interval start UTC"));
  for(const n of [1440,720,360,180,60,30,15,5]){const o=el("option",n>=60?(n/60)+" "+L("ч","h"):n+" "+L("мин","min"));o.value=String(n);zoom.append(o)}toolbar.insertBefore(zoom,status);toolbar.insertBefore(offset,status);
  const updateZoom=()=>{offset.max=String(1440-Number(zoom.value));offset.value=String(Math.min(Number(offset.value),Number(offset.max)));offset.disabled=Number(zoom.value)===1440;draw()};zoom.onchange=updateZoom;offset.oninput=draw;offset.max="0";offset.disabled=true;
+ const levels=[1440,720,360,180,60,30,15,5];
+ const setWindow=(span,start)=>{zoom.value=String(span);offset.max=String(1440-span);offset.value=String(Math.max(0,Math.min(1440-span,Math.round(start/5)*5)));offset.disabled=span===1440;draw()};
+ body.title=L("Ctrl + колесо — масштаб; Shift + перетаскивание шкалы — перемещение","Ctrl + wheel — zoom; Shift + drag timeline — pan");
+ body.addEventListener("wheel",e=>{if(!e.ctrlKey||!e.deltaY)return;const track=e.target.closest(".gantt-track,.gantt-ticks");if(!track)return;const rect=track.getBoundingClientRect();if(!rect.width)return;e.preventDefault();const old=Number(zoom.value),i=levels.indexOf(old),span=levels[Math.max(0,Math.min(levels.length-1,i+(e.deltaY<0?1:-1)))];if(span===old)return;const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));setWindow(span,Number(offset.value)+ratio*(old-span))},{passive:false});
+ let drag=null;
+ body.addEventListener("pointerdown",e=>{const track=e.target.closest(".gantt-track,.gantt-ticks");if(!e.shiftKey||e.button!==0||!track||Number(zoom.value)===1440)return;const width=track.getBoundingClientRect().width;if(!width)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,start:Number(offset.value),width,span:Number(zoom.value)};body.setPointerCapture(e.pointerId)});
+ body.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const start=Math.max(0,Math.min(1440-drag.span,Math.round((drag.start-(e.clientX-drag.x)/drag.width*drag.span)/5)*5));if(start!==Number(offset.value))setWindow(drag.span,start)});
+ const stopDrag=e=>{if(drag?.id===e.pointerId)drag=null};for(const event of ["pointerup","pointercancel","lostpointercapture"])body.addEventListener(event,stopDrag);
  csv.onclick=()=>{if(!prepared)return;const url=URL.createObjectURL(new Blob([ganttCsv(prepared)],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="DashSpec-POLL-"+prepared.date+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  function draw(){
   if(!prepared||prepared.date!==date.value)prepared=prepareGanttDay(sessions,date.value);
