@@ -99,7 +99,7 @@ function applyUtilityLayout(host,mode){
  });
 }
 export function renderSourceData(host,source,report,f,lang){
- const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
+ installLinkedSelection(host);const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
  const nav=el("div",undefined,"source-tabs");for(const [key,def] of Object.entries(dataTables).filter(([k])=>k!=="utilities")){
   const b=button(def[lang==="en"?"en":"ru"],()=>{selectedTable=key;renderSourceData(host,source,report,f,lang)});b.classList.toggle("active",selectedTable===key);b.setAttribute("aria-pressed",String(selectedTable===key));nav.append(b)
  }
@@ -130,7 +130,7 @@ function utilityChart(label,entries,lang,onPick,mode){
  }return a
 }
 export function renderUtilities(host,source,report,f,lang,mode="report"){
- const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
+ installLinkedSelection(host);const L=(ru,en)=>text(lang,ru,en);host.replaceChildren();
  const controls=el("div",undefined,"source-toolbar utility-filter-toolbar"),dims=[["location","Локация","Location"],["project","Проект","Project"],["utility","Утилита","Utility"],["product","Программа","Software"],["user","Пользователь","User"],["hour","Час UTC","Hour UTC"],["device","Компьютер","Computer"]];
  const base=selectSourceRows(source,report,"utilities",f);
  for(const [key,ru,en] of dims){const lab=el("label",L(ru,en)),select=el("select"),all=el("option",L("Все","All"));all.value="";select.append(all);
