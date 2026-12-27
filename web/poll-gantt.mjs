@@ -70,11 +70,13 @@ export function ganttCalendarBounds(anchor,mode){
  return {from:a.toISOString().slice(0,10),to:b.toISOString().slice(0,10)};
 }
 
+const displayBinCache=new WeakMap();
 export function ganttDisplayBins(lane,model,maxBins=240){
  if(!Number.isInteger(maxBins)||maxBins<1||maxBins>2000)throw Error("Invalid bin count");
+ let byModel=displayBinCache.get(lane);if(!byModel){byModel=new WeakMap();displayBinCache.set(lane,byModel)}let bySize=byModel.get(model);if(!bySize){bySize=new Map();byModel.set(model,bySize)}if(bySize.has(maxBins))return bySize.get(maxBins);
  const start=Date.parse(model.startDate+"T00:00:00Z"),duration=model.days*DAY,step=duration/maxBins;
  if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)throw Error("Invalid display range");
  const bins=new Map();
  for(const s of lane.intervals){const a=Math.max(0,Date.parse(s.start)-start),b=Math.min(duration,Date.parse(s.end)-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;const v=bins.get(i)??{index:i,minutes:0,preliminaryMinutes:0};v.minutes+=overlap;if(s.preliminary)v.preliminaryMinutes+=overlap;bins.set(i,v)}}
- return [...bins.values()].sort((a,b)=>a.index-b.index).map(v=>({...v,left:v.index/maxBins*100,width:100/maxBins,coverage:Math.min(1,v.minutes/(step/60000))}));
+ const result=[...bins.values()].sort((a,b)=>a.index-b.index).map(v=>({...v,left:v.index/maxBins*100,width:100/maxBins,coverage:Math.min(1,v.minutes/(step/60000))}));bySize.set(maxBins,result);return result;
 }
