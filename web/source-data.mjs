@@ -46,12 +46,12 @@ const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selection
 const eventIndexes=new WeakMap();
 const indexedFields=["product","user","device","utility","location","project","hour"];
 function buildEventIndex(rows){
- const fields=new Map(indexedFields.map(k=>[k,new Map()]));
- for(let i=0;i<rows.length;i++){const r=rows[i],values={product:r.product,user:r.user,device:r.device,utility:r.utility,location:r.location,project:r.project,hour:r.time.slice(11,13)};
+ const fields=new Map(indexedFields.map(k=>[k,new Map()])),days=new Map();
+ for(let i=0;i<rows.length;i++){const r=rows[i],date=day(r.time);let dayIds=days.get(date);if(!dayIds)days.set(date,dayIds=[]);dayIds.push(i);const values={product:r.product,user:r.user,device:r.device,utility:r.utility,location:r.location,project:r.project,hour:r.time.slice(11,13)};
   for(const key of indexedFields){const value=values[key];if(value===undefined)continue;const map=fields.get(key);let ids=map.get(value);if(!ids)map.set(value,ids=[]);ids.push(i)}
  }
  for(const map of fields.values())for(const [key,ids] of map)map.set(key,Uint32Array.from(ids));
- const times=Uint32Array.from(rows.map((_,i)=>i));return {fields,times};
+ const times=Uint32Array.from(rows.map((_,i)=>i));for(const [date,ids] of days)days.set(date,Uint32Array.from(ids));return {fields,days,times};
 }
 function getEventIndex(rows){let index=eventIndexes.get(rows);if(!index){index=buildEventIndex(rows);eventIndexes.set(rows,index)}return index}
 
@@ -87,7 +87,7 @@ export function filterEvents(rows,f,local={}){
  if(index){
   const constraints=[...global.filter(([k])=>k!=="device"),...extra];let candidate=null;
   for(const [key,value] of constraints){const map=index.fields.get(key);if(!map)continue;const ids=map.get(key==="hour"?String(value).padStart(2,"0"):value)??new Uint32Array();if(candidate===null||ids.length<candidate.length)candidate=ids;if(!ids.length)break}
-  const source=candidate??index.times,result=[];
+  let dateCount=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to)dateCount+=ids.length;let dateCandidates=null;if(dateCount<index.times.length){dateCandidates=new Uint32Array(dateCount);let offset=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to){dateCandidates.set(ids,offset);offset+=ids.length}}if(dateCandidates&&(candidate===null||dateCandidates.length<candidate.length))candidate=dateCandidates;const source=candidate??index.times,result=[];
   for(const id of source){const r=rows[id],d=day(r.time);if(d<f.from||d>f.to)continue;if(!global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)||!extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v))continue;result.push(r)}
   return result;
  }
