@@ -734,7 +734,7 @@ import {createSourceFixture,processColumns,utilityColumns,dataTables,filterEvent
 const sourceFixture=createSourceFixture();
 test("raw source fields and privacy: all five agent fields preserved in 20-field projection",()=>{
   assert.equal(processColumns.length,20);assert.equal(utilityColumns.length,8);
-  assert.equal(sourceFixture.processes.length,302052);assert.equal(sourceFixture.utilities.length,8742);
+  assert.equal(sourceFixture.processes.length,302052);assert.equal(sourceFixture.utilities.length,46592);
   assert.equal(sourceFixture.products.length,23);
   const raw=createAgentFixture();
   raw.forEach((r,i)=>{const p=sourceFixture.processes[i];assert.deepEqual([p.time,p.user,p.device,p.process,p.cpu],[r.sample_time,r.user_name,r.computer_name,r.executable_name,r.cpu_percent]);assert.equal(p.eventId,"fixture-agent-"+i);assert.equal(p.foreground,null);assert.equal(p.window,null);assert.match(p.account,/^DEMO\\DEMO-U\d+$/)});
@@ -769,8 +769,8 @@ test("24 executive metrics with separate unknown and reconciled POLL hours",()=>
   const s=executiveSummary(reportData,sourceFixture,rf);
   assert.equal(s.cards.length,24);assert.equal(s.observations,49812);assert.equal(s.deviceMinutes,249060);assert.equal(s.cards[3],4151);
   for(const i of [4,8,12,13,21])assert.ok(Number.isFinite(s.cards[i]));
-  const userScoped=executiveSummary(reportData,sourceFixture,{...rf,user:"DEMO-U01"});for(const i of [4,8,12])assert.equal(userScoped.cards[i],null);
-  const noLicenseEvidence=executiveSummary(reportData,{...sourceFixture,licenseSamples:[]},rf);for(const i of [4,8])assert.equal(noLicenseEvidence.cards[i],null);
+  const userScoped=executiveSummary(reportData,sourceFixture,{...rf,user:"DEMO-U01"});assert.ok(Number.isFinite(userScoped.cards[4]));assert.ok(Number.isFinite(userScoped.cards[8]));assert.equal(userScoped.cards[12],null);assert.equal(userScoped.licenseAverage,null);assert.deepEqual(userScoped.licenseRanking,[]);
+  const noLicenseEvidence=executiveSummary(reportData,{...sourceFixture,licenseSamples:[]},rf);assert.deepEqual(noLicenseEvidence.cards,s.cards);assert.equal(noLicenseEvidence.licenseAverage,null);assert.deepEqual(noLicenseEvidence.licenseRanking,[]);
   assert.equal(s.cards[1],36);assert.equal(s.cards[2],54);assert.ok(s.provisional);
   const empty=executiveSummary(reportData,sourceFixture,{...rf,product:"nonexistent"});
   assert.equal(empty.cards[3],null);assert.deepEqual(empty.short,[null,null,null,null]);
@@ -944,6 +944,7 @@ test("daily and period concurrent peak counts PC/VDI separately, unique users on
  const d={data_mode:"fixture",business_day:"2026-12-26",metrics},f={...rf,from:a,to:c};
  const m=buildReport(d,f,"programs"),cells=m.matrix.find(g=>g.name==="CAD").cells;
  assert.deepEqual(cells.map(x=>heatMeasure(x,true,"concurrent")),[2,0,null]);
+ assert.equal(heatMeasure(m.crossMatrix.rows.find(g=>g.name==="CAD").cells[m.crossMatrix.columns.indexOf("U")],true,"concurrent"),2);assert.equal(heatMeasure(m.crossMatrix.rows.find(g=>g.name==="CAD").cells[m.crossMatrix.columns.indexOf("V")],true,"concurrent"),null);
  assert.equal(periodConcurrentPeak(cells),2);assert.equal(periodConcurrentPeak([cells[1]]),0);assert.equal(periodConcurrentPeak([cells[2]]),null);
  assert.equal(dailyConcurrentPresence(d,f,"CAD",a).peak,2);
  assert.equal(dailyConcurrentPresence(d,f,"CAD",b).peak,0);

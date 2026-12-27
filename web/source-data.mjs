@@ -86,6 +86,14 @@ export function tablePage(rows,cols,query,sort,offset,size){
  return {rows:found.slice(page*size,(page+1)*size),total:found.length,page,last};
 }
 const countBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=key==="hour"?r.time.slice(11,13):r[key];m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
+export function utilityHourMatrix(rows){
+ const counts=new Map();let max=0;
+ for(const r of rows){const hour=r.time.slice(11,13);if(!/^([01][0-9]|2[0-3])$/.test(hour)||typeof r.utility!=="string"||!r.utility)throw Error("Invalid utility event");
+  if(!counts.has(r.utility))counts.set(r.utility,Array(24).fill(null));
+  const cells=counts.get(r.utility),i=Number(hour);cells[i]=(cells[i]??0)+1;max=Math.max(max,cells[i]);
+ }
+ return {max,rows:[...counts].map(([name,cells])=>({name,cells,total:cells.reduce((a,b)=>a+(b??0),0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))};
+}
 export function utilitySummary(rows){
  return {total:rows.length,unique:new Set(rows.map(r=>r.utility)).size,users:new Set(rows.map(r=>r.user)).size,devices:new Set(rows.map(r=>r.device)).size,groups:Object.fromEntries(["location","project","product","user","utility","hour"].map(k=>[k,countBy(rows,k)]))};
 }
@@ -130,6 +138,14 @@ function computeExecutiveSummary(report,source,f){
  const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("R&D");
  const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
 
+ const licenseSlots=new Map(),licenseProducts=new Map();
+ if(!f.user&&!f.device)for(const sample of source.licenseSamples??[]){if(day(sample.time)<f.from||day(sample.time)>f.to||f.product&&sample.product!==f.product)continue;
+  const slot=licenseSlots.get(sample.time)??[0,0];slot[0]+=sample.used;slot[1]+=sample.capacity;licenseSlots.set(sample.time,slot);
+  const product=licenseProducts.get(sample.product)??[0,0];product[0]+=sample.used;product[1]+=sample.capacity;licenseProducts.set(sample.product,product)}
+ const utilization=[...licenseSlots.values()].filter(x=>x[1]>0).map(x=>round(100*x[0]/x[1]));
+ const licenseRanking=[...licenseProducts].map(([name,x])=>[name,round(100*x[0]/x[1])]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ const licenseUnderused=licenseRanking.filter(([,value])=>value<20).slice().sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
+ const licenseNearCapacity=licenseRanking.filter(([,value])=>value>=85);
  // Fixture-only observed activity; no inference of actual absence outside observed closed days.
  const closedDays=new Set(selected.filter(r=>r.day_status==="closed"&&r.value!==null).map(r=>day(r.period.from)));
  const activeDays=new Map();for(const r of rows){if(!closedDays.has(r.date))continue;const set=activeDays.get(r.user)??new Set();set.add(r.date);activeDays.set(r.user,set)}
@@ -156,5 +172,5 @@ function computeExecutiveSummary(report,source,f){
  for(const slots of productDayGroups.values()){slots.sort((a,b)=>a.time-b.time);const peak=Math.max(0,...slots.map(x=>x.count));let run=0,longest=0,previous=null;for(const slot of slots){if(slot.count===peak&&slot.count>0&&previous!==null&&slot.time-previous===300000)run+=5;else run=slot.count===peak&&slot.count>0?5:0;longest=Math.max(longest,run);previous=slot.time}if(peak>0)peakDurations.push(longest)}
  const stats={softwarePerComputer:[...byDevice.values()].map(x=>x.size),softwarePerUser:[...byUser.values()].map(x=>x.size),simultaneousSoftwarePerUser:[...byUserSlot.values()].map(x=>x.size),simultaneousSoftwarePerComputer:[...byDeviceSlot.values()].map(x=>x.size),dailyPeakComputersPerSoftware:[...dailyProgramPeak.values()],peakDurationMinutes:peakDurations,sessionMinutes:usage.sessions.map(x=>x.minutes),dailyActiveComputers:days.map(x=>unique(x,"device"))};
  const totals=[observedProducts.size,observedUsers.size,unique(directory,"location"),unique(source.products.filter(r=>observedProducts.has(r.product)),"vendor"),purchased,unique(directory,"department")];
- return {cards,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length,stats};
+ return {cards,short:usage.sessionCount===null?[null,null,null,null]:[unique(short,"product"),unique(short,"user"),unique(short,"device"),short.length],provisional:selected.some(r=>r.day_status==="provisional"),users:rankingUsers,products:rankingProducts,hours:rankingHours,totals,first:rows.length?rows.reduce((a,r)=>r.time<a?r.time:a,rows[0].time):null,deviceMinutes:usage.deviceMinutes,observations:rows.length,stats,licenseAverage:utilization.length?round(avg(utilization)):null,licenseRanking,licenseUnderused,licenseNearCapacity};
 }

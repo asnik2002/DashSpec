@@ -74,7 +74,7 @@ export function buildReport(data,filters,view){
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
   let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
-  const concurrent=new Map();const identities=new Set();const poll=filters.channel==="POLL"&&rows.every(r=>r.definition_version==="fixture-poll-presence-v2");
+  const concurrent=new Map(),crossConcurrent=new Map();const identities=new Set();const poll=filters.channel==="POLL"&&rows.every(r=>r.definition_version==="fixture-poll-presence-v2");
   for(const r of rows){
     const date=r.period.from.slice(0,10),name=r.dimensions[dimension];
     if(r.source.channel_id!==filters.channel||r.source.source_id!==channels[filters.channel].source||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
@@ -94,7 +94,9 @@ export function buildReport(data,filters,view){
     const slotKey=poll&&r.value>0?JSON.stringify([r.dimensions.user_id,endpoint]):null;
     add(total,r,poll,slotKey);add(get(daily,date),r,poll,slotKey);add(get(group,name),r,poll,slotKey);add(get(heat,JSON.stringify([name,date])),r,poll,slotKey);
     if(!profiles.has(name))profiles.set(name,{products:new Set(),users:new Set(),computers:new Set(),days:new Set(),positiveDays:new Set()});
-    if(crossDimension){const secondary=r.dimensions[crossDimension];add(get(cross,JSON.stringify([name,secondary])),r,poll,slotKey);crossCounts.set(secondary,(crossCounts.get(secondary)??0)+1)}
+    if(crossDimension){const secondary=r.dimensions[crossDimension],key=JSON.stringify([name,secondary]);add(get(cross,key),r,poll,slotKey);crossCounts.set(secondary,(crossCounts.get(secondary)??0)+1);
+      if(poll&&view==="programs"&&r.value!==null){let slots=crossConcurrent.get(key);if(!slots){slots=new Map();crossConcurrent.set(key,slots)}slots.set(endpoint,(slots.get(endpoint)??0)+(r.value>0?1:0))}
+    }
     const profile=profiles.get(name);profile.products.add(r.dimensions.product_id);profile.users.add(r.dimensions.user_id);profile.computers.add(r.dimensions.device_id);profile.days.add(date);if(r.value!==null&&r.value>0)profile.positiveDays.add(date);
     unique.products.add(r.dimensions.product_id);unique.users.add(r.dimensions.user_id);unique.computers.add(r.dimensions.device_id);
     if(r.value===null)unknown++;else {values.push(r.value);if(r.day_status==="provisional")knownPrelim++;else knownClosed++}
@@ -127,7 +129,7 @@ export function buildReport(data,filters,view){
   const groups=[...group].map(([name,a])=>{const sessionCount=byGroup.get(name)??0,observed=result(a,poll);return {name,...observed,usage:poll?{deviceMinutes:a.known?a.positive*5:null,userMinutes:observed.userMinutes,sessionCount:a.known?sessionCount:null}:null,...Object.fromEntries(Object.entries(profiles.get(name)).map(([k,v])=>[k,v.size]))}}).sort((a,b)=>(poll?((view==="users"?b.usage.userMinutes:b.usage.deviceMinutes)??-1)-((view==="users"?a.usage.userMinutes:a.usage.deviceMinutes)??-1):(b.mean??-1)-(a.mean??-1))||a.name.localeCompare(b.name));
   const matrix=groups.slice(0,12).map(g=>({name:g.name,cells:days.map(date=>{const key=JSON.stringify([g.name,date]),c=result(heat.get(key)??acc(),poll);const slots=concurrent.get(key);return {...c,concurrentPeak:slots?.size?[...slots.values()].reduce((a,b)=>Math.max(a,b),0):null,sessionStarts:poll&&c.known?(sessionByDay.get(key)??0):null}})}));
   const crossColumns=[...crossCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,12).map(([name])=>name);
-  const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>{const key=JSON.stringify([g.name,c]),v=result(cross.get(key)??acc(),poll);return {...v,sessionStarts:poll&&v.known?(sessionByCross.get(key)??0):null}})}))}:null;
+  const crossMatrix=crossDimension?{dimension:crossDimension,columns:crossColumns,rows:groups.slice(0,12).map(g=>({name:g.name,cells:crossColumns.map(c=>{const key=JSON.stringify([g.name,c]),v=result(cross.get(key)??acc(),poll);const slots=crossConcurrent.get(key);return {...v,concurrentPeak:slots?.size?[...slots.values()].reduce((a,b)=>Math.max(a,b),0):null,sessionStarts:poll&&v.known?(sessionByCross.get(key)??0):null}})}))}:null;
   const report={view,dimension,crossMatrix,poll,usage,unit:channels[filters.channel].unit,rows:rows.length,total:result(total,poll),unique:Object.fromEntries(Object.entries(unique).map(([k,v])=>[k,v.size])),days,trend,groups,matrix,quality:{knownClosed,knownPrelim,unknown},values};
   if(bucket){if(bucket.size>=12)bucket.delete(bucket.keys().next().value);bucket.set(cacheKey,freezeEvidence(report))}
   return report;
