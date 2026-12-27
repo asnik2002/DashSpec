@@ -76,7 +76,7 @@ export function ganttDisplayBins(lane,model,maxBins=240){
  let byModel=displayBinCache.get(lane);if(!byModel){byModel=new WeakMap();displayBinCache.set(lane,byModel)}let bySize=byModel.get(model);if(!bySize){bySize=new Map();byModel.set(model,bySize)}if(bySize.has(maxBins))return bySize.get(maxBins);
  const start=Date.parse(model.startDate+"T00:00:00Z"),duration=model.days*DAY,step=duration/maxBins;
  if(!Number.isFinite(start)||!Number.isFinite(duration)||duration<=0)throw Error("Invalid display range");
- const bins=new Map();
- for(const s of lane.intervals){const a=Math.max(0,(s.startMs??Date.parse(s.start))-start),b=Math.min(duration,(s.endMs??Date.parse(s.end))-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;const v=bins.get(i)??{index:i,minutes:0,preliminaryMinutes:0};v.minutes+=overlap;if(s.preliminary)v.preliminaryMinutes+=overlap;bins.set(i,v)}}
- const result=[...bins.values()].sort((a,b)=>a.index-b.index).map(v=>({...v,left:v.index/maxBins*100,width:100/maxBins,coverage:Math.min(1,v.minutes/(step/60000))}));bySize.set(maxBins,result);return result;
+ const minutes=new Float64Array(maxBins),preliminary=new Float64Array(maxBins);
+ for(const s of lane.intervals){const a=Math.max(0,(s.startMs??Date.parse(s.start))-start),b=Math.min(duration,(s.endMs??Date.parse(s.end))-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;minutes[i]+=overlap;if(s.preliminary)preliminary[i]+=overlap}}
+ const result=[];for(let i=0;i<maxBins;i++){if(!minutes[i])continue;result.push({index:i,minutes:minutes[i],preliminaryMinutes:preliminary[i],left:i/maxBins*100,width:100/maxBins,coverage:Math.min(1,minutes[i]/(step/60000))})}bySize.set(maxBins,result);return result;
 }
