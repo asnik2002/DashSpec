@@ -84,7 +84,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 @media(max-width:650px){.executive-grid{grid-template-columns:1fr}}
 .chart-fullscreen{float:right;font-size:17px;min-width:34px;padding:4px 7px;margin:0 0 6px 8px;line-height:1}
 .chart-expanded{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;overflow:auto!important;background:var(--surface)!important;margin:0!important;padding:18px!important}
-.chart-expanded::backdrop{background:var(--bg)}.chart-expanded canvas{width:100%!important;height:min(74vh,calc(100vh - 140px))!important;object-fit:contain}.chart-expanded .heat-scroll,.chart-expanded .rank-list,.chart-expanded .table-wrap{max-height:78vh!important}.chart-expanded .utility-donut{width:min(50vh,360px);height:min(50vh,360px)}.chart-expanded .utility-columns button{grid-template-rows:24px min(60vh,500px) auto}
+.chart-expanded::backdrop{background:var(--bg)}.chart-expanded canvas{width:100%!important;height:var(--fullscreen-plot-height,calc(100dvh - 120px))!important;object-fit:contain}.chart-expanded .heat-scroll,.chart-expanded .rank-list,.chart-expanded .table-wrap{max-height:var(--fullscreen-plot-height,calc(100dvh - 120px))!important}.chart-expanded .utility-donut{width:min(50vh,360px);height:min(50vh,360px)}.chart-expanded .utility-columns button{grid-template-rows:24px var(--fullscreen-plot-height,calc(100dvh - 160px)) auto}
 .report-position{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.report-position input{max-width:75px}
 .agent-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.agent-form label{display:grid;gap:5px}.agent-form input{min-width:0}.brand-home{padding:4px;border:0;margin-right:2px}
 
@@ -187,7 +187,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 
 .startup-tile{min-height:82px;padding:10px;gap:5px}.startup-tile ol{line-height:1.3}.startup-overview{gap:9px}#subtitle:empty{display:none}.filters label:has(#channel){margin-left:auto;min-width:0}.filters #channel{width:100px;min-width:0}.filters #product{width:110px;min-width:0}.filters #drillBack{min-width:28px;padding:4px 7px}#footer{position:sticky;bottom:0;background:var(--bg);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;font-size:11px}#footer .notice{margin:0;padding:2px 4px;border:0;display:flex;flex-wrap:wrap;gap:6px}#updateRate{color:var(--accent)}
 
-.report-matrix .heat-period-max{font-weight:700;color:var(--accent);text-align:center;white-space:nowrap}.report-panel:empty{display:none}.chart-expanded .report-plot canvas{height:clamp(240px,70vh,900px)!important;object-fit:fill}.chart-expanded .report-plot{width:100%}
+.report-matrix .heat-period-max{font-weight:700;color:var(--accent);text-align:center;white-space:nowrap}.report-panel:empty{display:none}.chart-expanded .report-plot canvas{height:var(--fullscreen-plot-height,calc(100dvh - 120px))!important;object-fit:fill}.chart-expanded .report-plot{width:100%}
 
 .report-matrix.compact-program-heat th.heat-max-header,.report-matrix.compact-program-heat td.heat-period-max{width:27px;min-width:27px!important;max-width:27px;padding:1px!important;text-align:center;white-space:nowrap}.compact-program-heat th:nth-child(2){min-width:110px;text-align:left}.compact-program-heat .heat-cell{min-height:13px!important;padding:0 2px!important;line-height:12px}.compact-program-heat tbody th{padding:0 3px!important;line-height:13px}.program-peak-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.program-peak-heading h3{margin:0}.program-peak-heading span{font-size:11px;color:var(--muted)}.program-concurrent-detail{margin-top:4px;align-items:start}.program-concurrent-detail .concurrent-user-list h3{margin:0 0 4px}.program-day-gantt:empty{display:none}.program-day-gantt{margin-top:8px;min-width:0}
 
@@ -196,7 +196,7 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .concurrent-user-list th,.concurrent-user-list td{height:13px!important;min-height:13px!important;padding:0 4px!important;line-height:11px!important;font-size:10px!important}
 .concurrent-user-list .user-history-link{min-height:12px!important;height:12px!important;padding:0 2px!important;line-height:11px!important;font-size:10px!important}
 .copy-user-list{height:18px!important;min-height:18px!important;max-height:18px!important;padding:0 4px!important;line-height:16px!important;font-size:11px!important;vertical-align:middle}
-.poll-gantt.chart-expanded .gantt-scroll{max-height:calc(100vh - 170px)!important;height:calc(100vh - 170px)!important}
+.poll-gantt.chart-expanded .gantt-scroll{max-height:var(--fullscreen-plot-height,calc(100dvh - 170px))!important;height:var(--fullscreen-plot-height,calc(100dvh - 170px))!important}
 .poll-gantt.chart-expanded .gantt-grid{min-width:1100px}
 .poll-gantt.chart-expanded .gantt-ticks{font-size:10px}
 
@@ -261,7 +261,7 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .source-table[data-density] thead th.source-pinned{position:sticky;top:auto}
 
 /* Fullscreen analysis: retain room for chart data, rather than stretching a bitmap. */
-.chart-expanded .report-canvas,.chart-expanded .report-plot canvas{height:clamp(240px,48vh,650px)!important;object-fit:fill}
+.chart-expanded .report-canvas,.chart-expanded .report-plot canvas{height:var(--fullscreen-plot-height,calc(100dvh - 120px))!important;object-fit:fill}
 .fullscreen-details[hidden]{display:none!important}
 .fullscreen-details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
 .fullscreen-details .table-wrap{max-height:38vh!important;overflow:auto}
@@ -328,3 +328,5 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 
 /* Compact report-source selector; keep usable width on narrow screens. */
 #enterpriseMode{width:20%;min-width:150px;max-width:100%;flex:0 1 20%;box-sizing:border-box}
+
+.chart-expanded{height:100dvh!important;box-sizing:border-box;overscroll-behavior:contain}.chart-expanded .utility-tree-scroll{max-height:var(--fullscreen-plot-height,calc(100dvh - 120px))!important;overflow:auto}.chart-expanded .utility-legend{max-height:var(--fullscreen-plot-height,calc(100dvh - 120px))}.chart-expanded .utility-donut{width:min(var(--fullscreen-plot-height,80vh),55vw);height:min(var(--fullscreen-plot-height,80vh),55vw)}
