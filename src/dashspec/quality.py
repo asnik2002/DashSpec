@@ -133,8 +133,13 @@ def resolve(profile, observations, *, as_of, target):
         for item in series[1:]:
             if item["reason"]=="eligible" and item["observation"]["coverage"]==first["observation"]["coverage"]:
                 d=item["observation"]["value"]-base
+                validate_number(d)
+                # Divide before multiplying to avoid an artificial overflow of
+                # the numerator when the actual relative percentage is finite.
+                relative=(d/base)*100 if base!=0 else None
+                validate_number(relative)
                 deltas.append({"source":item["source"],"delta":d,"absolute":abs(d),
-                               "relative_percent":100*d/base if base!=0 else None})
+                               "relative_percent":relative})
     return {"profile_revision":profile["revision"],"mode":mode,"series":series,"deltas":deltas,
             "selected":chosen,"value":chosen["observation"]["value"] if chosen else None,
             "reason":("primary" if chosen is first else "fallback:"+first["reason"]) if chosen else

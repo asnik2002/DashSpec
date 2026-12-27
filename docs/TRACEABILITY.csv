@@ -173,3 +173,6 @@ M23-FR-001,docs/modules/M23.md,PASS,Fixture old receipt replay after newer check
 M05-FR-001,docs/modules/M05.md,PASS,Fixture explicit batch flags and revision payload conflict checks; SQL NOT RUN
 ADS-01-FR-003,docs/REQUIREMENTS.md,PASS,Fixture digest conflict rejection and immutable cursor on failure; real watermark and SQL atomic commit NOT RUN
 M10-FR-003,docs/modules/M10.md,PASS,Fixture historical maturity sequence and closure validation; mutation isolation; production correction NOT RUN
+M02-FR-001,docs/modules/M02.md,PASS,Fixture validated principal and all grants; malformed row scopes rejected and broker reused validator; live auth/API ACL NOT RUN
+M19-FR-002,docs/modules/M19.md,PASS,Fixture snapshot rechecks predicate grants and original search scope including empty and nonempty results; real delivery NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped late revision replay and finite comparison arithmetic; actual reconciliation NOT RUN

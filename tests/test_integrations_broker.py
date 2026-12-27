@@ -100,6 +100,10 @@ class BrokerTests(unittest.TestCase):
     def test_query_injection_and_unauthorized(self):
         for req in (self.query|{"sql":"SELECT *"},self.query|{"organization":"other"},self.query|{"metric":"unapproved"},self.query|{"channel":"GUARD"},self.query|{"from_day":"bad"}):
             with self.assertRaises(ContractError):self.answer(req)
+    def test_malformed_grant_fails_closed_before_broker_scope_check(self):
+        bad=FixturePrincipal("fixture",("fixture-not-a-grant",))
+        with self.assertRaises(ContractError):
+            answer_metric(bad,self.rows,self.query,max_rows=10)
     def test_bounded(self):
         self.assertTrue(self.answer(max_rows=1)["truncated"])
         with self.assertRaises(ContractError):self.answer(max_rows=0)

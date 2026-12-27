@@ -114,3 +114,11 @@ CI manual-only, не запускался: расход hosted runner не со�
 - T10/T11: изоляция истории при append/replay, монотонная последовательность и корректные закрытия, timezone, непредставимые числа. Все входы синтетические.
 - Обязательные SQL transactions/worker kill-restart/actual watermark/API/ACL/real sources/restore/CI/UAT/browser runtime: NOT RUN. Нет новых схем/контрактов/DML или производственных подключений.
 - `node --test tests/*.mjs`: 243/243 PASS, 53.5 s; unchanged UI model/renderer regression, not browser acceptance.
+
+### 27.12.2026 — ACL/snapshot/late-revision negative and integration regression
+- `python -m unittest discover -s tests -q`: 182 PASS; +12 Python tests in test_acl_regression.py and test_integrations_broker.py.
+- T04: malformed fixture principal/grants (including unused), scope IDs and fields/filters; organization-wide grant never inherits missing department ID; scoped config edit cannot widen to organization; broker validates context before its scope check.
+- T15/T29: after grant to predicate is revoked, snapshot delivery fails closed even if requested columns still permitted. Empty and nonempty snapshot search scope reauthorization including explicit department narrowing; no internal predicate values, scopes or arbitrary internal metadata returned. Old fixture snapshots lacking search scope must be regenerated; no production format/migration claimed.
+- T11/T16: large finite relative difference calculation; nonrepresentable absolute/relative result rejected; late correction replay keeps prior as-of stable and foreign scope out.
+- Real endpoint/SSO/AD, row/field SQL ACL, actual report delivery, audit persistence, SQL/real source/UAT/restore/browser tests NOT RUN. No new DDL/frozen contracts or production data.
+- `node --test tests/*.mjs`: 243/243 PASS, 55.7 s; model/Canvas regression only, no browser runtime.

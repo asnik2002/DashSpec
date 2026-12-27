@@ -1,5 +1,5 @@
 """M22 local model-independent fixture broker. Model output is untrusted JSON, never SQL."""
-from .access import authorized_rows, FixturePrincipal
+from .access import authorized_rows, validate_principal
 from .core import ContractError,validate_number,validate_source
 
 METRICS={
@@ -19,7 +19,8 @@ def answer_metric(principal,rows,request,*,max_rows):
     try:a,b=date.fromisoformat(request["from_day"]),date.fromisoformat(request["to_day"])
     except ValueError as e:raise ContractError("invalid date filter") from e
     if a>b or type(max_rows) is not int or not 1<=max_rows<=10000:raise ContractError("invalid request bounds")
-    if not isinstance(principal,FixturePrincipal) or principal.data_mode!="fixture" or not any(g.action=="read" and g.organization==request["organization"] for g in principal.grants):
+    validate_principal(principal)
+    if not any(g.action=="read" and g.organization==request["organization"] for g in principal.grants):
         raise ContractError("scope denied")
     source,channel,unit=METRICS[(request["metric"],request["channel"])]
     filters={"metric":request["metric"],"organization_id":request["organization"],"product":request["product"],"source":source,"channel":channel,"unit":unit}

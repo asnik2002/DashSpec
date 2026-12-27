@@ -1,31 +1,84 @@
-"""M19 fixture report snapshot; trusted row/field grants required at creation and delivery."""
+"""M19 fixture report snapshot; trusted digest and grants required at delivery."""
 import json
 from hashlib import sha256
 from .core import ContractError
-from .access import authorized_rows
+from .access import authorized_rows, eligible_grants, _identifier
+
+_INTERNAL=("organization_id","department_id","day_status","data_mode")
+_STATES=("closed","corrected","provisional","awaiting_close","incomplete")
 
 def _encode(value):
-    return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+    try:
+        return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
+    except (TypeError,ValueError,OverflowError) as e:
+        raise ContractError("invalid report payload") from e
+
+def _required(fields,filters):
+    if not isinstance(fields,(tuple,list)) or not fields or any(not _identifier(f) for f in fields) or len(set(fields))!=len(fields):
+        raise ContractError("invalid report fields")
+    if not isinstance(filters,dict) or any(not _identifier(k) for k in filters):
+        raise ContractError("invalid report filters")
+    if any(k in filters and not _identifier(filters[k]) for k in ("organization_id","department_id")):
+        raise ContractError("explicit report scope IDs required")
+    return tuple(dict.fromkeys((*fields,*_INTERNAL,*filters)))
+
+def _versions(report_id,data_version,metric_versions):
+    if not _identifier(report_id) or not _identifier(data_version) or not isinstance(metric_versions,dict) or not metric_versions or any(not _identifier(k) or not _identifier(v) for k,v in metric_versions.items()):
+        raise ContractError("explicit report version required")
+
+def _scopes(grants,filters):
+    # Results disclose absence too. Record the authorized search universe,
+    # narrowed only by explicit scope filters, and recheck it before delivery.
+    org=filters.get("organization_id")
+    dept=filters.get("department_id")
+    return sorted({(g.organization,g.department if g.department is not None else dept)
+                   for g in grants if (org is None or org==g.organization) and
+                   (dept is None or g.department is None or dept==g.department)},
+                  key=lambda x:(x[0],x[1] is not None,x[1] or ""))
 
 def snapshot_report(principal,rows,*,fields,filters,data_version,metric_versions,report_id):
-    if not report_id or not data_version or not metric_versions:raise ContractError("explicit report version required")
-    # Keep stored snapshot scope internally for re-authorization at delivery. These
-    # fields must be explicitly authorized too; never trust a caller-supplied scope.
-    required=tuple(dict.fromkeys((*fields,"organization_id","department_id","day_status","data_mode")))
+    _versions(report_id,data_version,metric_versions)
+    required=_required(fields,filters)
+    grants=eligible_grants(principal,action="export",fields=required,filters=filters)
+    scopes=_scopes(grants,filters)
+    if not scopes:
+        raise ContractError("report scope denied")
+    # Retain predicate columns internally; never return them unless requested.
     selected=authorized_rows(principal,rows,action="export",fields=required,filters=filters)
-    if any(r["day_status"] not in ("closed","corrected","provisional","awaiting_close","incomplete") for r in selected):raise ContractError("invalid day status")
-    if not fields or len(set(fields))!=len(fields):raise ContractError("invalid report fields")
+    if any(r["day_status"] not in _STATES for r in selected):
+        raise ContractError("invalid day status")
     payload={"report_id":report_id,"data_version":data_version,"metric_versions":metric_versions,
-             "fields":list(dict.fromkeys((*fields,"day_status"))),"filters":filters,"rows":selected}
+             "fields":list(dict.fromkeys((*fields,"day_status"))),"filters":filters,"rows":selected,
+             "search_scopes": scopes}
     encoded=_encode(payload)
     return encoded,sha256(encoded).hexdigest()
 
 def deliver_json(principal,encoded,expected_digest):
-    if sha256(encoded).hexdigest()!=expected_digest:raise ContractError("snapshot integrity mismatch")
-    snap=json.loads(encoded)
-    required=tuple(dict.fromkeys((*snap["fields"],"organization_id","department_id","data_mode")))
-    allowed=authorized_rows(principal,snap["rows"],action="export",fields=required)
-    if len(allowed)!=len(snap["rows"]):raise ContractError("snapshot no longer fully authorized")
-    result={k:v for k,v in snap.items() if k not in ("rows","filters")}
+    if not isinstance(encoded,bytes) or sha256(encoded).hexdigest()!=expected_digest:
+        raise ContractError("snapshot integrity mismatch")
+    try:
+        snap=json.loads(encoded)
+    except (ValueError,UnicodeError) as e:
+        raise ContractError("invalid snapshot") from e
+    if not isinstance(snap,dict) or not {"report_id","data_version","metric_versions","fields","filters","rows"}<=snap.keys() or not isinstance(snap["rows"],list):
+        raise ContractError("invalid snapshot")
+    _versions(snap["report_id"],snap["data_version"],snap["metric_versions"])
+    required=_required(snap["fields"],snap["filters"])
+    if "day_status" not in snap["fields"]:
+        raise ContractError("day status required")
+    grants=eligible_grants(principal,action="export",fields=required,filters=snap["filters"])
+    scopes=snap.get("search_scopes")
+    if not isinstance(scopes,list) or not scopes:
+        raise ContractError("snapshot scope missing; regenerate")
+    for scope in scopes:
+        if (not isinstance(scope,list) or len(scope)!=2 or not _identifier(scope[0])
+                or (scope[1] is not None and not _identifier(scope[1]))
+                or not any(g.organization==scope[0] and (g.department is None or g.department==scope[1]) for g in grants)):
+            raise ContractError("snapshot search scope no longer authorized")
+    allowed=authorized_rows(principal,snap["rows"],action="export",fields=required,filters=snap["filters"])
+    if len(allowed)!=len(snap["rows"]) or any(r["day_status"] not in _STATES for r in allowed):
+        raise ContractError("snapshot no longer fully authorized")
+    # Explicit allow-list: no internal scope, predicate fields or arbitrary metadata.
+    result={k:snap[k] for k in ("report_id","data_version","metric_versions","fields")}
     result["rows"]=[{k:r[k] for k in snap["fields"]} for r in allowed]
     return _encode(result)

@@ -1,6 +1,8 @@
 """M02 offline authorization reference; not an identity provider or live server."""
 from dataclasses import dataclass
 from .core import ContractError
+from copy import deepcopy
+from collections.abc import Mapping
 
 @dataclass(frozen=True)
 class FixtureGrant:
@@ -15,40 +17,69 @@ class FixturePrincipal:
     grants: tuple[FixtureGrant, ...]
     data_mode: str = "fixture"
 
+_ROW_ACTIONS=("read","export","compare")
+_CHANGE_ACTIONS=("edit_priority","edit_mapping")
+
+def _identifier(value):
+    return isinstance(value,str) and bool(value.strip())
+
+def validate_principal(principal):
+    """Validate fixture authorization context as a whole, even unused grants."""
+    if not isinstance(principal,FixturePrincipal) or principal.data_mode!="fixture" or not _identifier(principal.principal) or not isinstance(principal.grants,tuple):
+        raise ContractError("fixture principal required")
+    for g in principal.grants:
+        if (not isinstance(g,FixtureGrant) or g.action not in (*_ROW_ACTIONS,*_CHANGE_ACTIONS)
+                or not _identifier(g.organization) or (g.department is not None and not _identifier(g.department))
+                or not isinstance(g.fields,frozenset) or any(not _identifier(f) for f in g.fields)):
+            raise ContractError("invalid fixture grant")
+    return principal
+
+def eligible_grants(principal, *, action, fields, filters=None):
+    validate_principal(principal)
+    if action not in _ROW_ACTIONS:
+        raise ContractError("unsupported action")
+    if isinstance(fields,(str,bytes)) or not isinstance(fields,(tuple,list)):
+        raise ContractError("explicit unique fields required")
+    if not fields or any(not _identifier(f) for f in fields) or len(set(fields))!=len(fields):
+        raise ContractError("explicit unique fields required")
+    if filters is not None and (not isinstance(filters,Mapping) or any(not _identifier(k) for k in filters)):
+        raise ContractError("invalid filters")
+    required=set(fields)|set(filters or {})
+    grants=tuple(g for g in principal.grants if g.action==action and required<=g.fields)
+    if not grants:
+        raise ContractError("action or field access denied")
+    return grants
+
 def authorized_rows(principal, rows, *, action, fields, filters=None):
     """Apply row AND field grants before filtering or projection.
     Caller must supply trusted fixture grants, never grants from request payload.
-    No wildcard implicit scope; organization-level grants explicitly use department=None.
+    Organization-level grants explicitly use department=None; rows require real scope IDs.
     """
-    if not isinstance(principal, FixturePrincipal) or principal.data_mode != "fixture":
-        raise ContractError("fixture principal required")
-    if action not in ("read", "export", "compare"):
-        raise ContractError("unsupported action")
-    fields=tuple(fields); filters=dict(filters or {})
-    if not fields or len(set(fields))!=len(fields) or any(not isinstance(f,str) or not f for f in fields):
-        raise ContractError("explicit unique fields required")
+    grants=eligible_grants(principal,action=action,fields=fields,filters=filters)
+    filters=dict(filters or {})
     required=set(fields)|set(filters)
-    grants=[g for g in principal.grants if g.action==action and required<=g.fields]
-    if not grants: raise ContractError("action or field access denied")
     result=[]
     for row in rows:
-        if row.get("data_mode")!="fixture": raise ContractError("fixture row required")
+        if not isinstance(row,Mapping) or row.get("data_mode")!="fixture":
+            raise ContractError("fixture row required")
         org,department=row.get("organization_id"),row.get("department_id")
-        if not org or not any(g.organization==org and (g.department is None or g.department==department) for g in grants):
+        if not _identifier(org) or not _identifier(department):
+            raise ContractError("explicit fixture row scope required")
+        if not any(g.organization==org and (g.department is None or g.department==department) for g in grants):
             continue
-        if any(field not in row for field in required): raise ContractError("authorized field missing")
+        if any(field not in row for field in required):
+            raise ContractError("authorized field missing")
         if all(row[k]==v for k,v in filters.items()):
-            from copy import deepcopy
             result.append({k:deepcopy(row[k]) for k in fields})
     return result
 
 def authorize_change(principal, *, action, organization, department):
     """Explicit scope for configuration changes; no role names implicitly grant rights."""
-    if not isinstance(principal,FixturePrincipal) or principal.data_mode!="fixture":
-        raise ContractError("fixture principal required")
-    if action not in ("edit_priority","edit_mapping"):
+    validate_principal(principal)
+    if action not in _CHANGE_ACTIONS:
         raise ContractError("unknown change action")
-    if not organization or not any(g.action==action and g.organization==organization and
-               (g.department is None or g.department==department) for g in principal.grants):
+    if not _identifier(organization) or (department is not None and not _identifier(department)) or not any(
+            g.action==action and g.organization==organization and
+            (g.department is None or g.department==department) for g in principal.grants):
         raise ContractError("change denied")
     return True
