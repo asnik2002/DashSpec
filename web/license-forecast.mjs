@@ -1,17 +1,50 @@
 // License demand projection from five-minute POLL presence observations.
-// This is a planning estimate, not proof of a concurrent license checkout.
+// Planning estimate only; presence is not proof of a concurrent license checkout.
+const DAY=86400000;
+function dateValue(value){
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error("Invalid forecast date");
+ const time=Date.parse(value+"T00:00:00Z");
+ if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==value)throw Error("Invalid forecast date");
+ return time;
+}
+const isoDay=time=>new Date(time).toISOString().slice(0,10);
+function halfYearBefore(time){
+ const end=new Date(time),split=new Date(time);
+ split.setUTCDate(1);split.setUTCMonth(split.getUTCMonth()-6);
+ const last=new Date(split);last.setUTCMonth(last.getUTCMonth()+1);last.setUTCDate(0);
+ split.setUTCDate(Math.min(end.getUTCDate(),last.getUTCDate()));return split.getTime();
+}
 export function licenseForecast(annualReport,source,end,fullDays=2){
- if(!annualReport||annualReport.poll!==true||!Array.isArray(annualReport.groups)||!Array.isArray(source?.products)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||!Number.isInteger(fullDays)||fullDays<1||fullDays>30)throw Error("Invalid annual license forecast input");
- const endTime=Date.parse(end+"T00:00:00Z"),split=new Date(endTime);split.setUTCMonth(split.getUTCMonth()-6);const splitDay=split.toISOString().slice(0,10),byName=new Map(annualReport.groups.map(g=>[g.name,g]));
+ if(!annualReport||annualReport.poll!==true||!Array.isArray(annualReport.groups)||!Array.isArray(source?.products)||!Number.isInteger(fullDays)||fullDays<1||fullDays>30)throw Error("Invalid annual license forecast input");
+ const endTime=dateValue(end),startTime=endTime-364*DAY,splitTime=halfYearBefore(endTime);
+ const byName=new Map();
+ for(const g of annualReport.groups){
+  if(typeof g?.name!=="string"||!g.name.trim()||byName.has(g.name)||!Array.isArray(g.dailyPeaks))throw Error("Invalid or duplicate forecast group");
+  const days=new Map();
+  for(const row of g.dailyPeaks){
+   const time=dateValue(row?.date);
+   if(!Number.isSafeInteger(row.peak)||row.peak<0||typeof row.provisional!=="boolean"||days.has(time))throw Error("Invalid or duplicate daily peak");
+   days.set(time,{...row,time});
+  }
+  byName.set(g.name,[...days.values()].filter(x=>x.time>=startTime&&x.time<=endTime));
+ }
+ const seen=new Set();
  return source.products.map(p=>{
-  const group=byName.get(p.product),days=group?.dailyPeaks??[],valid=days.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isSafeInteger(x.peak)&&x.peak>=0&&x.date<=end);
-  const annualMax=valid.length?Math.max(...valid.map(x=>x.peak)):null,early=valid.filter(x=>x.date<splitDay),recent=valid.filter(x=>x.date>=splitDay),avg=x=>x.length?x.reduce((sum,v)=>sum+v.peak,0)/x.length:null,earlyMean=avg(early),recentMean=avg(recent);
-  const trend=earlyMean>0&&recentMean!==null?Math.min(2,Math.max(1,recentMean/earlyMean)):1;
-  const purchased=p.status!=="fixture-synthetic-entitlement"&&Number.isSafeInteger(p.purchased)&&p.purchased>=0?p.purchased:null;
-  const saturatedDays=purchased>0?valid.filter(x=>x.peak>=purchased).length:0;
-  const reserve=saturatedDays>=fullDays?1.05:1;
-  const forecast=annualMax===null?null:Math.max(annualMax,Math.ceil(annualMax*trend*reserve));
+  if(typeof p?.product!=="string"||!p.product.trim()||seen.has(p.product))throw Error("Invalid or duplicate catalog product");
+  seen.add(p.product);
+  const days=byName.get(p.product)??[],valid=days.filter(x=>!x.provisional),preliminary=days.filter(x=>x.provisional);
+  const peak=xs=>xs.length?xs.reduce((max,x)=>Math.max(max,x.peak),0):null;
+  const annualMax=peak(valid),provisionalPeak=peak(preliminary);
+  const early=valid.filter(x=>x.time<splitTime),recent=valid.filter(x=>x.time>=splitTime),avg=xs=>xs.length?xs.reduce((mean,x,i)=>mean+(x.peak-mean)/(i+1),0):null,earlyMean=avg(early),recentMean=avg(recent);
+  // No extrapolation when one half is absent or growth from a zero baseline is undefined.
+  const trend=earlyMean===null||recentMean===null?null:earlyMean===0?(recentMean===0?1:null):Math.min(2,Math.max(1,recentMean/earlyMean));
+  const synthetic=p.status==="fixture-synthetic-entitlement";
+  const purchased=!synthetic&&Number.isSafeInteger(p.purchased)&&p.purchased>=0?p.purchased:null;
+  const saturatedDays=purchased>0&&valid.length?valid.filter(x=>x.peak>=purchased).length:null;
+  const reserve=saturatedDays===null?null:saturatedDays>=fullDays?1.05:1;
+  const estimate=annualMax===null||trend===null?null:Math.max(annualMax,Math.ceil(annualMax*trend*(reserve??1)));
+  if(estimate!==null&&!Number.isSafeInteger(estimate))throw Error("Forecast outside safe integer range");
   const gap=value=>value===null||purchased===null?null:Math.max(0,value-purchased);
-  return {product:p.product,annualMax,forecast,purchased,supportDue:p.supportDue??null,actualGap:gap(annualMax),forecastGap:gap(forecast),saturatedDays,observedDays:valid.length,earlyMean,recentMean,trend,reserve,purchaseSource:p.status==="fixture-synthetic-entitlement"?"synthetic":"catalog"};
+  return {product:p.product,annualMax,provisionalPeak,forecast:estimate,purchased,supportDue:synthetic?null:p.supportDue??null,actualGap:gap(annualMax),forecastGap:gap(estimate),saturatedDays,observedDays:valid.length,provisionalDays:preliminary.length,earlyMean,recentMean,trend,reserve,purchaseSource:synthetic?"synthetic":purchased===null?"unknown":"catalog",periodFrom:isoDay(startTime),periodTo:end,trendSplit:isoDay(splitTime)};
  });
 }

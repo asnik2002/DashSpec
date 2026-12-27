@@ -186,3 +186,8 @@ ADS-01-FR-007,tests/test_poll_maturity_cache.py,PASS,Fixture closed-only guard r
 M13-FR-001,tests/test_source_pager.mjs,PASS,Immutable scoped fixture selection and pager cache; page/CSV conservation; real browser/server pagination and ACL NOT RUN
 ADS-02-FR-008,tests/test_source_pager.mjs,PASS,Fixture page-size and direct page index model; filter/sort changes recalculate; actual UI NOT RUN
 ADS-02-FR-008,tests/test_heat_palette.mjs,PASS,Integrated nine preset IDs and explicit foreground with automatic fallback; actual browser NOT RUN
+M13-FR-001,tests/test_source_columns.mjs,PASS,Fixture source column order width pin typed format density highlight and raw CSV conservation; actual browser and API ACL NOT RUN
+ADS-02-FR-008,tests/test_source_columns.mjs,PASS,Fixture local settings v1 to v2 migration and DOM-call save/render; actual browser NOT RUN
+M17-FR-001,web/license-forecast.test.mjs,PASS,Fixture conditional reserve unknown purchased capacity and support; no real procurement or entitlement action
+M18-FR-001,web/license-forecast.test.mjs,PASS,Fixture 365 day window clamped half year and missing baseline reject; provisional excluded and actual backtest NOT RUN
+ADS-01-FR-005,tests/test_web_model.mjs,PASS,Fixture daily peak explicitly carries preliminary maturity; actual source maturity NOT RUN

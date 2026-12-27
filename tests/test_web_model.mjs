@@ -331,6 +331,8 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
     replaceChildren(...nodes){this.children=[];this.append(...nodes)}
     replaceWith(n){const i=this.parent.children.indexOf(this);this.parent.children[i]=n;n.parent=this.parent}
     setAttribute(k,v){(this.attrs??={})[k]=v} addEventListener(k,cb){this.listeners[k]=cb} setPointerCapture(){}
+    get isConnected(){return this.tag==="main"||Boolean(this.parent?.children.includes(this)&&this.parent.isConnected)}
+    get clientHeight(){return Number.parseInt(this.style.height)||300}
     getBoundingClientRect(){return {left:0}}
     querySelector(){return null} querySelectorAll(){return []} closest(){return null} get options(){return this.children} get firstChild(){return this.children[0]}
     getContext(){this.canvasMock=fakeCanvas();return this.canvasMock.ctx}
@@ -739,7 +741,7 @@ test("raw source fields and privacy: all five agent fields preserved in 20-field
   const raw=createAgentFixture();
   raw.forEach((r,i)=>{const p=sourceFixture.processes[i];assert.deepEqual([p.time,p.user,p.device,p.process,p.cpu],[r.sample_time,r.user_name,r.computer_name,r.executable_name,r.cpu_percent]);assert.equal(p.eventId,"fixture-agent-"+i);assert.equal(p.foreground,null);assert.equal(p.window,null);assert.match(p.account,/^DEMO\\DEMO-U\d+$/)});
   assert.ok(sourceFixture.products.every(p=>p.status==="fixture-synthetic-entitlement"&&Number.isInteger(p.purchased)&&p.purchased>0));
-  assert.ok(sourceFixture.utilities.every(r=>/^DEMO-U\d+$/.test(r.user)&&/^DEMO-PC\d+$/.test(r.device)));
+  assert.ok(sourceFixture.utilities.every(r=>/^DEMO-U\d+$/.test(r.user)&&/^DEMO-(?:CAD|SPI|SPPID|SPID)-PC\d+$/.test(r.device)));
 });
 test("source table scope and source isolation, unavailable diagnostic records stay empty",()=>{
   for(const key of ["guard","sessions","flex"]){const rows=selectSourceRows(sourceFixture,reportData,key,rf);assert.equal(rows.length,4320);assert.ok(rows.every(r=>r.source===dataTables[key].channel))}
@@ -944,6 +946,10 @@ test("daily and period concurrent peak counts PC/VDI separately, unique users on
  const d={data_mode:"fixture",business_day:"2026-12-26",metrics},f={...rf,from:a,to:c};
  const m=buildReport(d,f,"programs"),cells=m.matrix.find(g=>g.name==="CAD").cells;
  assert.deepEqual(cells.map(x=>heatMeasure(x,true,"concurrent")),[2,0,null]);
+ assert.deepEqual(m.groups.find(g=>g.name==="CAD").dailyPeaks,[{date:a,peak:2,provisional:false},{date:b,peak:0,provisional:false}]);
+ const provisional={...make("2026-12-26",500,"CAD","U","PC",1),day_status:"provisional"};
+ const recent=buildReport({...d,metrics:[...metrics,provisional]},{...f,to:"2026-12-26"},"programs");
+ assert.equal(recent.groups.find(g=>g.name==="CAD").dailyPeaks.at(-1).provisional,true);
  assert.equal(heatMeasure(m.crossMatrix.rows.find(g=>g.name==="CAD").cells[m.crossMatrix.columns.indexOf("U")],true,"concurrent"),2);assert.equal(heatMeasure(m.crossMatrix.rows.find(g=>g.name==="CAD").cells[m.crossMatrix.columns.indexOf("V")],true,"concurrent"),null);
  assert.equal(periodConcurrentPeak(cells),2);assert.equal(periodConcurrentPeak([cells[1]]),0);assert.equal(periodConcurrentPeak([cells[2]]),null);
  assert.equal(dailyConcurrentPresence(d,f,"CAD",a).peak,2);

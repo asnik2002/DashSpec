@@ -1,7 +1,7 @@
 import {paintHeatCell,heatPaletteControl,heatLegend,validateHeatColor,defaultHeatPalette} from "./heat-palette.mjs";
 import {bindSectionDrag,applyFormLayout,defaultSectionLayout,validateSectionLayout,sectionPosition,moveSection,readSectionLayout,writeSectionLayout} from "./section-layout.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
-import {defaultSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv} from "./source-profile.mjs";
+import {defaultSourceProfile,encodeSourceProfile,decodeSourceProfile,exportSourceCsv,sourceColumnLayout,moveSourceColumn,sourceFormats,sourceCellValue,sourceCellHighlight} from "./source-profile.mjs";
 import {defaultExecutiveConfig,executivePresentation,validateExecutiveConfig} from "./executive-settings.mjs";
 // Original, local read-only tables and reports; fixture only. No requests or external assets.
 import {dataTables,selectSourceRows,createSourcePager,utilitySummary,utilityHourMatrix,executiveSummary} from "./source-data.mjs";
@@ -15,7 +15,7 @@ function installLinkedSelection(root){if(!root||linkedSelectionRoots.has(root))r
 const profileKey=id=>"dashspec.fixture.source-table.v1."+id;
 const asState=p=>({...p,page:0,visible:new Set(p.visible)});
 function getState(id,key){if(!tableStates.has(id)){let p=defaultSourceProfile(key);try{const raw=localStorage.getItem(profileKey(id));if(raw)p=decodeSourceProfile(key,raw)}catch{}tableStates.set(id,asState(p))}return tableStates.get(id)}
-const toProfile=state=>({visible:[...state.visible],size:state.size,query:state.query,sort:state.sort});
+const toProfile=state=>({visible:[...state.visible],size:state.size,query:{...state.query},sort:{...state.sort},columns:structuredClone(state.columns),density:state.density});
 let selectedTable="processes",utilityFilters={};
 export function resetSourceControls(){tableStates.clear();for(const key of Object.keys(dataTables))tableStates.set("sources:"+key,asState(defaultSourceProfile(key)));tableStates.set("utilities:utilities",asState(defaultSourceProfile("utilities")));tableStates.set("utility-raw:utilities",asState(defaultSourceProfile("utilities")));utilityFilters={};selectedTable="processes"}
 function renderTable(host,rows,key,lang,namespace,exportCsv){
@@ -32,11 +32,13 @@ function renderTable(host,rows,key,lang,namespace,exportCsv){
  const restore=button(L("Загрузить сохранённый вид","Load saved view"),()=>{try{const raw=localStorage.getItem(profileKey(namespace+":"+key));if(!raw)throw Error(L("Нет сохранённого вида","No saved view"));tableStates.set(namespace+":"+key,asState(decodeSourceProfile(key,raw)));host.replaceChildren();renderTable(host,rows,key,lang,namespace,exportCsv)}catch(e){message.textContent=e.message}});
  const csv=button(L("CSV: все найденные строки","CSV: all matching rows"),()=>{try{const url=URL.createObjectURL(new Blob([exportCsv(toProfile(state))],{type:"text/csv;charset=utf-8"})),a=el("a");a.href=url;a.download="DashSpec_fixture_"+key+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){message.textContent=e.message}});csv.disabled=!exportCsv||def.unavailable;
  bar.append(count,sizeLabel,choices,clear,save,restore,csv,message);host.append(bar);
- const wrap=el("div",undefined,"table-wrap source-table-wrap"),table=el("table",undefined,"source-table");table.dataset.sourceTable="true";table.setAttribute("aria-label",def[lang==="en"?"en":"ru"]);
- const head=el("thead"),hr=el("tr"),fr=el("tr"),body=el("tbody"),visible=[...state.visible].map(key=>def.columns.find(c=>c.key===key)),buttons=[];
+ const wrap=el("div",undefined,"table-wrap source-table-wrap"),table=el("table",undefined,"source-table");table.dataset.sourceTable="true";table.dataset.density=state.density;table.setAttribute("aria-label",def[lang==="en"?"en":"ru"]);
+ const head=el("thead"),hr=el("tr"),fr=el("tr"),body=el("tbody"),layout=sourceColumnLayout(key,toProfile(state)),visible=layout.map(item=>({...def.columns.find(c=>c.key===item.id),...item})),buttons=[];
+ const colgroup=el("colgroup");for(const c of visible){const col=el("col");col.style.width=c.width+"px";colgroup.append(col)}table.style.width=visible.reduce((n,c)=>n+c.width,0)+"px";table.append(colgroup);
+ const styleCell=(cell,c)=>{cell.style.width=cell.style.minWidth=cell.style.maxWidth=c.width+"px";if(c.pinned){cell.classList.add("source-pinned");cell.style.left=c.left+"px"}};
  for(const c of visible){
-  const th=el("th"),b=button(title(c),()=>{state.sort={key:c.key,direction:state.sort.key===c.key?-state.sort.direction:1};state.page=0;draw()});b.title=L("Сортировать: ","Sort: ")+title(c);th.append(b);hr.append(th);buttons.push([c,b,th]);
-  const ft=el("th"),i=el("input");i.type="search";i.maxLength=200;i.value=state.query[c.key]??"";i.placeholder=L("Фильтр","Filter");i.setAttribute("aria-label",L("Фильтр: ","Filter: ")+title(c));i.oninput=()=>{state.query[c.key]=i.value;state.page=0;draw()};ft.append(i);fr.append(ft)
+  const th=el("th"),b=button(title(c),()=>{state.sort={key:c.key,direction:state.sort.key===c.key?-state.sort.direction:1};state.page=0;draw()});b.title=L("Сортировать: ","Sort: ")+title(c);styleCell(th,c);th.append(b);hr.append(th);buttons.push([c,b,th]);
+  const ft=el("th"),i=el("input");i.type="search";i.maxLength=200;i.value=state.query[c.key]??"";i.placeholder=L("Фильтр","Filter");i.setAttribute("aria-label",L("Фильтр: ","Filter: ")+title(c));i.oninput=()=>{state.query[c.key]=i.value;state.page=0;draw()};styleCell(ft,c);ft.append(i);fr.append(ft)
  }
  head.append(hr,fr);table.append(head,body);wrap.append(table);host.append(wrap);
  const pager=el("div",undefined,"pager"),first=button("«",()=>{state.page=0;draw()}),prev=button("‹",()=>{state.page--;draw()}),label=el("span"),next=button("›",()=>{state.page++;draw()}),last=button("»",()=>{state.page=endPage;draw()});let endPage=0;
@@ -50,7 +52,7 @@ function renderTable(host,rows,key,lang,namespace,exportCsv){
   count.textContent=L("Найдено: ","Matched: ")+format(p.total,lang)+" / "+format(rows.length,lang);
   jump.value=p.page+1;jump.max=p.last+1;jump.disabled=p.last===0;label.textContent=(p.page+1)+" / "+(p.last+1);first.disabled=prev.disabled=p.page===0;next.disabled=last.disabled=p.page===p.last;
   for(const [c,b,th] of buttons){const active=c.key===state.sort.key;b.textContent=title(c)+(active?(state.sort.direction===1?" ↑":" ↓"):"");th.setAttribute("aria-sort",active?(state.sort.direction===1?"ascending":"descending"):"none")}
-  body.replaceChildren(...p.rows.map(r=>{const tr=el("tr");for(const c of visible){const v=format(r[c.key],lang),td=el("td",v);td.title=v;tr.append(td)}return tr}));
+  body.replaceChildren(...p.rows.map(r=>{const tr=el("tr");for(const c of visible){const raw=r[c.key],v=sourceCellValue(c.key,raw,c,lang),td=el("td",v),mark=sourceCellHighlight(raw,c);styleCell(td,c);if(mark)td.classList.add("source-highlight-"+mark);td.title=raw==null?v:String(raw);tr.append(td)}return tr}));
   if(!p.rows.length){const tr=el("tr"),td=el("td",L("Нет записей","No records"));td.colSpan=visible.length;tr.append(td);body.append(tr)}
  }
  size.onchange=()=>{state.size=Number(size.value);state.page=0;draw()};const panel=host.closest(".source-panel");if(panel){const old=fullscreenHandlers.get(panel);if(old)panel.removeEventListener("dashspec-fullscreen",old);const handler=()=>{state.page=0;draw()};fullscreenHandlers.set(panel,handler);panel.addEventListener("dashspec-fullscreen",handler)}draw();
@@ -60,13 +62,27 @@ export function renderSourcePreferences(host,view,lang,onApply){
  const keys=view==="sources"?Object.keys(dataTables).filter(k=>k!=="utilities"):["utilities"],choose=el("select");
  for(const key of keys){const opt=el("option",dataTables[key][lang==="en"?"en":"ru"]);opt.value=key;choose.append(opt)}
  choose.value=view==="sources"?selectedTable:"utilities";const field=el("div",undefined,"settings-controls");host.append(el("h4",L("Настройки таблицы","Table settings")),choose,field);
- function draw(){field.replaceChildren();const key=choose.value,state=getState(namespace+":"+key,key),draft=toProfile(state),cols=dataTables[key].columns;
+ function draw(){field.replaceChildren();const key=choose.value,state=getState(namespace+":"+key,key);let draft=toProfile(state);const cols=dataTables[key].columns;
   const label=(s,input)=>{const l=el("label",s);l.append(input);field.append(l)};
   const size=el("select");for(const n of [25,50,100,200]){const o=el("option",String(n));o.value=n;size.append(o)}size.value=draft.size;size.onchange=()=>draft.size=Number(size.value);label(L("Строк на странице","Rows per page"),size);
   const sort=el("select"),direction=el("select");for(const v of [1,-1]){const o=el("option",v===1?L("По возрастанию","Ascending"):L("По убыванию","Descending"));o.value=v;direction.append(o)}direction.value=draft.sort.direction;direction.onchange=()=>draft.sort.direction=Number(direction.value);
   function sorts(){sort.replaceChildren(...cols.filter(c=>draft.visible.includes(c.key)).map(c=>{const o=el("option",c[lang==="en"?"en":"ru"]);o.value=c.key;return o}));if(!draft.visible.includes(draft.sort.key))draft.sort.key=draft.visible[0];sort.value=draft.sort.key}sorts();sort.onchange=()=>draft.sort.key=sort.value;label(L("Сортировка","Sort"),sort);label(L("Направление","Direction"),direction);
-  for(const c of cols){const wrap=el("div",undefined,"report-toolbar"),i=el("input");i.type="checkbox";i.checked=draft.visible.includes(c.key);const cap=el("label",c[lang==="en"?"en":"ru"]);cap.prepend(i);const q=el("input");q.type="search";q.maxLength=200;q.placeholder=L("Фильтр","Filter");q.value=draft.query[c.key]??"";q.disabled=!i.checked;
-    i.onchange=()=>{if(i.checked)draft.visible.push(c.key);else if(draft.visible.length>1){draft.visible=draft.visible.filter(k=>k!==c.key);delete draft.query[c.key];q.value=""}else{i.checked=true;return}q.disabled=!i.checked;sorts()};q.onchange=()=>{if(i.checked){if(q.value)draft.query[c.key]=q.value;else delete draft.query[c.key]}};wrap.append(cap,q);field.append(wrap)}
+  const density=el("select");for(const [v,n] of [["compact",L("Компактная","Compact")],["normal",L("Обычная","Normal")],["comfortable",L("Свободная","Comfortable")]]){const o=el("option",n);o.value=v;density.append(o)}density.value=draft.density;density.onchange=()=>draft.density=density.value;label(L("Плотность строк","Row density"),density);
+  const columnBox=el("div",undefined,"report-config-grid");field.append(columnBox);
+  function drawColumns(){columnBox.replaceChildren();const ids=[...draft.visible,...cols.map(c=>c.key).filter(id=>!draft.visible.includes(id))];
+   for(const id of ids){const c=cols.find(x=>x.key===id),setting=draft.columns[id],wrap=el("fieldset",undefined,"report-config-card"),i=el("input");wrap.append(el("legend",c[lang==="en"?"en":"ru"]));i.type="checkbox";i.checked=draft.visible.includes(id);const cap=el("label",L("Показывать","Visible"));cap.prepend(i);wrap.append(cap);
+    const add=(caption,control)=>{const l=el("label",caption);l.append(control);wrap.append(l)};
+    const q=el("input");q.type="search";q.maxLength=200;q.value=draft.query[id]??"";q.disabled=!i.checked;q.oninput=()=>{if(i.checked){if(q.value)draft.query[id]=q.value;else delete draft.query[id]}};add(L("Фильтр","Filter"),q);
+    i.onchange=()=>{if(i.checked)draft.visible.push(id);else if(draft.visible.length>1){draft.visible=draft.visible.filter(k=>k!==id);delete draft.query[id]}else{i.checked=true;return}sorts();drawColumns()};
+    const width=el("input");width.type="number";width.min=64;width.max=600;width.step=4;width.value=setting.width;width.onchange=()=>{const n=Number(width.value);if(Number.isInteger(n)&&n>=64&&n<=600&&n%4===0)setting.width=n;else width.value=setting.width};add(L("Ширина, px","Width, px"),width);
+    const pin=el("input");pin.type="checkbox";pin.checked=setting.pinned;pin.onchange=()=>setting.pinned=pin.checked;add(L("Закрепить слева","Pin left"),pin);
+    const select=(values,selected,change)=>{const z=el("select");for(const [v,n] of values){const o=el("option",n);o.value=v;z.append(o)}z.value=selected;z.onchange=()=>change(z.value);return z};
+    const formatNames={text:L("Исходный","Original"),integer:L("Целый","Integer"),decimal:L("До 2 знаков","Up to 2 decimals"),percent:L("Проценты","Percent")};
+    add(L("Формат","Format"),select(sourceFormats(id).map(v=>[v,formatNames[v]]),setting.format,v=>setting.format=v));
+    add(L("Выделение","Highlight"),select([["none",L("Нет","None")],["missing",L("Нет данных","Missing")],["positive",L("Положительные","Positive")],["negative",L("Отрицательные","Negative")],["zero",L("Нулевые","Zero")]],setting.highlight,v=>setting.highlight=v));
+    const position=el("div",undefined,"report-toolbar");for(const [delta,caption] of [[-1,L("Раньше","Earlier")],[1,L("Позже","Later")]]){const b=button(caption,()=>{try{draft=moveSourceColumn(key,draft,id,delta);sorts();drawColumns()}catch(e){status.textContent=e.message}});const j=draft.visible.indexOf(id);b.disabled=j<0||j+delta<0||j+delta>=draft.visible.length;position.append(b)}wrap.append(position);columnBox.append(wrap);
+   }
+  }drawColumns();
   const status=el("p");status.setAttribute("role","status");const apply=button(L("Сохранить настройки таблицы","Save table settings"),()=>{try{const raw=encodeSourceProfile(key,draft);localStorage.setItem(profileKey(namespace+":"+key),raw);tableStates.set(namespace+":"+key,asState(decodeSourceProfile(key,raw)));if(view==="sources")selectedTable=key;onApply();status.textContent=L("Сохранено локально","Saved locally")}catch(e){status.textContent=e.message}});
   const reset=button(L("Сбросить настройки таблицы","Reset table settings"),()=>{try{const p=defaultSourceProfile(key),raw=encodeSourceProfile(key,p);localStorage.setItem(profileKey(namespace+":"+key),raw);tableStates.set(namespace+":"+key,asState(p));onApply();draw()}catch(e){status.textContent=e.message}});field.append(apply,reset,status);
  }choose.onchange=draw;draw();

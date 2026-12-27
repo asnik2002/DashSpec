@@ -245,6 +245,21 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 
 .source-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.source-panel-heading h2{margin:0;min-width:0}.source-panel-heading>.chart-fullscreen{float:none;flex:none;margin:0}
 
+/* Source table column profiles: fixed widths make cumulative sticky offsets exact. */
+.source-table[data-density]{table-layout:fixed;min-width:0;border-collapse:separate;border-spacing:0}
+.source-table[data-density] th,.source-table[data-density] td{box-sizing:border-box}
+.source-table[data-density] th input{min-width:0;box-sizing:border-box}
+.source-table[data-density=compact] th,.source-table[data-density=compact] td{padding:2px 6px}
+.source-table[data-density=comfortable] th,.source-table[data-density=comfortable] td{padding:10px 12px}
+.source-table .source-pinned{position:sticky;z-index:1;background:var(--surface2);box-shadow:1px 0 var(--line)}
+.source-table thead .source-pinned{z-index:3}
+.source-table td.source-highlight-missing{color:var(--muted);font-weight:600}
+.source-table td.source-highlight-positive{color:#16834a;font-weight:700}
+.source-table td.source-highlight-negative{color:#d94d55;font-weight:700}
+.source-table td.source-highlight-zero{color:var(--accent);font-weight:700}
+.source-table[data-density] thead th{position:static}
+.source-table[data-density] thead th.source-pinned{position:sticky;top:auto}
+
 /* Fullscreen analysis: retain room for chart data, rather than stretching a bitmap. */
 .chart-expanded .report-canvas,.chart-expanded .report-plot canvas{height:clamp(240px,48vh,650px)!important;object-fit:fill}
 .fullscreen-details[hidden]{display:none!important}

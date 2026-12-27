@@ -144,3 +144,15 @@ CI manual-only, не запускался: расход hosted runner не со�
 - `node tools/source_pager_benchmark.mjs`: 302 052 synthetic process rows, 40 page requests ×50; 258.089 ms cold sorted model; 7232.049 ms repeated uncached tablePage; 0.248 ms cached page slicing; identical pages and one sort asserted. Single CPU-only run, no DOM/network/SQL/concurrency; no throughput/SLA claim.
 - Actual UI jump/fullscreen/handlers and keyboard browser acceptance NOT RUN (known browser environment blocker); server pagination/virtualization/SQL/API/ACL/actual sources/restore/CI/UAT NOT RUN. No DDL/contract changes.
 - Интеграция remote 07f488a: исходный focused test FAIL (ожидалось 8 палитр, фактически 9). Проверка теперь требует все 9 конкретных ID, дополнительные teal endpoints и manual/auto foreground/invalid colour; focused suite 4/4 PASS.
+
+### 27.12.2026 — индивидуальные колонки исходных данных
+- `python -m unittest discover -s tests -q`: 199/199 PASS.
+- `node --test tests/*.mjs`: 257/257 PASS. +7 tests (test_source_columns.mjs): v1 migration for all 11 profiles, pin layout/offset with hidden columns, invalid configuration rejection, numeric formatting including unknown/zero/percent, raw CSV conservation and order, incoming fixture category priority/legacy alias, actual settings DOM-call save and table render.
+- Initial integrated remote baseline: 249 PASS, 1 FAIL (obsolete fixture device name); corrected expected naming with explicit synthetic category coverage. DOM call model is not browser runtime; real sticky rendering, row density, visual contrast, fullscreen and keyboard interaction NOT RUN.
+- Real SQL/API/ACL/actual sources/restore/CI/UAT NOT RUN. No new DDL/contract changes. Local configuration only.
+- Incoming 84b8464 fullscreen changes: first full integrated run 256 PASS / 1 FAIL (Canvas model lacked isConnected/clientHeight and skipped repaint). Mock now derives connectivity from attached parent chain and models canvas height; existing drawing assertions retained, focused report smoke PASS. No incoming production UI code changed; real fullscreen rendering NOT RUN.
+
+### 27.12.2026 — повторная интеграция, прогноз
+- Интеграционный baseline c5cdd16 + сохранённая локальная доработка: 199 Python +261 Node PASS, включая 4 входящих tests web/license-forecast.test.mjs.
+- Final: `python -m unittest discover -s tests -q`: 199/199 PASS; `node --test tests/*.mjs web/*.test.mjs`: 266/266 PASS. Включены 7 ранее сохранённых тестов source profile, 4 входящих forecast tests и 5 новых: годовое окно и provisional exclusion, leap month clipping, missing/zero baseline, unknown capacity/TP, invalid/duplicate/unsafe values. Дополнительная assertion группового daily-peak maturity. Manual CI command updated to include incoming web tests; actual CI NOT RUN.
+- Все входы fixture; browser runtime/fullscreen/column sticky interaction и реальный SQL/API/ACL/источники/restore/UAT NOT RUN. Forecast is planning estimate, no verified license capacity or procurement rights.
