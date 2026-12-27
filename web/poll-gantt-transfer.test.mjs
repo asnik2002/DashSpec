@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {packGanttSessions,unpackGanttSessions} from "./poll-gantt-transfer.mjs";
+import {preparePackedGantt,prepareGanttDay,prepareGanttRange} from "./poll-gantt.mjs";
 const rows=[
  {identity:'["AutoCAD","U1","PC1"]',start:"2026-12-27T08:00:00.000Z",end:"2026-12-27T08:05:00.000Z",minutes:5,preliminary:false},
  {identity:'["AutoCAD","U1","PC1"]',start:"2026-12-27T08:05:00.000Z",end:"2026-12-27T08:10:00.000Z",minutes:5,preliminary:true},
@@ -14,3 +15,8 @@ test("packer rejects invalid identity, timestamps, duration and flags",()=>{asse
 test("unpacker rejects inconsistent typed array lengths",()=>{const {packed}=packGanttSessions(rows);assert.throws(()=>unpackGanttSessions({...packed,ends:new Float64Array(1)}))});
 test("unpacker rejects invalid dictionary indices and flags",()=>{const {packed}=packGanttSessions(rows);const badIndex={...packed,identityIndex:new Uint32Array([99,0,1])};assert.throws(()=>unpackGanttSessions(badIndex));const badFlag={...packed,flags:new Uint8Array([0,2,0])};assert.throws(()=>unpackGanttSessions(badFlag))});
 test("structured clone transfer detaches sender buffers and preserves payload",()=>{const {packed,transfer}=packGanttSessions(rows);const clone=structuredClone(packed,{transfer});assert.equal(packed.starts.byteLength,0);assert.deepEqual(unpackGanttSessions(clone),rows)});
+
+test("native packed day matches object calculation",()=>{const {packed}=packGanttSessions(rows);assert.deepEqual(preparePackedGantt(packed,"2026-12-27","2026-12-27",undefined,"day"),prepareGanttDay(rows,"2026-12-27"))});
+test("native packed range matches object calculation including indices",()=>{const {packed}=packGanttSessions(rows);assert.deepEqual(preparePackedGantt(packed,"2026-12-26","2026-12-28"),prepareGanttRange(rows,"2026-12-26","2026-12-28"))});
+test("native packed calculation rejects overlapping sessions",()=>{const {packed}=packGanttSessions([rows[0],rows[0]]);assert.throws(()=>preparePackedGantt(packed,"2026-12-27"))});
+test("native packed calculation clips midnight and merges equivalent identities",()=>{const a={...rows[0],start:"2026-12-26T23:55:00.000Z",end:"2026-12-27T00:05:00.000Z",minutes:10},b={...rows[1],identity:JSON.stringify(JSON.parse(rows[1].identity),null,2)};const input=[a,b];assert.deepEqual(preparePackedGantt(packGanttSessions(input).packed,"2026-12-27","2026-12-27",undefined,"day"),prepareGanttDay(input,"2026-12-27"))});
