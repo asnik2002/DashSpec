@@ -471,7 +471,7 @@ function renderStartupOverview(){
 }
 function render(refreshSettings=true){
  const renderStarted=performance.now();
-  if(!sourceData&&["programs","analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(view))sourceData=createSourceFixture();
+  if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(view))sourceData=createSourceFixture();
   clearError();refreshDrill();$("annotationText").textContent=settings.annotation?tr("annotation")+": "+settings.annotation:"";document.documentElement.dataset.theme=settings.theme;document.documentElement.style.fontSize=settings.fontSize+"px";
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
