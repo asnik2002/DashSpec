@@ -43,6 +43,18 @@ export function readDevicePatterns(){try{return validateDevicePatterns(JSON.pars
 export function saveDevicePatterns(value){const result=validateDevicePatterns(value);localStorage.setItem("dashspec.device-patterns.v1",JSON.stringify(result));return result}
 export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["P&ID","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
+const eventIndexes=new WeakMap();
+const indexedFields=["product","user","device","utility","location","project","hour"];
+function buildEventIndex(rows){
+ const fields=new Map(indexedFields.map(k=>[k,new Map()]));
+ for(let i=0;i<rows.length;i++){const r=rows[i],values={product:r.product,user:r.user,device:r.device,utility:r.utility,location:r.location,project:r.project,hour:r.time.slice(11,13)};
+  for(const key of indexedFields){const value=values[key];if(value===undefined)continue;const map=fields.get(key);let ids=map.get(value);if(!ids)map.set(value,ids=[]);ids.push(i)}
+ }
+ for(const map of fields.values())for(const [key,ids] of map)map.set(key,Uint32Array.from(ids));
+ const times=Uint32Array.from(rows.map((_,i)=>i));return {fields,times};
+}
+function getEventIndex(rows){let index=eventIndexes.get(rows);if(!index){index=buildEventIndex(rows);eventIndexes.set(rows,index)}return index}
+
 export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:i===0?60:i===1?48:i===2?45:i===3?5:i===4?5:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
 export function createSourceFixture(){
  const catalog=createSourceCatalog();
@@ -66,11 +78,19 @@ export function createSourceFixture(){
  for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const rental=i===1,lowUse=i===0||i===2,insideRental=d>=249&&d<=270;const used=rental&&!insideRental?0:Math.floor(p.purchased*((d*13+h*7+i*11)%(lowUse?20:rental?35:96))/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
  for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list)Object.freeze(row);Object.freeze(list)}
  const result=Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
- canonicalSources.add(result);return result;
+ canonicalSources.add(result);eventIndexes.set(processes,buildEventIndex(processes));eventIndexes.set(utilities,buildEventIndex(utilities));return result;
 }
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
  const global=[["product",f.product],["user",f.user],["device",f.device]].filter(([,v])=>v),extra=["utility","location","project","hour","product","user","device"].map(k=>[k,local[k]]).filter(([,v])=>v);
+ const index=eventIndexes.get(rows);
+ if(index){
+  const constraints=[...global.filter(([k])=>k!=="device"),...extra];let candidate=null;
+  for(const [key,value] of constraints){const map=index.fields.get(key);if(!map)continue;const ids=map.get(key==="hour"?String(value).padStart(2,"0"):value)??new Uint32Array();if(candidate===null||ids.length<candidate.length)candidate=ids;if(!ids.length)break}
+  const source=candidate??index.times,result=[];
+  for(const id of source){const r=rows[id],d=day(r.time);if(d<f.from||d>f.to)continue;if(!global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)||!extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v))continue;result.push(r)}
+  return result;
+ }
  return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
 }
 export function selectSourceRows(source,report,key,f,local={}){

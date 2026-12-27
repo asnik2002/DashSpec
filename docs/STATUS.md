@@ -168,3 +168,9 @@ Bounded worker-local SQL LRU cache (8 queries, 100000 cells); exact SQL keys, im
 - Added browser performance monitor to overview: JS heap used/limit where Chromium exposes performance.memory, DOM element count, Long Task count when PerformanceObserver supports it, and navigation load duration. Values are observational, not benchmark pass/fail.
 - Existing paged report virtualization now coalesces scroll paints with requestAnimationFrame and recalculates window on ResizeObserver; observer disconnects on parent disposal event. Virtual window helper tests added.
 - True cross-view analytical cache/indexing and measured benchmarks remain NOT IMPLEMENTED / NOT RUN. Browser acceptance and CI NOT RUN.
+
+
+## Data Intelligence & Indexing follow-up
+- Added lazily-used, immutable snapshot indexes for process and utility event rows. Indexes map product, user, device, utility, location, project and UTC hour to compact Uint32Array row offsets.
+- Canonical fixture event filtering selects the smallest exact-match index and applies date range plus remaining predicates; device-pattern matching remains authoritative. Non-canonical/mutable caller arrays retain the prior scan path.
+- Indexes are built when the canonical source snapshot is created; no production database or live data is connected. Tests added for product/user/device-pattern filtering, compound utility/hour filtering, and mutable fallback. CI and runtime benchmarks NOT RUN.
