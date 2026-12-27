@@ -25,4 +25,4 @@ const descriptions=[
 ["Максимум дневного числа разных ПК категории P&ID.","Maximum daily distinct P&ID devices."],
 ["Положительные строки P&ID / 12; среднее — на активный ПК-день.","Positive P&ID rows / 12; mean per active device-day."]
 ];
-export function kpiHelp(lang){const i=lang==="en"?1:0;return executiveLabels.map((label,n)=>[(i?"Analytics — KPI ":"Аналитика — KPI ")+(n+1)+". "+label[i],descriptions[n][i]])}
+export function kpiHelp(lang){const i=lang==="en"?1:0;return executiveLabels.map((label,n)=>[(i?"Analytics — KPI ":"Аналитика — KPI ")+(n+1)+". "+label[i],descriptions[n][i]+" "+kpiFormulaNotes[n][i]])}
