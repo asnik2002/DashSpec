@@ -234,11 +234,10 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       renderConcurrentTimeline(left,plot,points,showPoint,en,dayNavigation(entries,entry.date,showDay));detail.append(left,right);
     }
     function showUserHistory(user){
-      userDetail.replaceChildren(el("h3",user+" · "+L("История использования ПО","Software usage history")));
-      const scoped={...f,user,product:"",device:""},period=buildReport(data,scoped,"programs"),all=buildReport(data,{...scoped,from:data.metrics.reduce((a,r)=>r.period.from.slice(0,10)<a?r.period.from.slice(0,10):a,f.from),to:data.business_day},"programs");
-      const hours=new Map();for(const session of period.usage.sessions){const [product]=JSON.parse(session.identity);hours.set(product,(hours.get(product)??0)+session.minutes/60)}
-      const products=new Set();for(const session of all.usage.sessions)products.add(JSON.parse(session.identity)[0]);
-      const table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");hr.append(el("th",L("ПО за всю историю","Historical software")),el("th",L("Расчётные ПО×ПК часы за выбранный период","Estimated software-device hours in selected period")));head.append(hr);for(const name of [...products].sort()){const row=el("tr");row.append(el("td",name),el("td",fmt(hours.get(name)??0)));body.append(row)}table.append(head,body);if(!products.size)userDetail.append(el("p",L("Исторических наблюдений по этому пользователю нет.","No historical observations for this user.")));userDetail.append(table);
+      userDetail.replaceChildren(el("h3",user+" · "+L("Работа в программах · диаграмма Ганта","Software activity · Gantt chart")));
+      const scoped={...f,user,product:"",device:""},period=buildReport(data,scoped,"programs");
+      if(!period.usage?.sessions?.length){userDetail.append(el("p",L("Для выбранного пользователя нет расчётных сеансов в выбранном периоде. Отсутствие наблюдений не доказывает простой.","No estimated sessions for this user in the selected period. Missing observations do not prove inactivity.")));return}
+      renderPollGantt(userDetail,period.usage.sessions,period.days,lang,patch=>onFilter?.(patch),config.widgets.gantt??{});
     }
     const maxPeak=Math.max(0,...entries.map(x=>x.peak??0));
     for(const entry of entries){const th=el("th",entry.date.slice(8,10)+"."+entry.date.slice(5,7));th.dataset.noColumnFilter="true";hr.append(th);const td=el("td"),value=entry.peak,b=el("button",value===null?"·":config.widgets.userPeak.showValues?fmt(value):"","heat-cell");if(entry.date===data.business_day)b.classList.add("heat-preliminary");
@@ -255,7 +254,12 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
       function showPoint(point){
         const info=el("div",undefined,"timeline-user-info");info.append(el("h3",point.time.slice(0,10)!==entry.date?"24:00 UTC":point.time.slice(11,16)+" UTC"),el("span",point.count===null?L("Нет наблюдений","No observations"):L("Компьютеров: ","Computers: ")+point.count));right.replaceChildren(info);
         const t=el("table"),h=el("thead"),r=el("tr"),b=el("tbody"),list=el("div");r.append(el("th",L("Компьютер","Computer")),el("th",L("ПО, шт.","Software")));h.append(r);
-        for(const item of point.devices){const tr=el("tr"),td=el("td"),button=el("button",item.device,"user-history-link");button.onclick=()=>{list.replaceChildren(el("h3",item.device+" · "+L("Наблюдаемое ПО","Observed software")));for(const name of item.products)list.append(el("div",name))};td.append(button);tr.append(td,el("td",fmt(item.products.length)));b.append(tr)}t.append(h,b);right.append(t,list);
+        for(const item of point.devices){const tr=el("tr"),td=el("td"),button=el("button",item.device,"user-history-link");button.onclick=()=>{
+          list.replaceChildren(el("h3",item.device+" · "+L("Работа программ · диаграмма Ганта","Software activity · Gantt chart")));
+          const scoped={...f,device:item.device,product:"",user:""},period=buildReport(data,scoped,"computers");
+          if(!period.usage?.sessions?.length){list.append(el("p",L("Нет расчётных сеансов для выбранного компьютера в периоде. Отсутствие наблюдений не доказывает простой.","No estimated sessions for this computer in the selected period. Missing observations do not prove inactivity.")));return}
+          renderPollGantt(list,period.usage.sessions,period.days,lang,patch=>onFilter?.(patch),config.widgets.gantt??{});
+        };td.append(button);tr.append(td,el("td",fmt(item.products.length)));b.append(tr)}t.append(h,b);right.append(t,list);
       }
       detail.append(left,right);renderConcurrentTimeline(left,plot,concurrentComputerDayPoints(entry),showPoint,en,dayNavigation(entries,entry.date,showDay));
     }
