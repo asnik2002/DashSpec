@@ -10,7 +10,9 @@ export function compactDimension(values){const v=dimensionValues(values);return 
 export function dimensionPredicate(value,computer=false){
  const values=dimensionValues(value),exact=new Set(),patterns=[];
  for(const v of values){if(computer&&v.startsWith("@contains:"))patterns.push(v.slice(10).toUpperCase());else exact.add(v)}
- return name=>!values.length||exact.has(name)||patterns.some(p=>String(name??"").toUpperCase().includes(p));
+ if(!values.length)return ()=>true;
+ if(!patterns.length)return name=>exact.has(name);
+ return name=>{if(exact.has(name))return true;const normalized=String(name??"").toUpperCase();return patterns.some(p=>normalized.includes(p))};
 }
 export function validDimension(value){try{if(typeof value!=="string"&&(!Array.isArray(value)||!value.length))return false;dimensionValues(value);return true}catch{return false}}
 // Glob matching uses bounded dynamic programming, not user-controlled regex.
@@ -18,7 +20,8 @@ export function compileDimensionSearch(query){
  const q=String(query).trim().toLocaleLowerCase();
  if(!q)return ()=>true;
  if(q.length>200)return ()=>false;
- const parts=q.split(/[;|]/).map(v=>v.trim()).filter(Boolean).map(part=>{
+ const parts=[...new Set(q.split(/[;|]/).map(v=>v.trim()).filter(Boolean))].map(part=>{
+  if(/^\*+$/.test(part))return ()=>true;
   if(!/[*?\[]/.test(part))return v=>v.includes(part);
   const chars=Array.from(part),tokens=[];
   for(let i=0;i<chars.length;i++){
