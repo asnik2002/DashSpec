@@ -44,13 +44,13 @@ export function createSourceFixture(){
   const p=byExe.get(r.executable_name);return {time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)};
  });
  // Independent examples of utility launch events. Never infer from process polling.
- const utilityNames=["Экспорт PDF","Проверка модели","Экспорт Excel","Проверка чертежа","Обновление спецификации","Отчёт по трубопроводам","Проверка коллизий","Экспорт Word"];
+ const utilityNames=["Экспорт PDF","Проверка модели","Экспорт Excel","Проверка чертежа","Обновление спецификации","Отчёт по трубопроводам","Проверка коллизий","Экспорт Word","Проверка атрибутов","Сверка спецификаций","Экспорт IFC","Проверка координат","Пакетная печать","Проверка ссылок","Аудит модели","Обновление штампов"];
  const utilities=[];const start=Date.UTC(2025,11,27);
- for(let d=0;d<365;d++)for(let j=0;j<24;j++){
-  const t=start+d*86400000+(8+(j%10))*3600000+((d*13+j*7)%60)*60000;
+ for(let d=0;d<365;d++)for(let j=0;j<96+(d*17)%65;j++){
+  const t=start+d*86400000+(7+((j*j+d*3)%13))*3600000+((d*13+j*7)%60)*60000;
   if(d===364&&new Date(t).getUTCHours()>=10)continue;
-  const i=(d*3+j*5)%12;
-  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j)%utilityNames.length],device:"DEMO-PC"+pad(1+(d*11+j)%48),version:"DEMO-1"});
+  const i=(d*3+j*5+Math.floor(j/7))%products.length;
+  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j+Math.floor(j/3))%utilityNames.length],device:"DEMO-PC"+pad(1+(d*11+j)%48),version:"DEMO-1"});
  }
  const rules=exe.map((e,i)=>({product:products[i],type:"executable-example",value:e,comment:"fixture-only",status:"fixture"}));
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
