@@ -175,5 +175,3 @@ export function renderExecutive(host,report,source,f,lang,config=defaultExecutiv
  metric.onchange=drawStats;method.onchange=drawStats;drawStats();section.append(statSection);
  if(s.provisional)section.append(el("p",L("Есть предварительные наблюдения текущего дня.","Contains provisional observations from the current day."),"report-note"));host.prepend(section);
 }
-
-/* analytics-statistics-ui: revision 2026-12-27 */
