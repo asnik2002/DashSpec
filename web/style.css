@@ -244,3 +244,11 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .report-matrix tr[aria-selected="true"],.utility-linked-tables tr[aria-selected="true"],.utility-user-list tr[aria-selected="true"]{background:color-mix(in srgb,#ffc247 17%,var(--panel,#1b2836))!important}
 
 .source-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.source-panel-heading h2{margin:0;min-width:0}.source-panel-heading>.chart-fullscreen{float:none;flex:none;margin:0}
+
+/* Fullscreen analysis: retain room for chart data, rather than stretching a bitmap. */
+.chart-expanded .report-canvas,.chart-expanded .report-plot canvas{height:clamp(240px,48vh,650px)!important;object-fit:fill}
+.fullscreen-details[hidden]{display:none!important}
+.fullscreen-details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+.fullscreen-details .table-wrap{max-height:38vh!important;overflow:auto}
+.fullscreen-details th,.fullscreen-details td{padding:5px 9px}
+.chart-expanded.report-panel>small{display:block;font-size:13px;line-height:1.5}
