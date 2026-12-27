@@ -4,10 +4,10 @@ const DAY=24*60*60*1000;
 export function prepareGanttDay(sessions,date){
  const start=Date.parse(date+"T00:00:00Z"),end=start+DAY;
  if(!Array.isArray(sessions)||typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==date)throw Error("Invalid Gantt window");
- const lanes=new Map();let intervals=0;
+ const lanes=new Map(),identities=new Map();let intervals=0;
  for(const s of sessions){
-  const a=Date.parse(s.start),b=Date.parse(s.end),identity=JSON.parse(s.identity);
-  if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");
+  const a=Date.parse(s.start),b=Date.parse(s.end),identity=identities.get(s.identity)??JSON.parse(s.identity);
+  if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");if(!identities.has(s.identity)&&identities.size<10000)identities.set(s.identity,identity);
   if(a>=end||b<=start)continue;
   const [product,user,device]=identity,key=JSON.stringify(identity),lo=Math.max(a,start),hi=Math.min(b,end);
   if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});
@@ -56,8 +56,8 @@ export function ganttCapacityComparison(stats,products=[]){
 export function prepareGanttRange(sessions,startDate,endDate){
  const start=Date.parse(startDate+"T00:00:00Z"),end=Date.parse(endDate+"T00:00:00Z")+DAY;
  if(!Array.isArray(sessions)||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||new Date(start).toISOString().slice(0,10)!==startDate||new Date(end-DAY).toISOString().slice(0,10)!==endDate)throw Error("Invalid Gantt range");
- const lanes=new Map();let intervals=0;
- for(const s of sessions){const a=Date.parse(s.start),b=Date.parse(s.end),identity=JSON.parse(s.identity);if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");if(a>=end||b<=start)continue;const [product,user,device]=identity,key=JSON.stringify(identity),lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:new Date(lo).toISOString(),end:new Date(hi).toISOString(),left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++}
+ const lanes=new Map(),identities=new Map();let intervals=0;
+ for(const s of sessions){const a=Date.parse(s.start),b=Date.parse(s.end),identity=identities.get(s.identity)??JSON.parse(s.identity);if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");if(!identities.has(s.identity)&&identities.size<10000)identities.set(s.identity,identity);if(a>=end||b<=start)continue;const [product,user,device]=identity,key=JSON.stringify(identity),lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:new Date(lo).toISOString(),end:new Date(hi).toISOString(),left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++}
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));for(const lane of sorted){lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity")}
  return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals};
 }
