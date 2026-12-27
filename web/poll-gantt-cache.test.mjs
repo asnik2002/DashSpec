@@ -23,3 +23,6 @@ test("identity invalidation accepts empty input and leaves cache untouched",()=>
 test("device-aware cache defaults are conservative on small devices",()=>{assert.deepEqual(ganttCacheBudget(2),{maxEntries:2,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4),{maxEntries:3,maxIntervals:750000});assert.deepEqual(ganttCacheBudget(8),{maxEntries:4,maxIntervals:1500000})});
 test("unknown device memory preserves legacy defaults",()=>{for(const value of [undefined,null,NaN,Infinity,0,-1,"2"])assert.deepEqual(ganttCacheBudget(value),{maxEntries:4,maxIntervals:1500000})});
 test("explicit valid overrides take precedence independently",()=>{assert.deepEqual(ganttCacheBudget(2,{maxEntries:5,maxIntervals:-1}),{maxEntries:5,maxIntervals:250000});assert.deepEqual(ganttCacheBudget(4,{maxEntries:1.5,maxIntervals:100}),{maxEntries:3,maxIntervals:100})});
+
+test("constructor rejects unsafe integer cache budgets",()=>{for(const value of [0,-1,1.5,Infinity,Number.MAX_SAFE_INTEGER+1]){assert.throws(()=>createGanttModelCache({maxEntries:value}));assert.throws(()=>createGanttModelCache({maxIntervals:value}))}});
+test("cache budget tiers switch at documented boundaries",()=>{assert.deepEqual(ganttCacheBudget(2.01),{maxEntries:3,maxIntervals:750000});assert.deepEqual(ganttCacheBudget(4.01),{maxEntries:4,maxIntervals:1500000})});
