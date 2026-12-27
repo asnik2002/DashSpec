@@ -35,12 +35,12 @@ export const dataTables=Object.freeze({
 const products=Object.freeze([...demoProducts,"SmartPlant SmartSketch","SmartPlant SPI","nanoCAD x64","ArchiCAD","AliveColors","AspenTech","Гидросистема","Изоляция","Пассат","Предклапан","ПВ-БЕЗОПАСНОСТЬ"]);
 const vendorNames=["Autodesk","Autodesk","Autodesk","Autodesk","Dassault Systèmes","Siemens","Dassault Systèmes","АСКОН","AVEVA","Autodesk","Trimble","ANSYS","Hexagon","Hexagon","Нанософт","Graphisoft","AliveColors","AspenTech","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","Техсофт"];
 const exe=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
-const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"R&D":"CAD";
-export const defaultDevicePatterns=()=>({CAD:["CAD"],SPI:["SPI"],"R&D":["SPPID","SPID"]});
-export function validateDevicePatterns(value){const result={};for(const key of ["CAD","SPI","R&D"]){const list=value?.[key];if(!Array.isArray(list)||list.length>20||list.some(x=>typeof x!=="string"||!x.trim()||x.trim().length>64))throw Error("Invalid computer patterns");result[key]=[...new Set(list.map(x=>x.trim().toUpperCase()))]}return result}
+const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"P&ID":"CAD";
+export const defaultDevicePatterns=()=>({CAD:["CAD"],SPI:["SPI"],"P&ID":["SPPID","SPID"]});
+export function validateDevicePatterns(value){const result={};for(const key of ["CAD","SPI","P&ID"]){const list=value?.[key]??(key==="P&ID"?value?.["R&D"]:undefined);if(!Array.isArray(list)||list.length>20||list.some(x=>typeof x!=="string"||!x.trim()||x.trim().length>64))throw Error("Invalid computer patterns");result[key]=[...new Set(list.map(x=>x.trim().toUpperCase()))]}return result}
 export function readDevicePatterns(){try{return validateDevicePatterns(JSON.parse(localStorage.getItem("dashspec.device-patterns.v1")))}catch{return defaultDevicePatterns()}}
 export function saveDevicePatterns(value){const result=validateDevicePatterns(value);localStorage.setItem("dashspec.device-patterns.v1",JSON.stringify(result));return result}
-export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["R&D","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
+export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["P&ID","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
 export function createSourceFixture(){
  const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));
@@ -184,7 +184,7 @@ function computeExecutiveSummary(report,source,f){
  const days=[...daily.values()],workdays=days.filter(a=>{const d=new Date(a[0].date).getUTCDay();return d>0&&d<6});
  const catalog=source.products.filter(p=>!f.product||p.product===f.product);
  const patterns=readDevicePatterns();const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device,patterns)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
- const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("R&D");
+ const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("P&ID");
  const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
 
  const licenseSlots=new Map(),licenseProducts=new Map();
