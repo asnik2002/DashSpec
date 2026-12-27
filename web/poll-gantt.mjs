@@ -62,3 +62,10 @@ export function prepareGanttRange(sessions,startDate,endDate){
  return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals};
 }
 export function pageGanttRange(model,{page=0,size=25}={}){if(!Number.isSafeInteger(page)||page<0||!Number.isInteger(size)||size<1||size>100)throw Error("Invalid Gantt window");const pages=Math.max(1,Math.ceil(model.lanes.length/size)),index=Math.min(page,pages-1);return {...model,lanes:model.lanes.slice(index*size,(index+1)*size),totalLanes:model.lanes.length,pages,index}}
+
+export function ganttCalendarBounds(anchor,mode){
+ const t=Date.parse(anchor+"T00:00:00Z");if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==anchor)throw Error("Invalid anchor");
+ const a=new Date(t),b=new Date(t);
+ switch(mode){case "week":a.setUTCDate(a.getUTCDate()-((a.getUTCDay()+6)%7));b.setTime(a.getTime()+6*DAY);break;case "month":a.setUTCDate(1);b.setTime(a.getTime());b.setUTCMonth(b.getUTCMonth()+1);b.setUTCDate(0);break;case "quarter":a.setUTCDate(1);a.setUTCMonth(Math.floor(a.getUTCMonth()/3)*3);b.setTime(a.getTime());b.setUTCMonth(b.getUTCMonth()+3);b.setUTCDate(0);break;case "year":a.setUTCMonth(0,1);b.setUTCMonth(11,31);break;default:throw Error("Invalid calendar mode")}
+ return {from:a.toISOString().slice(0,10),to:b.toISOString().slice(0,10)};
+}
