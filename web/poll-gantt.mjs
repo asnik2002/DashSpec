@@ -58,8 +58,9 @@ export function prepareGanttRange(sessions,startDate,endDate){
  if(!Array.isArray(sessions)||!Number.isFinite(start)||!Number.isFinite(end)||end<=start||new Date(start).toISOString().slice(0,10)!==startDate||new Date(end-DAY).toISOString().slice(0,10)!==endDate)throw Error("Invalid Gantt range");
  const lanes=new Map(),identities=new Map(),keys=new WeakMap(),dates=new Map(),isoDates=new Map();const isoDate=ms=>{if(isoDates.has(ms))return isoDates.get(ms);const value=new Date(ms).toISOString();if(isoDates.size<16384)isoDates.set(ms,value);return value};const parseDate=value=>{if(typeof value!=="string")return Date.parse(value);if(dates.has(value))return dates.get(value);const ms=Date.parse(value);if(dates.size<16384&&Number.isFinite(ms))dates.set(value,ms);return ms};let intervals=0;
  for(const s of sessions){const a=parseDate(s.start),b=parseDate(s.end),identity=identities.get(s.identity)??JSON.parse(s.identity);if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");if(!identities.has(s.identity)&&identities.size<10000)identities.set(s.identity,identity);if(a>=end||b<=start)continue;const [product,user,device]=identity;let key=keys.get(identity);if(key===undefined){key=JSON.stringify(identity);keys.set(identity,key)}const lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:isoDate(lo),end:isoDate(hi),startMs:lo,endMs:hi,left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++}
- const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity")}
- return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals};
+ const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));const dimensions={product:new Map(),user:new Map(),device:new Map()};for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");for(const field of Object.keys(dimensions)){const value=lane[field];if(!dimensions[field].has(value))dimensions[field].set(value,[]);dimensions[field].get(value).push(lane)}}
+ const index=Object.fromEntries(Object.entries(dimensions).map(([field,map])=>[field,new Map([...map].map(([value,items])=>[value,items.map(x=>x.key)]))]));
+ return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals,index};
 }
 export function pageGanttRange(model,{page=0,size=25}={}){if(!Number.isSafeInteger(page)||page<0||!Number.isInteger(size)||size<1||size>100)throw Error("Invalid Gantt window");const pages=Math.max(1,Math.ceil(model.lanes.length/size)),index=Math.min(page,pages-1);return {...model,lanes:model.lanes.slice(index*size,(index+1)*size),totalLanes:model.lanes.length,pages,index}}
 
@@ -88,4 +89,14 @@ export function ganttVisibleIntervals(lane,fromMs,toMs){
  const minutes=new Float64Array(maxBins),preliminary=new Float64Array(maxBins);
  for(const s of ganttVisibleIntervals(lane,start,start+duration)){const a=Math.max(0,(s.startMs??Date.parse(s.start))-start),b=Math.min(duration,(s.endMs??Date.parse(s.end))-start);if(b<=a)continue;const first=Math.floor(a/step),last=Math.min(maxBins-1,Math.ceil(b/step)-1);for(let i=first;i<=last;i++){const overlap=Math.max(0,Math.min(b,(i+1)*step)-Math.max(a,i*step))/60000;if(!overlap)continue;minutes[i]+=overlap;if(s.preliminary)preliminary[i]+=overlap}}
  const result=[];for(let i=0;i<maxBins;i++){if(!minutes[i])continue;result.push({index:i,minutes:minutes[i],preliminaryMinutes:preliminary[i],left:i/maxBins*100,width:100/maxBins,coverage:Math.min(1,minutes[i]/(step/60000))})}bySize.set(maxBins,result);return result;
+}
+
+export function filterGanttLanes(model,{product,user,device}={}){
+ if(!model||!Array.isArray(model.lanes)||!model.index)throw Error("Invalid Gantt model");
+ const requested=[["product",product],["user",user],["device",device]].filter(([,v])=>v!==undefined&&v!==null&&v!=="");
+ if(!requested.length)return model.lanes;
+ const sets=requested.map(([field,value])=>new Set(model.index[field]?.get(value)??[]));
+ if(sets.some(set=>set.size===0))return [];
+ sets.sort((a,b)=>a.size-b.size);
+ return model.lanes.filter(lane=>sets.every(set=>set.has(lane.key)));
 }
