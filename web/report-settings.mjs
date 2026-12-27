@@ -21,7 +21,7 @@ export function defaultReportPage(view){
   })[view];
   order.push("gantt");
   const widgets=Object.fromEntries(order.map(id=>[id,{type:reportTypes[id][0],visible:true,wide:["userPeak","heat","table","sourceQuality","gantt"].includes(id),color:"#39b7bd",fontSize:12,height:id==="trend"?280:id==="quality"?180:220,xLabel:"",yLabel:"",annotation:""}]));
-  widgets.heat.textColor="auto";if(widgets.userPeak){widgets.userPeak.textColor="auto";widgets.userPeak.color="#35aeb8"}
+  widgets.heat.color="#35aeb8";widgets.heat.textColor="auto";if(widgets.userPeak){widgets.userPeak.textColor="auto";widgets.userPeak.color="#35aeb8"}
   widgets.heat.metric=view==="programs"?"concurrent":"sessions";widgets.gantt.pageSize=25;widgets.gantt.height=380;widgets.table.pageSize=50;widgets.table.sessionPageSize=50;
   for(const id of order){widgets[id].showValues=id!=="trend";widgets[id].showAxes=true;widgets[id].showGrid=true;widgets[id].showLegend=true}
   widgets.trend.metric=view==="analytics"?"known-share":"mean";
