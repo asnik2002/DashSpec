@@ -30,7 +30,8 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                 data=adapter.health() if adapter else {"sql_server":"not_connected","sources":"not_verified","production_enabled":False}
                 self.send_body(json.dumps(data).encode("utf-8"),"application/json")
                 return
-            if urlsplit(self.path).path=="/api/v1/enterprise/daily":
+            route=urlsplit(self.path).path
+            if route in ("/api/v1/enterprise/daily","/api/v1/enterprise/catalog"):
                 supplied=self.headers.get("Authorization","")
                 if not test_token or not hmac.compare_digest(supplied.encode(),("Bearer "+test_token).encode()):
                     self.send_error(403)
@@ -44,6 +45,12 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 for v in q.values()):
                         raise ValueError("invalid parameters")
                     dimension=q.get("dimension",["programs"])[0]
+                    if route.endswith("/catalog"):
+                        if set(q)-{"start","end","offset","limit","dimension"}:
+                            raise ValueError("invalid catalog parameters")
+                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]))
+                        self.send_body(json.dumps(result).encode("utf-8"),"application/json")
+                        return
                     filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
                     result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]),**filters)
                 except ValueError:
