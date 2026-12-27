@@ -293,3 +293,5 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .license-forecast thead th{position:sticky;top:0;z-index:5;background:var(--surface2);background-clip:padding-box;box-shadow:0 2px 0 var(--line);white-space:nowrap}
 .license-forecast tbody td{background:var(--surface);background-clip:padding-box}
 .license-forecast table[data-forecast-no-header-filters] th{cursor:default}
+
+.license-forecast thead th{background:var(--surface2,var(--surface))}.license-forecast-controls{gap:8px;flex-wrap:wrap;align-items:center}.license-forecast h2{display:flex;align-items:center;gap:8px}
