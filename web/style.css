@@ -295,3 +295,6 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .license-forecast table[data-forecast-no-header-filters] th{cursor:default}
 
 .license-forecast thead th{background:var(--surface2,var(--surface))}.license-forecast-controls{gap:8px;flex-wrap:wrap;align-items:center}.license-forecast h2{display:flex;align-items:center;gap:8px}
+
+/* Forecast title, reserve control, exports and fullscreen share one header. */
+.license-forecast .license-forecast-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.license-forecast .license-forecast-head h2{margin:0;flex:1 1 auto}.license-forecast .license-forecast-head .license-forecast-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;flex:0 1 auto}.license-forecast .license-forecast-controls label{display:flex;align-items:center;gap:6px}.license-forecast .license-forecast-controls .chart-fullscreen{position:static;margin:0;flex:none}.license-forecast-notice:empty{display:none}.license-forecast-notice{display:block;font-size:11px;color:var(--muted)}
