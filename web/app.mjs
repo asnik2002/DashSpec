@@ -1,4 +1,4 @@
-import {mountNativePrograms,cancelNativeReport} from "./enterprise-native.mjs";
+import {mountNativeReport,cancelNativeReport} from "./enterprise-native.mjs";
 import {licenseExercise,kpiFormulaNotes} from "./help-advanced.mjs";
 import {sqlPreviewResults} from "./help-sql-preview.mjs";
 import {sqlHelp,sqlHelpPages,sqlExamples} from "./help-sql.mjs";
@@ -519,7 +519,7 @@ function render(refreshSettings=true){
   try{if(view==="overview"){renderStartupOverview()}
     else if(reportViews.has(view)){
  const scope=filters(),requestedView=view,host=$("reports"),status=$("updateRate");
- if(view==="programs"&&$("enterpriseMode").value==="test_database"){mountNativePrograms(host,{scope,lang});return;}
+ if(["programs","users","computers"].includes(view)&&$("enterpriseMode").value==="test_database"){mountNativeReport(host,{scope,lang,dimension:view,statusNode:status});return;}
  const draw=prepared=>{if(generation!==analyticsGeneration||view!==requestedView)return;renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null,sourceData,id=>openDialog("settingsDialog",id),prepared);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))};
  host.replaceChildren();const pending=document.createElement("p");pending.textContent=lang==="ru"?"Фоновый расчёт отчёта…":"Calculating report in background…";host.append(pending);
  if(typeof Worker==="undefined"){draw(null)}else{
