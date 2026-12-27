@@ -174,3 +174,7 @@ CI manual-only, не запускался: расход hosted runner не со�
 - `tests/test_ingest_restore_integrity.py`: 8 новых тестов: malformed mapping, DST fold order/cursor, unknown timezone/invalid cursor, forged first digest/group, atomic revision/valid retry, noniterable input, invalid restored queue/lease, inconsistent receipts/recovery.
 - `python -m unittest discover -s tests -q`: 214/214 PASS; `node --test tests/*.mjs web/*.test.mjs`: 316/316 PASS (58.3 s). Total 530.
 - Fixture checks only. Real source schema/type mapping, actual SQL SELECT, durable atomic jobs/restore, SQL/API/ACL, browser/UAT: NOT RUN. No new throughput claim.
+
+### 27.12.2026 — P0/P1 source snapshot negative tests
+- `tests/test_source_snapshot_integrity.py`: 10 tests covering explicit modes, POLL receipt/mapping and nonexistent DST instant, Guardant malformed pages/optional identity/positive scope and complete-zero snapshot, FlexLM partial/overflow counts and invalid path, UTC revision ordering/dedup, preliminary estimated presence across unclosed slots.
+- Full `python -m unittest discover -s tests -q`: 224/224 PASS; `node --test tests/*.mjs web/*.test.mjs`: 316/316 PASS (37.7 s). Total 540. No real Guardant/FlexLM call, SQL, API, ACL or browser runtime.

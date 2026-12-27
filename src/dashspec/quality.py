@@ -50,7 +50,7 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
         if historical_day<day or (state=="provisional")!=(historical_day==day):
             raise ContractError("invalid historical day maturity")
         if state in ("closed","corrected"):
-            if row.get("closed_at")!=stamp or row["coverage"]!=1 or (state=="closed" and seen_closed):
+            if utc(row.get("closed_at"))!=stamp or row["coverage"]!=1 or (state=="closed" and seen_closed):
                 raise ContractError("invalid historical closure")
             if state=="corrected" and not seen_closed:
                 raise ContractError("correction before first closure")
@@ -59,7 +59,7 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
             raise ContractError("closure on unclosed day")
         previous=stamp
     last=history[-1] if history else None
-    if last and as_of<last["as_of"]: raise ContractError("as-of cannot move backwards")
+    if last and as_of<utc(last["as_of"]): raise ContractError("as-of cannot move backwards")
     if day>local.date(): raise ContractError("future business day")
     closed_before=any(x["state"] in ("closed","corrected") for x in history)
     # Previous day may close after a configured local clock time; earlier days
@@ -72,7 +72,7 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
         state="corrected" if closed_before and (last["evidence_ref"]!=evidence_ref or last["state"] not in ("closed","corrected")) else (last["state"] if closed_before else "closed")
     if last and (last["state"],last["coverage"],last["evidence_ref"])==(state,coverage,evidence_ref):
         return deepcopy(history)
-    if last and as_of==last["as_of"]: raise ContractError("conflicting revision at same as-of")
+    if last and as_of==utc(last["as_of"]): raise ContractError("conflicting revision at same as-of")
     return [*deepcopy(history),{"scope":scope,"revision":len(history)+1,"state":state,"coverage":coverage,
                       "as_of":as_of,"evidence_ref":evidence_ref,
                       "closed_at":as_of if state in ("closed","corrected") else None,
@@ -182,6 +182,9 @@ def resolve_scoped_revisions(principal, profile, observations, *, as_of, target,
             raise ContractError("mapping version and day maturity required")
         key=(row["source_id"],row["channel_id"])
         if key not in [tuple(p) for p in profile["order"]]:continue
+        # datetime equality/order within the same ZoneInfo ignores fold.
+        # Canonicalize both instants before deduplication and revision ordering.
+        row=dict(row,received_at=received,observed_at=observed)
         revisions=visible.setdefault(key,{})
         previous=revisions.get(row["revision"])
         if previous is not None and previous!=row:raise ContractError("conflicting observation revision")

@@ -208,3 +208,8 @@ M19-FR-001,tests/test_forecast_export.mjs,PASS,Blank NULL vs numeric zero and li
 M23-FR-001,docs/modules/M23.md,PASS,Fixture restore rejects inconsistent lease/fence/retry and receipts; real worker/restore NOT RUN
 M05-FR-001,docs/modules/M05.md,PASS,Fixture normalized POLL digest/key validation before mutation and atomic retry; SQL NOT RUN
 M06-FR-002,docs/modules/M06.md,PASS,Fixture keyset read rejects malformed mapping and cursor; UTC DST-fold bounds; real schema/SQL NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture mode and source payload shape strict; actual imports NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Fixture POLL receipt and aware nonexistent DST rejection; real agent NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Fixture unclosed estimated presence marked preliminary; real sessions NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Scoped fixture revision UTC instant ordering and duplicate consistency; real reconciliation NOT RUN
+M09-FR-001,docs/modules/M09.md,PASS,GCC fixture malformed pages and FlexLM partial headers overflow rejected; real sources NOT RUN

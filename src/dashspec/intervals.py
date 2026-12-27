@@ -67,7 +67,12 @@ def estimate_poll_presence(rows):
     for row in rows:
         if row.get("data_mode") != "fixture" or (row.get("source_id"), row.get("channel_id")) != ("SRC-POLL", "POLL"):
             raise ContractError("poll fixture required")
+        status = row.get("day_status")
+        if status not in ("provisional","awaiting_close","closed","corrected","incomplete"):
+            raise ContractError("explicit POLL maturity required")
         normalized = row.get("normalized", {})
+        if not isinstance(normalized,dict):
+            raise ContractError("normalized POLL record required")
         key = tuple(normalized.get(k) for k in ("user_name", "computer_name", "executable_name"))
         if any(not isinstance(v, str) or not v.strip() for v in key):
             raise ContractError("poll identity required")
@@ -76,11 +81,12 @@ def estimate_poll_presence(rows):
             t = utc(datetime.fromisoformat(raw.replace("Z", "+00:00")) if isinstance(raw, str) else raw)
         except (TypeError, ValueError, AttributeError) as exc:
             raise ContractError("invalid poll timestamp") from exc
-        if t.minute % 5 or t.second or t.microsecond:
+        if t.minute % 5 or t.second or t.microsecond or t < datetime.min.replace(tzinfo=timezone.utc)+step:
             raise ContractError("poll timestamp not on five-minute grid")
         group = groups.setdefault(key, {})
         # Multiple rows in one slot cannot establish separate instances; collapse presence.
-        group[t] = group.get(t, False) or row.get("day_status") == "provisional"
+        # Only explicitly closed/corrected input can remove the preliminary flag.
+        group[t] = group.get(t, False) or status not in ("closed","corrected")
         unique_user_slots.add((key[0], t))
     sessions = []
     for key, times in sorted(groups.items()):

@@ -31,14 +31,27 @@ def _aware(value: object) -> datetime:
     return value
 
 def _utc(value: datetime) -> str:
-    if value.tzinfo is None or value.utcoffset() is None: raise ContractError("timezone required")
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00","Z")
+    if not isinstance(value,datetime):
+        raise ContractError("explicit datetime required")
+    try:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ContractError("timezone required")
+        return value.astimezone(timezone.utc).isoformat().replace("+00:00","Z")
+    except (TypeError,ValueError,OverflowError) as exc:
+        raise ContractError("invalid UTC timestamp") from exc
+
+
+def _fixture_mode(fixture):
+    if type(fixture) is not bool:
+        raise ContractError("explicit fixture flag required")
 
 def _local(value: object, zone_name: str) -> datetime:
     try: zone=ZoneInfo(zone_name)
     except (ZoneInfoNotFoundError,ValueError,TypeError) as e: raise ContractError("explicit valid source timezone required") from e
     value=_aware(value)
-    if value.tzinfo is None or value.utcoffset() is None:
+    if value.tzinfo is not None and value.utcoffset() is None:
+        raise ContractError("invalid explicit timestamp offset")
+    if value.tzinfo is None:
         # Reject ambiguous/absent wall times rather than guessing a DST fold.
         valid=[]
         for fold in (0,1):
@@ -48,7 +61,8 @@ def _local(value: object, zone_name: str) -> datetime:
                 if all(v.utcoffset()!=a.utcoffset() for v in valid): valid.append(a)
         if len(valid)!=1: raise ContractError("ambiguous or nonexistent local time; explicit source offset required")
         return valid[0]
-    candidate=value.astimezone(zone)
+    # A direct same-zone astimezone call can accept a nonexistent wall time.
+    candidate=value.astimezone(timezone.utc).astimezone(zone)
     if candidate.utcoffset()!=value.utcoffset() or candidate.replace(tzinfo=None)!=value.replace(tzinfo=None):
         raise ContractError("explicit offset conflicts with configured source zone")
     return candidate
@@ -71,8 +85,11 @@ def normalize_poll(row: dict, *, timezone_name: str, received_at: datetime,
     """Exactly five known logical fields; physical map and source stable key are unknown.
     Candidate hash is a grouping hypothesis, never proof of process identity.
     """
+    _fixture_mode(fixture)
+    if not isinstance(row,dict):
+        raise ContractError("mapped POLL record required")
     field_map=field_map if field_map is not None else {k:k for k in POLL_FIELDS}
-    if set(field_map)!=set(POLL_FIELDS) or any(not isinstance(v,str) for v in field_map.values()) or len(set(field_map.values()))!=len(POLL_FIELDS):
+    if not isinstance(field_map,dict) or set(field_map)!=set(POLL_FIELDS) or any(not isinstance(v,str) or not v.strip() for v in field_map.values()) or len(set(field_map.values()))!=len(POLL_FIELDS):
         raise ContractError("five distinct logical-to-physical field mappings required")
     try: vals={k:row[field_map[k]] for k in POLL_FIELDS}
     except KeyError as e: raise ContractError("missing mapped input field") from e
@@ -83,6 +100,8 @@ def normalize_poll(row: dict, *, timezone_name: str, received_at: datetime,
     if local.minute%5 or local.second or local.microsecond:
         raise ContractError("timestamp not on the five-minute grid")
     when=_utc(local); received_utc=_utc(received_at)
+    if local.astimezone(timezone.utc)>received_at.astimezone(timezone.utc):
+        raise ContractError("POLL observation after receipt; retain raw row for review")
     source_record_id=None if source_record_id is None else _text(source_record_id,512,"source_record_id")
     cpu=_cpu(vals["cpu_percent"])
     # Case and original executable string retained; don't guess domain, PID, version or product.
@@ -129,17 +148,31 @@ def _nonnull_integer(v: object, label: str) -> int:
 def _optional_name(x: object, field: str) -> str | None:
     return None if x is None else _text(x,512,field)
 
+def _optional_nested_name(session: dict, field: str) -> str | None:
+    value=session.get(field)
+    if value is None:
+        return None
+    if not isinstance(value,dict):
+        raise ContractError(f"invalid Guardant {field} object")
+    return _optional_name(value.get("name"),field)
+
 def normalize_guardant_pages(pages: list[tuple[dict,int]], *, observed_at: datetime, fixture: bool=False) -> list[dict]:
     """Parse only complete pages with matching X-Total-Count supplied by caller.
     Counts are active session observations, not guaranteed equal to occupied licenses.
     """
+    _fixture_mode(fixture)
     stamp=_utc(observed_at)
-    if not pages: raise ContractError("no response pages")
+    if not isinstance(pages,list) or not pages or any(
+        not isinstance(page,(tuple,list)) or len(page)!=2 for page in pages
+    ):
+        raise ContractError("explicit response page pairs required")
     total=_nonnull_integer(pages[0][1],"X-Total-Count")
     results=[]; seen=set()
     for payload, count in pages:
         if type(count) is not int or count!=total or not isinstance(payload,dict) or "status" in payload or not isinstance(payload.get("sessions"),list):
             raise ContractError("inconsistent or unsuccessful Guardant response")
+        if not payload["sessions"] and (total!=0 or len(pages)!=1):
+            raise ContractError("unexpected empty Guardant response page")
         for session in payload["sessions"]:
             try:
                 sid=_id(session["sessionId"],"sessionId")
@@ -148,8 +181,9 @@ def normalize_guardant_pages(pages: list[tuple[dict,int]], *, observed_at: datet
                 product=_id(session["product"]["productNumber"],"productNumber")
                 feature=_id(session["feature"]["featureNumber"],"featureNumber")
                 issued=_nonnull_integer(session["issueTime"],"issueTime")
-                checkout=_utc(datetime.fromtimestamp(issued,timezone.utc))
-                if datetime.fromtimestamp(issued,timezone.utc)>observed_at.astimezone(timezone.utc):
+                issued_at=datetime.fromtimestamp(issued,timezone.utc)
+                checkout=_utc(issued_at)
+                if issued_at>observed_at.astimezone(timezone.utc):
                     raise ContractError("session begins after snapshot")
                 identity=(manager,key,sid,issued)
                 if identity in seen: raise ContractError("duplicate session across pages; snapshot unstable")
@@ -158,10 +192,11 @@ def normalize_guardant_pages(pages: list[tuple[dict,int]], *, observed_at: datet
                                 "event_time_utc":stamp,"data_mode":"fixture" if fixture else "observed",
                                 "metric":"active_session_observed","unit":"session","value":1,"session_ref":_key(identity),
                                 "license_manager_ref":manager,"key_ref":key,"product_ref":product,"feature_ref":feature,
-                                "checkout_utc":checkout,"computer_name":_optional_name((session.get("host") or {}).get("name"),"host"),
-                                "user_name":_optional_name((session.get("user") or {}).get("name"),"user"),
+                                "checkout_utc":checkout,"computer_name":_optional_nested_name(session,"host"),
+                                "user_name":_optional_nested_name(session,"user"),
                                 "process_name":_optional_name(session.get("processName"),"process")})
-            except (KeyError,TypeError,AttributeError,OverflowError,OSError) as e: raise ContractError("missing or malformed Guardant documented session fields") from e
+            except ContractError: raise
+            except (KeyError,TypeError,AttributeError,OverflowError,OSError,ValueError) as e: raise ContractError("missing or malformed Guardant documented session fields") from e
     if len(results)!=total: raise ContractError("incomplete Guardant snapshot")
     return results
 
@@ -170,8 +205,8 @@ def flexlm_count_command(executable: str, license_server: str, feature: str, tim
     Require documented feature query and version-confirmed --no-user-info option.
     """
     from pathlib import PureWindowsPath, PurePosixPath
-    if not count_only_supported: raise ContractError("count-only lmstat capability not confirmed")
-    if not isinstance(executable,str) or not (PureWindowsPath(executable).is_absolute() or PurePosixPath(executable).is_absolute()):
+    if count_only_supported is not True: raise ContractError("count-only lmstat capability not confirmed")
+    if not isinstance(executable,str) or any(ord(c)<32 or 0xD800<=ord(c)<=0xDFFF for c in executable) or not (PureWindowsPath(executable).is_absolute() or PurePosixPath(executable).is_absolute()):
         raise ContractError("explicit configured executable path required")
     # Only the lmutil wrapper and explicit server, not environment defaults, command shells, files or arbitrary paths.
     name=PureWindowsPath(executable).name.lower()
@@ -184,19 +219,26 @@ def flexlm_count_command(executable: str, license_server: str, feature: str, tim
     if type(timeout_seconds) is not int or not 1<=timeout_seconds<=300: raise ContractError("invalid timeout")
     return [executable,"lmstat","-c",license_server,"-f",feature,"--no-user-info","-t",str(timeout_seconds)]
 
-_FLEX_TOTAL=re.compile(r"^\s*Users of (.+?):\s*\(Total of (\d+) licenses? issued;\s*Total of (\d+) licenses? in use\)\s*$",re.M|re.I)
+_FLEX_TOTAL=re.compile(r"^[ \t]*Users of (.+?):[ \t]*\(Total of ([0-9]+) licenses? issued;[ \t]*Total of ([0-9]+) licenses? in use\)[ \t]*$",re.I)
+_FLEX_HEADER=re.compile(r"^[ \t]*Users of\b",re.I)
 def normalize_flexlm_counts(text: str, *, exit_code: int, observed_at: datetime, feature: str, pool_ref: str, fixture: bool=False) -> dict:
     """Documented English totals, strict feature scope. Unavailable/malformed != zero.
     Parsing does not promise visibility of unserved, queued or shared licenses.
     """
+    _fixture_mode(fixture)
     if type(exit_code) is not int or exit_code!=0 or not isinstance(text,str): raise ContractError("failed lmstat request")
     # Failure/partial-output markers cannot imply zero even if counts also present.
     if re.search(r"cannot connect|can't connect|license server down|license server machine is down|flexnet licensing error|not responding|error:",text,re.I):
         raise ContractError("lmstat reported an error")
-    rows=_FLEX_TOTAL.findall(text)
-    if len(rows)!=1 or rows[0][0].strip()!=feature:
+    headers=[line for line in text.splitlines() if _FLEX_HEADER.match(line)]
+    match=_FLEX_TOTAL.fullmatch(headers[0]) if len(headers)==1 else None
+    if match is None or match[1].strip()!=feature:
         raise ContractError("missing, duplicate, partial or unexpected feature totals")
-    licensed,used=map(int,rows[0][1:])
+    # Check digit length before int conversion, including arbitrary leading zeros.
+    numeric=[digits.lstrip("0") or "0" for digits in match.groups()[1:]]
+    if any(len(digits)>10 for digits in numeric):
+        raise ContractError("license count exceeds candidate SQL range")
+    licensed,used=map(int,numeric)
     if max(licensed,used)>2147483647: raise ContractError("license count exceeds candidate SQL range")
     stamp=_utc(observed_at);pool_ref=_text(pool_ref,256,"pool_ref")
     return {"source_id":"SRC-SESS","channel_id":"SESS-FLEX","event_key":_key([pool_ref,feature,stamp]),
