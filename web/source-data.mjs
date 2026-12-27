@@ -1,5 +1,5 @@
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
-import {createAgentFixture,demoProducts} from "./report-model.mjs";
+import {createAgentFixture,demoProducts,demoDeviceName} from "./report-model.mjs";
 import {filterRows,isIndexedFixtureData} from "./model.mjs";
 import {estimatePollUsage} from "./poll-usage.mjs";
 const iso=t=>new Date(t).toISOString(),day=t=>t.slice(0,10),pad=n=>String(n).padStart(2,"0");
@@ -36,7 +36,11 @@ const products=Object.freeze([...demoProducts,"SmartPlant SmartSketch","SmartPla
 const vendorNames=["Autodesk","Autodesk","Autodesk","Autodesk","Dassault Systèmes","Siemens","Dassault Systèmes","АСКОН","AVEVA","Autodesk","Trimble","ANSYS","Hexagon","Hexagon","Нанософт","Graphisoft","AliveColors","AspenTech","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","НТП Трубопровод","Техсофт"];
 const exe=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
 const groupFor=p=>p==="SmartPlant SPI"?"SPI":p==="ANSYS"?"R&D":"CAD";
-function classifyDevice(device){const n=Number(device.match(/\d+$/)?.[0]);return n%5===0?"SPI":n%7===0?"R&D":"CAD"}
+export const defaultDevicePatterns=()=>({CAD:["CAD"],SPI:["SPI"],"R&D":["SPPID","SPID"]});
+export function validateDevicePatterns(value){const result={};for(const key of ["CAD","SPI","R&D"]){const list=value?.[key];if(!Array.isArray(list)||list.length>20||list.some(x=>typeof x!=="string"||!x.trim()||x.trim().length>64))throw Error("Invalid computer patterns");result[key]=[...new Set(list.map(x=>x.trim().toUpperCase()))]}return result}
+export function readDevicePatterns(){try{return validateDevicePatterns(JSON.parse(localStorage.getItem("dashspec.device-patterns.v1")))}catch{return defaultDevicePatterns()}}
+export function saveDevicePatterns(value){const result=validateDevicePatterns(value);localStorage.setItem("dashspec.device-patterns.v1",JSON.stringify(result));return result}
+export function classifyDevice(device,patterns=defaultDevicePatterns()){const name=String(device).toUpperCase();return ["R&D","SPI","CAD"].find(key=>patterns[key].some(x=>name.includes(x)))??null}
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
 export function createSourceFixture(){
  const catalog=products.map((product,i)=>({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));
@@ -51,7 +55,7 @@ export function createSourceFixture(){
   const t=start+d*86400000+(7+((j*j+d*3)%13))*3600000+((d*13+j*7)%60)*60000;
   if(d===364&&new Date(t).getUTCHours()>=10)continue;
   const i=(d*3+j*5+Math.floor(j/7))%products.length;
-  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j+Math.floor(j/3))%utilityNames.length],device:"DEMO-PC"+pad(1+(d*11+j)%48),version:"DEMO-1"});
+  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j+Math.floor(j/3))%utilityNames.length],device:demoDeviceName(1+(d*11+j)%48),version:"DEMO-1"});
  }
  const rules=exe.map((e,i)=>({product:products[i],type:"executable-example",value:e,comment:"fixture-only",status:"fixture"}));
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
@@ -155,7 +159,7 @@ export function executiveSummary(report,source,f){
  if(!isIndexedFixtureData(report)||!immutableExecutiveSource(source))return computeExecutiveSummary(report,source,f);
  let sources=executiveCache.get(report);if(!sources){sources=new WeakMap();executiveCache.set(report,sources)}
  let entries=sources.get(source);if(!entries){entries=new Map();sources.set(source,entries)}
- const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??""]);
+ const key=JSON.stringify([f.from,f.to,f.product??"",f.user??"",f.device??"",readDevicePatterns()]);
  if(entries.has(key))return entries.get(key);
  const result=computeExecutiveSummary(report,source,f);
  if(entries.size>=40)entries.delete(entries.keys().next().value);
@@ -179,7 +183,7 @@ function computeExecutiveSummary(report,source,f){
  }
  const days=[...daily.values()],workdays=days.filter(a=>{const d=new Date(a[0].date).getUTCDay();return d>0&&d<6});
  const catalog=source.products.filter(p=>!f.product||p.product===f.product);
- const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
+ const patterns=readDevicePatterns();const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device,patterns)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
  const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("R&D");
  const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
 
