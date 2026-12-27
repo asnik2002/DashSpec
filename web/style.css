@@ -268,3 +268,5 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 .report-matrix td.linked-heat-active:has(.heat-cell[aria-pressed="true"]){outline:none!important;box-shadow:none!important}
 
 .license-forecast{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.license-forecast h2{margin:0}.license-forecast-controls{display:flex;justify-content:flex-end;margin:8px 0}.license-forecast-controls label{display:flex;align-items:center;gap:8px}.license-forecast .table-wrap{max-height:55vh;overflow:auto}.license-forecast table{font-size:12px}.license-forecast th,.license-forecast td{padding:5px 7px}.license-forecast td.num{text-align:right;font-variant-numeric:tabular-nums}.license-forecast small{display:block;margin-top:8px;line-height:1.4}
+
+.report-panel h2 .chart-widget-settings{margin-left:auto;flex:0 0 auto;padding:3px 8px;font-size:16px;line-height:1.2}.report-panel h2 .chart-widget-settings+.chart-fullscreen{margin-left:4px}
