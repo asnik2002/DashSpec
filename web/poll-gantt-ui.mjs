@@ -12,8 +12,8 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
  if(!days.includes(date.value))date.value=days.at(-1);
  const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);prev.title=L("Предыдущий день","Previous day");next.title=L("Следующий день","Next day");pagePrev.title=L("Предыдущая страница связок","Previous identity page");pageNext.title=L("Следующая страница связок","Next identity page");const csv=el("button",L("CSV · весь день","CSV · full day"));csv.type="button";toolbar.append(dateLabel,prev,next,pagePrev,pageNext,csv,status);panel.append(toolbar,body);host.append(panel);
  body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null;
- let worker=null,pendingKey=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null,queuedRequest=null;
- function cancelPending(dispose=false){pendingKey=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false}}
+ let worker=null,pendingKey=null,pendingKind=null,requestId=0,workerUnavailable=false,workerReady=false,workerObserver=null,queuedRequest=null;
+ function cancelPending(dispose=false){pendingKey=null;pendingKind=null;requestId++;if(dispose&&worker){worker.terminate();worker=null;workerReady=false}}
  function disposeWorker(){cancelPending(true);workerObserver?.disconnect();workerObserver=null}
  function prepareAsync(kind,from,to){
   const key=JSON.stringify([kind,from,to]);if(pendingKey===key)return true;
@@ -23,12 +23,12 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={},produc
    if(!worker){worker=new Worker(new URL("./poll-gantt-worker.mjs",import.meta.url),{type:"module"});workerReady=false;
     worker.onerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
     worker.onmessageerror=()=>{disposeWorker();workerUnavailable=true;if(panel.isConnected)draw()};
-    worker.onmessage=({data})=>{if(data.kind==="ready"){workerReady=true;if(queuedRequest){const q=queuedRequest;queuedRequest=null;pendingKey=q.key;const id=++requestId;worker.postMessage({id,kind:q.kind,from:q.from,to:q.to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…")}return}if(data.id!==requestId||!pendingKey)return;if(data.error){cancelPending(false);status.textContent=L("Ошибка расчёта: ","Calculation error: ")+data.error;return}const current=pendingKey;cancelPending(false);if(!panel.isConnected){disposeWorker();return}if(current.startsWith("[\\"day\\"")){prepared=data.model;selection=null}else multi=data.model;draw()};
+    worker.onmessage=({data})=>{if(data.kind==="ready"){workerReady=true;if(queuedRequest){const q=queuedRequest;queuedRequest=null;pendingKey=q.key;pendingKind=q.kind;const id=++requestId;worker.postMessage({id,kind:q.kind,from:q.from,to:q.to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…")}return}if(data.id!==requestId||!pendingKey)return;if(data.error){cancelPending(false);status.textContent=L("Ошибка расчёта: ","Calculation error: ")+data.error;return}const current=pendingKey;cancelPending(false);if(!panel.isConnected){disposeWorker();return}if(pendingKind==="day"){prepared=data.model;selection=null}else multi=data.model;draw()};
     worker.postMessage({kind:"init",sessions});
     workerObserver=new MutationObserver(()=>{if(!panel.isConnected)disposeWorker()});workerObserver.observe(document.documentElement,{childList:true,subtree:true});
    }
-   if(!workerReady){pendingKey=key;queuedRequest={key,kind,from,to};status.textContent=L("Подготовка фонового потока…","Preparing background worker…");return true}
-   pendingKey=key;const id=++requestId;worker.postMessage({id,kind,from,to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…");rangeStatus.textContent="";rangePeaks.hidden=true;csv.disabled=rangeCsv.disabled=rangeJson.disabled=clearRange.disabled=pagePrev.disabled=pageNext.disabled=true;return true;
+   if(!workerReady){pendingKey=key;pendingKind=kind;queuedRequest={key,kind,from,to};status.textContent=L("Подготовка фонового потока…","Preparing background worker…");return true}
+   pendingKey=key;pendingKind=kind;const id=++requestId;worker.postMessage({id,kind,from,to});body.replaceChildren();status.textContent=L("Расчёт в фоновом потоке…","Calculating in background…");rangeStatus.textContent="";rangePeaks.hidden=true;csv.disabled=rangeCsv.disabled=rangeJson.disabled=clearRange.disabled=pagePrev.disabled=pageNext.disabled=true;return true;
   }catch{disposeWorker();workerUnavailable=true;return false}
  }
 
