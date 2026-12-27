@@ -10,9 +10,10 @@ const button=(label,action)=>{const b=el("button",label);b.type="button";if(labe
 const text=(lang,ru,en)=>lang==="en"?en:ru;
 const format=(v,lang)=>v===null||v===undefined?"—":typeof v==="number"?v.toLocaleString(lang==="en"?"en-US":"ru-RU",{maximumFractionDigits:2}):typeof v==="boolean"?String(v):String(v);
 const tableStates=new Map(),fullscreenHandlers=new WeakMap();
-const utilitySummaryCache=new WeakMap();
+const utilitySummaryCache=new WeakMap(),verifiedUtilityRows=new WeakSet();
 function cachedUtilitySummary(rows){
- if(!Object.isFrozen(rows)||!rows.every(Object.isFrozen))return utilitySummary(rows);
+ if(!Array.isArray(rows)||!Object.isFrozen(rows))return utilitySummary(rows);
+ if(!verifiedUtilityRows.has(rows)){if(!rows.every(row=>row&&typeof row==="object"&&Object.isFrozen(row)))return utilitySummary(rows);verifiedUtilityRows.add(rows)}
  if(utilitySummaryCache.has(rows))return utilitySummaryCache.get(rows);
  const value=utilitySummary(rows);utilitySummaryCache.set(rows,value);return value
 }
