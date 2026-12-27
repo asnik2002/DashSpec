@@ -43,13 +43,19 @@ def navigation(registry: list[dict[str, Any]], enabled: set[str], profile: str) 
     return [r["id"] for r in registry if r["id"] in enabled]
 
 def validate_source(source: str, channel: str, *, fixture: bool, profile: str) -> None:
-    if source not in SOURCE_CHANNELS or channel not in SOURCE_CHANNELS[source]:
+    if not isinstance(source,str) or not isinstance(channel,str) or source not in SOURCE_CHANNELS or channel not in SOURCE_CHANNELS[source]:
         raise ContractError("source/channel mismatch")
     if profile not in PROFILES or (fixture and profile == "production"):
         raise ContractError("fixture not permitted in production")
 
 def validate_number(value: float | None) -> None:
-    if value is not None and (isinstance(value,bool) or not isinstance(value,(float,int)) or not math.isfinite(value)):
+    if value is None:
+        return
+    try:
+        finite=not isinstance(value,bool) and isinstance(value,(float,int)) and math.isfinite(value)
+    except OverflowError:
+        finite=False
+    if not finite:
         raise ContractError("metric must be finite numeric or unknown/null")
 
 def effective_settings(registry: dict, scopes: list[dict]) -> dict:

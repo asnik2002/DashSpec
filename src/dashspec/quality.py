@@ -1,6 +1,6 @@
 """M10 decision algorithms on synthetic snapshots; no persistence or ACL bypass."""
 from datetime import date, datetime, time
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from copy import deepcopy
 from .core import ContractError, validate_source, validate_number
 from .intervals import utc
@@ -15,14 +15,49 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
     """Append immutable day decision; late changes require verified closure again."""
     validate_source(source,channel,fixture=True,profile="test")
     as_of=utc(as_of)
-    local=as_of.astimezone(ZoneInfo(timezone_name))
+    if not isinstance(timezone_name,str) or not timezone_name:
+        raise ContractError("invalid business-day timezone")
+    try:
+        zone=ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as e:
+        raise ContractError("invalid business-day timezone") from e
+    local=as_of.astimezone(zone)
     if type(day) is not date or not isinstance(close_after,time) or close_after.tzinfo is not None:
         raise ContractError("invalid business-day policy")
-    if type(verified) is not bool or type(has_problem) is not bool or not evidence_ref:
+    if type(verified) is not bool or type(has_problem) is not bool or not isinstance(evidence_ref,str) or not evidence_ref.strip():
         raise ContractError("explicit evidence and verification required")
     _ratio(coverage)
     scope=(source,channel,day,timezone_name)
-    if any(row["scope"]!=scope for row in history): raise ContractError("mixed day histories")
+    history=list(history)
+    previous=None
+    seen_closed=False
+    for index,row in enumerate(history,1):
+        if not isinstance(row,dict) or row.get("scope")!=scope:
+            raise ContractError("mixed day histories")
+        if type(row.get("revision")) is not int or row["revision"]!=index:
+            raise ContractError("invalid day revision sequence")
+        stamp=utc(row.get("as_of"))
+        state=row.get("state")
+        if previous is not None and stamp<=previous:
+            raise ContractError("nonmonotonic day history")
+        if state not in ("provisional","incomplete","awaiting_close","closed","corrected"):
+            raise ContractError("unknown day state")
+        evidence=row.get("evidence_ref")
+        if not isinstance(evidence,str) or not evidence.strip() or "coverage" not in row:
+            raise ContractError("day history requires evidence and coverage")
+        _ratio(row["coverage"])
+        historical_day=stamp.astimezone(zone).date()
+        if historical_day<day or (state=="provisional")!=(historical_day==day):
+            raise ContractError("invalid historical day maturity")
+        if state in ("closed","corrected"):
+            if row.get("closed_at")!=stamp or row["coverage"]!=1 or (state=="closed" and seen_closed):
+                raise ContractError("invalid historical closure")
+            if state=="corrected" and not seen_closed:
+                raise ContractError("correction before first closure")
+            seen_closed=True
+        elif row.get("closed_at") is not None:
+            raise ContractError("closure on unclosed day")
+        previous=stamp
     last=history[-1] if history else None
     if last and as_of<last["as_of"]: raise ContractError("as-of cannot move backwards")
     if day>local.date(): raise ContractError("future business day")
@@ -36,9 +71,9 @@ def day_revision(history, *, source, channel, day, timezone_name, as_of,
     else:
         state="corrected" if closed_before and (last["evidence_ref"]!=evidence_ref or last["state"] not in ("closed","corrected")) else (last["state"] if closed_before else "closed")
     if last and (last["state"],last["coverage"],last["evidence_ref"])==(state,coverage,evidence_ref):
-        return list(history)
+        return deepcopy(history)
     if last and as_of==last["as_of"]: raise ContractError("conflicting revision at same as-of")
-    return [*history,{"scope":scope,"revision":len(history)+1,"state":state,"coverage":coverage,
+    return [*deepcopy(history),{"scope":scope,"revision":len(history)+1,"state":state,"coverage":coverage,
                       "as_of":as_of,"evidence_ref":evidence_ref,
                       "closed_at":as_of if state in ("closed","corrected") else None,
                       "invalidate":bool(last and (last["state"],last["coverage"],last["evidence_ref"])!=(state,coverage,evidence_ref))}]

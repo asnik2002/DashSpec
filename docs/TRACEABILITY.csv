@@ -169,3 +169,7 @@ ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture integer daily/period presence ma
 ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture shared heat palette and contrast validation; browser and global inheritance NOT RUN
 ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture concurrent cross-matrix and utility hourly reconciliation; browser NOT RUN
 MS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture separate observed POLL and synthetic license statistics; real integration NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture old receipt replay after newer checkpoint and recovery; mismatched receipt and duplicate claim rejected; SQL worker NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture explicit batch flags and revision payload conflict checks; SQL NOT RUN
+ADS-01-FR-003,docs/REQUIREMENTS.md,PASS,Fixture digest conflict rejection and immutable cursor on failure; real watermark and SQL atomic commit NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture historical maturity sequence and closure validation; mutation isolation; production correction NOT RUN

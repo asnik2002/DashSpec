@@ -32,23 +32,37 @@ class Job:
     progress:float=0.0
     error_code:str|None=None
     cancellation_requested:bool=False
-    effects:frozenset[str]=frozenset()
+    effects:tuple[tuple[str,str,float],...]=()
     data_mode:str="fixture"
+
+def _validate_queue(queue):
+    jobs=tuple(queue)
+    ids=set()
+    identities=set()
+    for j in jobs:
+        if not isinstance(j,Job) or j.data_mode!="fixture":
+            raise ContractError("fixture queue required")
+        if not all(isinstance(x,str) and x for x in (j.job_id,j.kind,j.key)) or not isinstance(j.policy,RetryPolicy):
+            raise ContractError("invalid job")
+        if not isinstance(j.scope,tuple) or len(j.scope)!=2:
+            raise ContractError("invalid job scope")
+        validate_source(*j.scope,fixture=True,profile="test")
+        identity=(j.scope,j.kind,j.key)
+        if j.job_id in ids or identity in identities:
+            raise ContractError("duplicate queue identity")
+        ids.add(j.job_id)
+        identities.add(identity)
+    return jobs
 
 def enqueue(queue, *, job_id,kind,source,channel,key,now,policy):
     now=utc(now);validate_source(source,channel,fixture=True,profile="test")
     if not all(isinstance(x,str) and x for x in (job_id,kind,key)) or not isinstance(policy,RetryPolicy):
         raise ContractError("invalid job")
     scope=(source,channel)
-    queue=tuple(queue)
-    ids=set()
-    identities=set()
+    queue=_validate_queue(queue)
     replay=None
     for j in queue:
-        if not isinstance(j,Job) or j.data_mode!="fixture": raise ContractError("fixture queue required")
         identity=(j.scope,j.kind,j.key)
-        if j.job_id in ids or identity in identities: raise ContractError("duplicate queue identity")
-        ids.add(j.job_id); identities.add(identity)
         matches=identity==(scope,kind,key)
         if j.job_id==job_id and not matches: raise ContractError("job id collision")
         if matches:
@@ -65,7 +79,7 @@ def _time(j,now):
 
 def _owner(j,worker,fence,now):
     now=_time(j,now)
-    if j.status!="running" or j.worker!=worker or j.fence!=fence or j.lease_until is None or now>=j.lease_until:
+    if not isinstance(worker,str) or not worker or type(fence) is not int or fence<1 or j.status!="running" or j.worker!=worker or j.fence!=fence or j.lease_until is None or now>=j.lease_until:
         raise ContractError("stale or expired lease")
     return now
 
@@ -88,7 +102,7 @@ def claim(queue, *, worker,now,lease_seconds,scope_limit):
     now=utc(now)
     if not isinstance(worker,str) or not worker or type(lease_seconds) is not int or not 1<=lease_seconds<=86400 or type(scope_limit) is not int or scope_limit<1:
         raise ContractError("invalid claim parameters")
-    jobs=[recover(j,now) for j in queue]
+    jobs=[recover(j,now) for j in _validate_queue(queue)]
     active={}
     for j in jobs:
         if j.status=="running": active[j.scope]=active.get(j.scope,0)+1
@@ -102,12 +116,15 @@ def claim(queue, *, worker,now,lease_seconds,scope_limit):
 def checkpoint(j, *,worker,fence,now,cursor,progress,effect_key):
     now=_owner(j,worker,fence,now);validate_number(progress)
     if j.cancellation_requested: raise ContractError("cancel requested")
-    if not isinstance(effect_key,str) or not effect_key or not isinstance(cursor,str) or not cursor or progress is None or not j.progress<=progress<=1:
+    if not isinstance(effect_key,str) or not effect_key or not isinstance(cursor,str) or not cursor or progress is None or not 0<=progress<=1:
         raise ContractError("invalid checkpoint")
-    if effect_key in j.effects:
-        if (cursor,progress)!=(j.cursor,j.progress): raise ContractError("conflicting effect replay")
-        return j
-    return replace(j,cursor=cursor,progress=progress,effects=j.effects|{effect_key},updated=now)
+    for recorded_key,recorded_cursor,recorded_progress in j.effects:
+        if effect_key==recorded_key:
+            if (cursor,progress)!=(recorded_cursor,recorded_progress):
+                raise ContractError("conflicting effect replay")
+            return j
+    if progress<j.progress: raise ContractError("checkpoint progress regression")
+    return replace(j,cursor=cursor,progress=progress,effects=(*j.effects,(effect_key,cursor,progress)),updated=now)
 
 def fail(j, *,worker,fence,now,error_code):
     now=_owner(j,worker,fence,now)

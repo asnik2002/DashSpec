@@ -8,8 +8,11 @@ import re
 from .core import ContractError, validate_source
 
 def _hash(value):
-    return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False,
-                             separators=(",", ":")).encode()).hexdigest()
+    try:
+        return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False,
+                                 separators=(",", ":")).encode()).hexdigest()
+    except (TypeError, ValueError, OverflowError) as e:
+        raise ContractError("invalid batch payload") from e
 
 def empty_fixture_state():
     return {"batches": {}, "revisions": {}, "cursors": {}, "quarantine": {}}
@@ -21,6 +24,8 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
     Rejected entries are synthetic raw inputs with error reason. Caller owns retry.
     """
     validate_source(source, channel, fixture=True, profile="test")
+    if type(complete) is not bool or type(preview) is not bool:
+        raise ContractError("explicit batch mode required")
     try: batch_id = str(UUID(batch_id))
     except (ValueError, TypeError, AttributeError) as e: raise ContractError("invalid batch ID") from e
     for cursor in (cursor_before, cursor_after):
@@ -29,7 +34,7 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
     scope = (source, channel)
     rows, rejected = list(rows), list(rejected)
     for row in rows:
-        if (row.get("source_id"), row.get("channel_id")) != scope or row.get("data_mode") != "fixture":
+        if not isinstance(row,dict) or (row.get("source_id"), row.get("channel_id")) != scope or row.get("data_mode") != "fixture":
             raise ContractError("fixture/source scope mismatch")
         if row.get("key_kind") not in ("source_record", "provisional", "snapshot"):
             raise ContractError("key kind required")
@@ -37,7 +42,7 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
             if not isinstance(row.get(field), str) or not re.fullmatch("[0-9a-f]{64}",row[field]):
                 raise ContractError("invalid observation digest")
     for item in rejected:
-        if item.get("data_mode") != "fixture" or "raw" not in item or not item.get("reason"):
+        if not isinstance(item,dict) or item.get("data_mode") != "fixture" or "raw" not in item or not item.get("reason"):
             raise ContractError("fixture quarantine requires raw and reason")
     signature = _hash([source, channel, cursor_before, cursor_after, rows, rejected, complete])
     old = state["batches"].get(batch_id)
@@ -57,6 +62,11 @@ def apply_fixture_batch(state, *, batch_id, source, channel, cursor_before, curs
             # it retain distinct contents only; do not infer source chronology.
             identity = (row["content_hash"], row.get("source_modified_at_utc"))
             match = next((r for r in revisions if (r["content_hash"],r.get("source_modified_at_utc")) == identity),None)
+            if revisions and any(r["key_kind"]!=row["key_kind"] for r in revisions):
+                raise ContractError("conflicting event key kind")
+            if match is not None and any(match.get(field)!=row.get(field) for field in
+                ("normalized","business_day","key_kind","source_record_id","event_time_utc")):
+                raise ContractError("conflicting payload for identical revision digest")
             if match is None:
                 match = dict(deepcopy(row), revision=len(revisions)+1, first_batch_id=batch_id)
                 revisions.append(match)
