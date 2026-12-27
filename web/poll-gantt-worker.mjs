@@ -5,7 +5,9 @@ self.onmessage=({data})=>{
  try{
   if(data.kind==="init"){
    sessions=data.packed;
-   if(!sessions||!(sessions.starts instanceof Float64Array))throw Error("Invalid packed Gantt dataset");
+   if(!sessions||!Array.isArray(sessions.identities)||!(sessions.starts instanceof Float64Array)||!(sessions.ends instanceof Float64Array)||!(sessions.identityIndex instanceof Uint32Array)||!(sessions.flags instanceof Uint8Array))throw Error("Invalid packed Gantt dataset");
+   const n=sessions.starts.length;if(sessions.ends.length!==n||sessions.identityIndex.length!==n||sessions.flags.length!==n)throw Error("Inconsistent packed Gantt dataset");
+   for(let i=0;i<n;i++)if(sessions.identityIndex[i]>=sessions.identities.length||sessions.flags[i]>1||!Number.isFinite(sessions.starts[i])||!Number.isFinite(sessions.ends[i])||sessions.ends[i]<=sessions.starts[i])throw Error("Invalid packed Gantt record at "+i);
    self.postMessage({kind:"ready",count:sessions.starts.length});return;
   }
   if(data.kind==="append"){if(!sessions)throw Error("Gantt worker is not initialized");const result=appendPackedGantt(sessions,data.delta);sessions=result.packed;self.postMessage({kind:"updated",generation:result.generation,previousCount:result.previousCount,count:result.count,changedIdentities:result.changedIdentities});return;}
