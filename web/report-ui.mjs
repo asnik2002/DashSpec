@@ -225,7 +225,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   }
   function renderUserPeak(p){
     const L=(ru,enText)=>en?enText:ru,entries=concurrentUsersByDay(data,f);p.classList.add("concurrent-users");
-    const wrap=el("div",undefined,"heat-scroll"),tbl=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody"),tr=el("tr"),detail=el("div",undefined,"concurrent-users-detail");hr.append(el("th",L("Дата UTC","UTC date")));tr.append(el("th",L("Пользователи","Users")));
+    const wrap=el("div",undefined,"heat-scroll"),tbl=el("table"),head=el("thead"),hr=el("tr"),tb=el("tbody"),tr=el("tr"),detail=el("div",undefined,"concurrent-users-detail");hr.append(el("th","Max","heat-max-header"),el("th",L("Дата UTC","UTC date")));tr.append(el("td",entries.some(x=>x.peak!==null)?fmt(Math.max(0,...entries.map(x=>x.peak??0))):"—","heat-max-cell"),el("th",L("Пользователи","Users")));
     const userDetail=el("section",undefined,"user-history-detail");
     let selectedUser="";
     function showDay(entry){
@@ -251,7 +251,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const L=(ru,eng)=>en?eng:ru,entries=concurrentComputersByDay(data,f);p.classList.add("concurrent-users");
     const wrap=el("div",undefined,"heat-scroll"),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody"),row=el("tr"),detail=el("div",undefined,"concurrent-users-detail"),max=Math.max(0,...entries.map(x=>x.peak??0));
     const list=el("section",undefined,"user-history-detail");let selectedDevice="";
-    hr.append(el("th",L("Дата UTC","UTC date")));row.append(el("th",L("Компьютеры","Computers")));
+    hr.append(el("th","Max","heat-max-header"),el("th",L("Дата UTC","UTC date")));row.append(el("td",entries.some(x=>x.peak!==null)?fmt(max):"—","heat-max-cell"),el("th",L("Компьютеры","Computers")));
     function showDay(entry){
       selectHeatDate(wrap,entry.date);detail.replaceChildren();const left=el("div"),right=el("div",undefined,"concurrent-user-list"),plot=el("div",undefined,"concurrent-user-plot");left.append(el("h3",entry.date),el("p",L("Пик: ","Peak: ")+fmt(entry.peak)+" · "+entry.observed+"/288"),plot);
       function showPoint(point){
@@ -555,8 +555,8 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const groupValues=g=>groupShown.map(([,,getter])=>{const v=getter(g);return typeof v==="number"?fmt(v):v===null?"—":String(v)});
   tt.append(bd);wrap.append(tt);detail.append(wrap);
   if(config.widgets.table.visible)pagedRows(m.groups,"groups",bd,detail,config.widgets.table.pageSize,groupValues,g=>{const row=el("tr");if(f[filterKey]===g.name){row.classList.add("linked-selection-active");row.setAttribute("aria-selected","true")}for(const [id,,getter] of groupShown){const value=getter(g),td=setCell(el("td"),id,value);if(id==="group"){const button=el("button",String(value));button.onclick=()=>onFilter({[filterKey]:g.name,from:f.from,to:f.to});td.append(button)}else td.textContent=tableColumnValue(value,groupProfile.items[id],lang);row.append(td)}return row});
-  const gantt=panel("gantt",t("gantt"));
-  if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt,sourceData?.products??[]);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
+  const gantt=panel("gantt",en?"Gantt · estimated POLL sessions":"Gantt · расчётные сеансы POLL");
+  if(config.widgets.gantt.visible){if(m.poll)renderPollGantt(gantt,m.usage.sessions,m.days,lang,onFilter,config.widgets.gantt,sourceData?.products??[],true);else gantt.append(el("p",en?"Estimated Gantt requires five-minute POLL presence observations.":"Расчётный Gantt требует пятиминутных наблюдений присутствия POLL."));}
   if(view==="programs"&&config.widgets.table.visible&&m.poll&&m.usage.sessions.length){
     const sw=el("div",undefined,"table-wrap"),st=el("table"),sh=el("thead"),sr=el("tr"),sb=el("tbody");
     st.setAttribute("data-filter-scope","sessions");const sessionCols=config.tables.sessions,sessionIds=["product","user","device","start","end","minutes","status"],sessionLabels=en?["Software","User","Device","Estimated start UTC","End UTC","Minutes","Status"]:["ПО","Пользователь","Компьютер","Расчётное начало UTC","Окончание UTC","Минут","Статус"];
