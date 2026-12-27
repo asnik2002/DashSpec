@@ -1,0 +1,6 @@
+export function utilityMaintenance(rows,catalogNames,from,to){
+ const groups=new Map();for(const name of catalogNames)groups.set(name,{count:0,recent:0,prior:0,last:"",users:new Set(),devices:new Set(),days:new Set()});
+ const end=new Date(to+"T00:00:00Z"),mid=new Date(end),year=new Date(end);mid.setUTCMonth(mid.getUTCMonth()-6);year.setUTCFullYear(year.getUTCFullYear()-1);const split=mid.toISOString().slice(0,10),yearStart=year.toISOString().slice(0,10),complete=from<=yearStart;
+ for(const r of rows){let g=groups.get(r.utility);if(!g){g={count:0,recent:0,prior:0,last:"",users:new Set(),devices:new Set(),days:new Set()};groups.set(r.utility,g)}const d=r.time.slice(0,10);g.count++;if(d>split)g.recent++;else if(d>yearStart)g.prior++;g.users.add(r.user);g.devices.add(r.device);g.days.add(d);if(r.time>g.last)g.last=r.time}
+ return [...groups].map(([name,g])=>[name,g.count,g.users.size,g.devices.size,g.days.size,(100*g.count/Math.max(1,rows.length)).toFixed(2),complete?g.recent+g.prior:null,from<=split?g.recent:null,complete?g.prior:null,complete&&g.prior?((g.recent-g.prior)/g.prior*100).toFixed(1):null,g.last||null,!g.count?"none":!complete?"incomplete":!g.recent?"review":g.recent<g.prior*.5?"decline":"maintain"]);
+}
