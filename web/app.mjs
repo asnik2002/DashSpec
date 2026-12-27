@@ -388,7 +388,7 @@ function renderSettings(){
   host.replaceChildren();
   if(reportViews.has(settingsTarget)){
     const target=settingsTarget;
-    if(target==="analytics"){const box=el("section",undefined,"panel"),inputs={};box.append(el("h3",lang==="ru"?"Категории компьютеров":"Computer categories"));for(const [key,values] of Object.entries(readDevicePatterns())){const label=el("label",key),input=el("input");input.value=values.join(", ");input.setAttribute("aria-label",key);inputs[key]=input;label.append(input);box.append(label)}box.append(el("p",lang==="ru"?"Подстроки через запятую, без учёта регистра. Приоритет R&D → SPI → CAD.":"Comma-separated substrings, case-insensitive. Priority R&D → SPI → CAD."));const save=el("button",lang==="ru"?"Сохранить правила":"Save rules"),reset=el("button",lang==="ru"?"По умолчанию":"Defaults");save.onclick=()=>{try{saveDevicePatterns(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.split(",").map(x=>x.trim()).filter(Boolean)])));render(false)}catch(e){error(e)}};reset.onclick=()=>{for(const [k,v] of Object.entries(defaultDevicePatterns()))inputs[k].value=v.join(", ")};box.append(save,reset);host.append(box)}
+    if(target==="analytics"){const box=el("section",undefined,"panel"),inputs={};box.append(el("h3",lang==="ru"?"Категории компьютеров":"Computer categories"));for(const [key,values] of Object.entries(readDevicePatterns())){const label=el("label",key),input=el("input");input.value=values.join(", ");input.setAttribute("aria-label",key);inputs[key]=input;label.append(input);box.append(label)}box.append(el("p",lang==="ru"?"Подстроки через запятую, без учёта регистра. Приоритет P&ID → SPI → CAD.":"Comma-separated substrings, case-insensitive. Priority P&ID → SPI → CAD."));const save=el("button",lang==="ru"?"Сохранить правила":"Save rules"),reset=el("button",lang==="ru"?"По умолчанию":"Defaults");save.onclick=()=>{try{saveDevicePatterns(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.split(",").map(x=>x.trim()).filter(Boolean)])));render(false)}catch(e){error(e)}};reset.onclick=()=>{for(const [k,v] of Object.entries(defaultDevicePatterns()))inputs[k].value=v.join(", ")};box.append(save,reset);host.append(box)}
     host.append(reportConfigPanel(target,lang,reportConfig.pages[target],next=>{
       try{setReportDraft(updateReportPage(reportConfig,target,next))}catch(e){error(e)}
     },reportSession(),true));return
@@ -470,7 +470,16 @@ function resetOverviewFilters(){
  const range=threeMonthRange();for(const [i,id] of ["product","user","device"].entries()){selectOptions(id,overviewOptions[i]);$(id).value=""}
  Object.entries(range).forEach(([k,val])=>$(k).value=val);$("channel").value="POLL";
 }
+let navigationToken=0;
 function showView(v){
+ const token=++navigationToken,started=performance.now(),status=$("updateRate");
+ const label=lang==="ru"?"Загрузка раздела":"Loading section";
+ status.textContent="◌ "+label+" · 0.0 s";
+ status.setAttribute("aria-busy","true");
+ const timer=setInterval(()=>{if(token!==navigationToken){clearInterval(timer);return}status.textContent=["◐","◓","◑","◒"][Math.floor((performance.now()-started)/150)%4]+" "+label+" · "+((performance.now()-started)/1000).toFixed(1)+" s"},150);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(token===navigationToken)performShowView(v)}catch(e){error(e)}finally{clearInterval(timer);if(token===navigationToken){status.removeAttribute("aria-busy");if(v!=="overview")status.textContent=(lang==="ru"?"Загрузка раздела: ":"Section load: ")+((performance.now()-started)/1000).toFixed(2)+" s"}}}));
+}
+function performShowView(v){
  const previous=view,prior=filters();
  if(previous==="overview"&&v!=="overview")overviewFilters=prior;
  else if(previous==="editor"&&v!=="editor")editorFilters=prior;
