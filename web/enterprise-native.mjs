@@ -25,6 +25,10 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
    // Fixture selector values are never authoritative SQL Server identities.
    // Require clearing demo filters until native catalog options are provided.
    const activeFilter={programs:"product_id",users:"user_id",computers:"device_id"}[dimension];
+   // The existing global dropdowns are fixture-only, not SQL identity catalogs.
+   // Reject selected fixture IDs rather than accidentally querying unrelated real IDs.
+   if(filters[activeFilter]!==""&&filters[activeFilter]!=null)
+    throw Error(T("Фильтр выбран из демо-справочника. Сбросьте его до «Все»: серверные справочники ещё не подключены.","Filter comes from the demo catalog. Reset to All; SQL catalogs are not connected yet."));
    if(Object.entries(filters).some(([key,value])=>value!==""&&value!=null&&key!==activeFilter))
     throw Error(T("Несовместимый фильтр другого измерения. Выберите «Все».","Unsupported cross-dimension filter. Select All."));
 
