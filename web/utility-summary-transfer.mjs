@@ -11,3 +11,10 @@ export function summarizePackedUtilities({dictionaries,values}){
  const groups=Object.fromEntries(keys.filter(k=>k!=="device").map(k=>{const j=keys.indexOf(k);return [k,dictionaries[j].map((v,i)=>[v,counts[j][i]]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))]}));
  return {total:values.length/7,unique:dictionaries[4].length,users:dictionaries[3].length,devices:dictionaries[5].length,groups};
 }
+
+export function summarizePackedUtilityHeat({dictionaries,values}){
+ if(!(values instanceof Uint32Array)||values.length%7||dictionaries.length!==7)throw Error("Invalid utility heat payload");
+ const names=dictionaries[4],hours=dictionaries[6],lookup=new Map();for(let i=0;i<names.length;i++)lookup.set(names[i],new Array(24).fill(null));let max=0;
+ for(let i=0;i<values.length;i+=7){const name=names[values[i+4]],hour=hours[values[i+6]];if(!/^([01][0-9]|2[0-3])$/.test(hour))throw Error("Invalid hour");const cells=lookup.get(name),h=Number(hour);cells[h]=(cells[h]??0)+1;max=Math.max(max,cells[h])}
+ return {max,rows:[...lookup].map(([name,cells])=>({name,cells,total:cells.reduce((a,b)=>a+(b??0),0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name))};
+}
