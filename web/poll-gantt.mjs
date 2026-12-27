@@ -106,10 +106,13 @@ export function filterGanttLanes(model,{product,user,device}={}){
   const map=model.index[field],keys=new Set();
   if(field==="device"&&values.some(v=>v.startsWith("@contains:"))){const match=dimensionPredicate(value,true);for(const [name,items] of map)if(match(name))for(const key of items)keys.add(key)}
   else for(const v of values)for(const key of map.get(v)??[])keys.add(key);
+  if(!keys.size)return [];
   sets.push(keys);
  }
  if(!sets.length)return model.lanes;
- sets.sort((a,b)=>a.size-b.size);return [...sets[0]].filter(k=>sets.every(set=>set.has(k))).sort((a,b)=>a.localeCompare(b)).map(k=>model.laneByKey.get(k));
+ sets.sort((a,b)=>a.size-b.size);const result=[];
+ for(const key of sets[0]){let matches=true;for(let i=1;i<sets.length;i++){if(!sets[i].has(key)){matches=false;break}}if(matches)result.push(key)}
+ return result.sort((a,b)=>a.localeCompare(b)).map(k=>model.laneByKey.get(k));
 }
 
 // Packed input stays resident as numeric columns; only output intervals are materialized.
