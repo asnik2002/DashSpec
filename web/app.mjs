@@ -390,17 +390,18 @@ function mirrorControl(id,caption){
   copy.onchange=()=>{original.value=copy.value;original.dispatchEvent(new Event(id==="search"?"input":"change"));};
   const l=el("label",caption);l.append(copy);return l;
 }
+let widgetSettingsTarget=null;
 function renderSettings(){
   if(!$("settingsDialog").open)return;
   const host=$("settingsBody"),section=$("settingsNav"),options=["general","filtersTitle",...reportViews,"sources","utilities","utilityAnalytics","utilitySources","editor","compare","catalog","agent"];
-  restoreEditorConfig();section.replaceChildren(...options.map(v=>{const b=el("button",tr(v));b.type="button";b.dataset.section=v;b.title=tr(v);b.classList.toggle("active",v===settingsTarget);b.setAttribute("aria-current",v===settingsTarget?"page":"false");b.onclick=()=>{settingsTarget=v;clearError();renderSettings();installButtonTips(document,lang)};return b}));$("settingsSectionTitle").textContent=tr(settingsTarget);
+  restoreEditorConfig();section.replaceChildren(...options.map(v=>{const b=el("button",tr(v));b.type="button";b.dataset.section=v;b.title=tr(v);b.classList.toggle("active",v===settingsTarget);b.setAttribute("aria-current",v===settingsTarget?"page":"false");b.onclick=()=>{widgetSettingsTarget=null;settingsTarget=v;clearError();renderSettings();installButtonTips(document,lang)};return b}));$("settingsSectionTitle").textContent=tr(settingsTarget);
   host.replaceChildren();
   if(reportViews.has(settingsTarget)){
     const target=settingsTarget;
     if(target==="analytics"){const box=el("section",undefined,"panel"),inputs={};box.append(el("h3",lang==="ru"?"Категории компьютеров":"Computer categories"));for(const [key,values] of Object.entries(readDevicePatterns())){const label=el("label",key),input=el("input");input.value=values.join(", ");input.setAttribute("aria-label",key);inputs[key]=input;label.append(input);box.append(label)}box.append(el("p",lang==="ru"?"Подстроки через запятую, без учёта регистра. Приоритет P&ID → SPI → CAD.":"Comma-separated substrings, case-insensitive. Priority P&ID → SPI → CAD."));const save=el("button",lang==="ru"?"Сохранить правила":"Save rules"),reset=el("button",lang==="ru"?"По умолчанию":"Defaults");save.onclick=()=>{try{saveDevicePatterns(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.split(",").map(x=>x.trim()).filter(Boolean)])));render(false)}catch(e){error(e)}};reset.onclick=()=>{for(const [k,v] of Object.entries(defaultDevicePatterns()))inputs[k].value=v.join(", ")};box.append(save,reset);host.append(box)}
     host.append(reportConfigPanel(target,lang,reportConfig.pages[target],next=>{
       try{setReportDraft(updateReportPage(reportConfig,target,next))}catch(e){error(e)}
-    },reportSession(),true));return
+    },reportSession(),true,target==="programs"?widgetSettingsTarget:null));return
   }
   if(settingsTarget==="editor"){
     if(view!=="editor"){showView("editor");return}
@@ -422,10 +423,10 @@ function chartFilter(anchor){
   const key=view==="users"?"user":view==="computers"?"device":"product",select=$(key);
   openDimensionFilter(anchor,lang,tr(key),[...select.options].map(o=>({value:o.value,label:o.textContent})),select.value,value=>{select.value=value;select.dispatchEvent(new Event("change"))});
 }
-function openDialog(id){
+function openDialog(id,widget=null){
   for(const other of ["settingsDialog","helpDialog","voiceDialog"])if(other!==id&&$(other).open){if(other==="voiceDialog")stopVoice?.();if(other==="settingsDialog")restoreEditorConfig();$(other).close()}
   if(!$(id).open)$(id).showModal();
-  if(id==="settingsDialog"){settingsTarget=view;renderSettings();}
+  if(id==="settingsDialog"){widgetSettingsTarget=widget;settingsTarget=view;renderSettings();}
   if(id==="helpDialog")renderHelp();
   if(id==="voiceDialog"){stopVoice?.();stopVoice=voicePanel($("voiceBody"),lang,executeVoice)}
   installButtonTips(document,lang);
@@ -476,7 +477,7 @@ function render(refreshSettings=true){
   $("version").textContent=tr(previewing?"draft":"saved")+" "+history.at(-1).version;
   $("detail").hidden=true;
   try{if(view==="overview"){renderStartupOverview()}
-    else if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null,sourceData);if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
+    else if(reportViews.has(view)){$("reports").replaceChildren();renderReport($("reports"),data,filters(),view,lang,patch=>{try{pushDrill(narrowFilters(data,filters(),patch))}catch(e){error(e)}},settings,reportConfig.pages[view],saveReportPage,reportSession(),(anchor)=>chartFilter(anchor),view==="analytics"?(container,scope,executive)=>renderExecutive(container,data,sourceData,scope,lang,executive):null,sourceData,id=>openDialog("settingsDialog",id));if(reportConfigWarning)error(Error(lang==="ru"?"Настройки отчётов повреждены или недоступны; используются стандартные. Явная публикация заменит сохранённую копию.":"Stored report layout invalid or unavailable; defaults used. Publishing explicitly replaces it."))}
     else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="sources")renderSourceData($("sources"),sourceData,reportData,filters(),lang);else if(["utilities","utilityAnalytics","utilitySources"].includes(view))renderUtilities($(view),sourceData,reportData,filters(),lang,view==="utilityAnalytics"?"analytics":view==="utilitySources"?"raw":"report");else if(view==="agent")renderAgentProposal($("agent"),sourceData,lang);else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
