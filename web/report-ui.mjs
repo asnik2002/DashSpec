@@ -158,13 +158,13 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
     }
     return details;
 }
-export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null,sourceData=null,onWidgetSettings=null){
+export function renderReport(container,data,filters,view,lang,onFilter,settings,pageConfig=defaultReportPage(view),onConfig=null,session=null,onChartFilter=null,onSummary=null,sourceData=null,onWidgetSettings=null,prepared=null){
  installLinkedReportSelection(container);
   const config=validateReportPage(pageConfig,view);
   const words=lang==="en"?{layout:"Report layout and widgets",show:"Show",wide:"Full width",type:"Type",color:"Color",font:"Font, px",height:"Height, px",x:"X caption",y:"Y caption",note:"Comment",up:"Move up",down:"Move down",reset:"Reset page layout",line:"Line","multi-line":"Multi-series lines",area:"Area",column:"Columns",bar:"Bars",dot:"Dots",donut:"Donut",pie:"Pie",heatmap:"Heatmap",table:"Table"}:{layout:"Настройки отчёта и виджетов",show:"Показывать",wide:"На всю ширину",type:"Вид",color:"Цвет",font:"Шрифт, px",height:"Высота, px",x:"Подпись X",y:"Подпись Y",note:"Комментарий",up:"Выше",down:"Ниже",reset:"Сброс настроек страницы",line:"Линия","multi-line":"Несколько рядов",area:"Область",column:"Столбцы",bar:"Полосы",dot:"Точки",donut:"Кольцо",pie:"Круг",heatmap:"Тепловая карта",table:"Таблица"};
   const labels=id=>words[id]??id;
   const en=lang==="en",measureLabels=en?{"mean":"Primary measure (POLL: estimated hours)","known-share":"Known / received, %","positive-share":"Positive / known, %"}:{"mean":"Основной показатель (POLL: расчётные часы)","known-share":"Известные / полученные, %","positive-share":"Положительные / известные, %"};
-  const t=k=>dict[lang]?.[k]??dict.ru[k]??k,base=buildReport(data,filters,view),k=JSON.stringify(filters);
+  const t=k=>dict[lang]?.[k]??dict.ru[k]??k,base=prepared??buildReport(data,filters,view),k=JSON.stringify(filters);
   if(key!==k||!range){key=k;range=[0,base.days.length-1]}
   const f={...filters,from:base.days[range[0]],to:base.days[range[1]]},m=range[0]===0&&range[1]===base.days.length-1?base:buildReport(data,f,view);
   const hours=m.poll&&config.widgets.trend.metric==="mean",pollMetric=view==="users"?"estimated-user-hours":"estimated-hours",effectiveMetric=hours?pollMetric:config.widgets.trend.metric;
@@ -175,7 +175,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
   const heatLabel=concurrentHeat?(en?"Peak simultaneous observed presences":"Пик одновременного присутствия ПО, шт."):m.poll&&config.widgets.heat.metric==="sessions"?(en?"Estimated session starts (count)":"Начала расчётных сеансов, шт."):m.poll&&config.widgets.heat.metric==="hours"?(en?"Estimated hours":"Расчётные часы"):(en?"Positive observations (count)":"Положительные наблюдения, шт.");
   const displayUnit=m.poll?(en?"estimated h":"расч. ч"):m.unit;
 
-  const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary,sourceData,onWidgetSettings)};
+  const redraw=next=>{range=next;renderReport(container,data,filters,view,lang,onFilter,settings,config,onConfig,session,onChartFilter,onSummary,sourceData,onWidgetSettings,base)};
   container.replaceChildren();
   if(onSummary)onSummary(container,f,config.executive);
   const kpis=el("div",undefined,"report-kpis");

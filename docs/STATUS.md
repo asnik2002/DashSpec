@@ -193,3 +193,7 @@ Daily immutable selection cache reuses overlapping date windows across reports (
 
 ## Parallel analytics infrastructure
 Added bounded module-worker pool (default 2, maximum 4, queue 32), independent fixture report jobs, request correlation, cancellation and worker cleanup. This is an infrastructure API, not yet wired into report UI; each worker owns its fixture snapshot, so memory and speed require measurement. Daily aggregate merging remains unimplemented. Added mock-worker contract test; full regression/browser acceptance NOT RUN.
+
+
+## Parallel analytics UI integration
+Report base computation now runs in a single reusable background worker; render generation guards stale responses and cancels superseded work. Status elapsed time, explicit local fallback, and prepared base reuse during zoom added. Zoom subset and executive/source calculations remain synchronous. One worker chosen to limit fixture duplication; browser acceptance and full regression NOT RUN.
