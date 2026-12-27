@@ -122,3 +122,11 @@ CI manual-only, не запускался: расход hosted runner не со�
 - T11/T16: large finite relative difference calculation; nonrepresentable absolute/relative result rejected; late correction replay keeps prior as-of stable and foreign scope out.
 - Real endpoint/SSO/AD, row/field SQL ACL, actual report delivery, audit persistence, SQL/real source/UAT/restore/browser tests NOT RUN. No new DDL/frozen contracts or production data.
 - `node --test tests/*.mjs`: 243/243 PASS, 55.7 s; model/Canvas regression only, no browser runtime.
+
+### 27.12.2026 — incremental POLL fixture cache and metric bounds
+- `python -m unittest discover -s tests -q`: 191/191 PASS (+9 tests, test_incremental_poll_cache.py and test_metric_bounds.py).
+- Explicit selected revision input, replay/no mutation, stable-key relocation across day partitions, provisional-key relocation rejected, atomic failed batch without publication, full late revision replay, PC/VDI union, midnight slot and contiguous session across days, historical as-of isolation and horizon, configurable bounded LRU results/window, unknown distinct from observed zero.
+- License integral avoids intermediate overflow/underflow using local Decimal; unrepresentable final ratio rejected; conflicting denial identity before clipping. No source license semantics guessed.
+- Local single synthetic benchmark: 21,504 rows, 14 UTC day partitions, 32 users × 48 slots/day; 531.68 ms first publication, 168.60 ms initial 14-day estimate, 0.23 ms one late row publication (1 partition), 0.25 ms unchanged-day cache hit (no rerun), 152.77 ms affected 14-day range recomputation. +5 estimated device minutes and old as-of unchanged asserted. This is one local Python run, not SQL/API/concurrent/UI load or SLO. Unchanged day reused; changed partition conservatively invalidates all intersecting windows, recomputes full requested window, not an incremental SQL rollup.
+- `node --test tests/*.mjs`: 243/243 PASS (60.6 s), model/Canvas regression only.
+- Actual SQL/source/watermark/business-day maturity and background invalidation/ACL/backup/restore/UAT/browser/CI NOT RUN. No DDL or C-05 contract change.

@@ -176,3 +176,7 @@ M10-FR-003,docs/modules/M10.md,PASS,Fixture historical maturity sequence and clo
 M02-FR-001,docs/modules/M02.md,PASS,Fixture validated principal and all grants; malformed row scopes rejected and broker reused validator; live auth/API ACL NOT RUN
 M19-FR-002,docs/modules/M19.md,PASS,Fixture snapshot rechecks predicate grants and original search scope including empty and nonempty results; real delivery NOT RUN
 M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped late revision replay and finite comparison arithmetic; actual reconciliation NOT RUN
+ADS-01-FR-006,docs/REQUIREMENTS.md,PASS,Fixture selected POLL revision UTC partition invalidation and historical cache replay; actual SQL/background business-day invalidation NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Fixture midnight slot partition and PC VDI union across day boundaries; actual source NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture bounded aggregate cache reuses existing POLL estimator; no SQL/API or concurrent load
+M12-FR-002,docs/modules/M12.md,PASS,Fixture finite license integral and denial identity boundary guards; real license evidence NOT RUN
