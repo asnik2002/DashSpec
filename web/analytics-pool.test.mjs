@@ -35,3 +35,5 @@ test("queue has a hard bound independent of active worker",async()=>{
  await assert.rejects(pool.run({},"users"),/queue full/i);
  pool.cancel();await Promise.allSettled(jobs);pool.close();
 });
+
+test("late error from cancelled worker cannot remove replacement",async()=>{const workers=[];const pool=createAnalyticsPool({size:1,makeWorker:()=>{const w=fakeWorker();workers.push(w);return w}});const a=pool.run({},"users");pool.cancel();await assert.rejects(a);const b=pool.run({},"computers");workers[0].onerror();assert.equal(pool.stats().workers,1);workers[1].onmessage({data:{id:workers[1].message.id,report:"ok"}});assert.equal((await b).report,"ok");pool.close()});

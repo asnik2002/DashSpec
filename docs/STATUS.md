@@ -203,3 +203,7 @@ Report base computation now runs in a single reusable background worker; render 
 - Candidate CI now runs automatically on pushes to candidate/* and pull requests targeting main, while retaining manual dispatch. Timeout raised to 15 minutes for the full Python and Node suites.
 - Added analytics worker-pool tests for worker crash recovery, stale-message rejection after cancellation, and queue hard limit. This improves validation coverage; hosted CI result is pending after this commit.
 - Browser acceptance, production dataset benchmarks and SQL/API/ACL tests remain NOT RUN.
+
+
+## Stabilization follow-up
+CI run 52089859169 completed FAILURE; job log retrieval returned BlobNotFound, so exact CI failure cause remains unknown. Fixed virtual window test arithmetic (18 rows, end 114), guarded late worker errors after cancellation, and added regression test. No release gate promotion.
