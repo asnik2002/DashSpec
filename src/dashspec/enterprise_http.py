@@ -1,13 +1,17 @@
 """Loopback-only candidate UI and health server; no production data routes."""
 import json
+import os
+import hmac
+from datetime import date
+from .enterprise_sql import SqlServerReadAdapter, odbc_connector
 import re
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 ASSET=re.compile(r"[A-Za-z0-9_-]+\.(?:html|mjs|js|css|json)\Z")
 MIME={"html":"text/html; charset=utf-8","mjs":"text/javascript; charset=utf-8","js":"text/javascript; charset=utf-8","css":"text/css; charset=utf-8","json":"application/json"}
-def make_handler(adapter=None,web_root=None):
+def make_handler(adapter=None,web_root=None,*,test_token=None):
     root=Path(web_root or Path(__file__).resolve().parents[2]/"web").resolve()
     class Handler(BaseHTTPRequestHandler):
         def send_body(self,body,content_type):
@@ -26,6 +30,27 @@ def make_handler(adapter=None,web_root=None):
                 data=adapter.health() if adapter else {"sql_server":"not_connected","sources":"not_verified","production_enabled":False}
                 self.send_body(json.dumps(data).encode("utf-8"),"application/json")
                 return
+            if urlsplit(self.path).path=="/api/v1/enterprise/daily":
+                supplied=self.headers.get("Authorization","")
+                if not test_token or not hmac.compare_digest(supplied.encode(),("Bearer "+test_token).encode()):
+                    self.send_error(403)
+                    return
+                if adapter is None:
+                    self.send_error(503)
+                    return
+                try:
+                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,max_num_fields=4)
+                    if set(q)!={"start","end","offset","limit"} or any(len(v)!=1 for v in q.values()):
+                        raise ValueError("invalid parameters")
+                    result=adapter.daily_page(start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=int(q["offset"][0]),limit=int(q["limit"][0]))
+                except ValueError:
+                    self.send_error(400)
+                    return
+                except Exception:
+                    self.send_error(503)
+                    return
+                self.send_body(json.dumps(result).encode("utf-8"),"application/json")
+                return
             name=urlsplit(self.path).path.removeprefix("/") or "index.html"
             if not ASSET.fullmatch(name) or ".test." in name:
                 self.send_error(404)
@@ -37,11 +62,19 @@ def make_handler(adapter=None,web_root=None):
             self.send_body(path.read_bytes(),MIME[path.suffix[1:]])
     return Handler
 
-def serve(adapter=None,port=8788,web_root=None):
+def serve(adapter=None,port=8788,web_root=None,*,test_token=None):
     if type(port) is not int or not 1024<=port<=65535:
         raise ValueError("invalid port")
-    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root)) as server:
+    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root,test_token=test_token)) as server:
         server.serve_forever()
 
 if __name__=="__main__":
-    serve()
+    connection=os.environ.get("DASHSPEC_TEST_ODBC")
+    database=os.environ.get("DASHSPEC_TEST_DATABASE")
+    token=os.environ.get("DASHSPEC_TEST_TOKEN")
+    if connection or database or token:
+        if not connection or not database or not token or len(token)<32:
+            raise SystemExit("Incomplete test configuration")
+        serve(SqlServerReadAdapter(odbc_connector(connection),approved_test_database=database),test_token=token)
+    else:
+        serve()
