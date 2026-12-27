@@ -59,8 +59,8 @@ export function prepareGanttRange(sessions,startDate,endDate){
  const lanes=new Map(),identities=new Map(),keys=new WeakMap(),dates=new Map(),isoDates=new Map();const isoDate=ms=>{if(isoDates.has(ms))return isoDates.get(ms);const value=new Date(ms).toISOString();if(isoDates.size<16384)isoDates.set(ms,value);return value};const parseDate=value=>{if(typeof value!=="string")return Date.parse(value);if(dates.has(value))return dates.get(value);const ms=Date.parse(value);if(dates.size<16384&&Number.isFinite(ms))dates.set(value,ms);return ms};let intervals=0;
  for(const s of sessions){const a=parseDate(s.start),b=parseDate(s.end),identity=identities.get(s.identity)??JSON.parse(s.identity);if(!Array.isArray(identity)||identity.length!==3||!identity.every(x=>typeof x==="string"&&x.trim())||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||s.minutes!==(b-a)/60000||typeof s.preliminary!=="boolean")throw Error("Invalid estimated session");if(!identities.has(s.identity)&&identities.size<10000)identities.set(s.identity,identity);if(a>=end||b<=start)continue;const [product,user,device]=identity;let key=keys.get(identity);if(key===undefined){key=JSON.stringify(identity);keys.set(identity,key)}const lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:isoDate(lo),end:isoDate(hi),startMs:lo,endMs:hi,left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:s.preliminary,clippedStart:a<start,clippedEnd:b>end});intervals++}
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));const dimensions={product:new Map(),user:new Map(),device:new Map()};for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");for(const field of Object.keys(dimensions)){const value=lane[field];if(!dimensions[field].has(value))dimensions[field].set(value,[]);dimensions[field].get(value).push(lane)}}
- const index=Object.fromEntries(Object.entries(dimensions).map(([field,map])=>[field,new Map([...map].map(([value,items])=>[value,items.map(x=>x.key)]))]));
- return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals,index};
+ const laneByKey=new Map(sorted.map(lane=>[lane.key,lane]));const index=Object.fromEntries(Object.entries(dimensions).map(([field,map])=>[field,new Map([...map].map(([value,items])=>[value,items.map(x=>x.key)]))]));
+ return {startDate,endDate,days:(end-start)/DAY,lanes:sorted,intervals,index,laneByKey};
 }
 export function pageGanttRange(model,{page=0,size=25}={}){if(!Number.isSafeInteger(page)||page<0||!Number.isInteger(size)||size<1||size>100)throw Error("Invalid Gantt window");const pages=Math.max(1,Math.ceil(model.lanes.length/size)),index=Math.min(page,pages-1);return {...model,lanes:model.lanes.slice(index*size,(index+1)*size),totalLanes:model.lanes.length,pages,index}}
 
@@ -81,7 +81,8 @@ export function ganttVisibleIntervals(lane,fromMs,toMs){
  const out=[];for(let i=lo;i<rows.length;i++){const item=rows[i],start=loOf(item);if(start>=toMs)break;if(hiOf(item)>fromMs)out.push(item)}
  return out;
 }
-\nexport function ganttDisplayBins(lane,model,maxBins=240){
+
+export function ganttDisplayBins(lane,model,maxBins=240){
  if(!Number.isInteger(maxBins)||maxBins<1||maxBins>2000)throw Error("Invalid bin count");
  let byModel=displayBinCache.get(lane);if(!byModel){byModel=new WeakMap();displayBinCache.set(lane,byModel)}let bySize=byModel.get(model);if(!bySize){bySize=new Map();byModel.set(model,bySize)}if(bySize.has(maxBins))return bySize.get(maxBins);
  const start=Date.parse(model.startDate+"T00:00:00Z"),duration=model.days*DAY,step=duration/maxBins;
@@ -98,5 +99,5 @@ export function filterGanttLanes(model,{product,user,device}={}){
  const sets=requested.map(([field,value])=>new Set(model.index[field]?.get(value)??[]));
  if(sets.some(set=>set.size===0))return [];
  sets.sort((a,b)=>a.size-b.size);
- return model.lanes.filter(lane=>sets.every(set=>set.has(lane.key)));
+ return [...sets[0]].filter(key=>sets.every(set=>set.has(key))).map(key=>model.laneByKey.get(key));
 }
