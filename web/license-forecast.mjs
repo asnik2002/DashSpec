@@ -56,6 +56,9 @@ export function licenseForecast(annualReport,source,end,fullDays=2){
   const spanDays=active.length?Math.round((dateValue(lastDate)-dateValue(firstDate))/DAY)+1:null;
   // One calendar month (not merely <30 days spanning adjacent months).
   const rentalRecommended=active.length>0&&new Set(active.map(x=>x.date.slice(0,7))).size===1;
-  return {product:p.product,annualMax,provisionalPeak,forecast:estimate,purchased,supportDue,actualGap:gap(annualMax),forecastGap:gap(estimate),rentalRecommended,firstDate,lastDate,spanDays,activeDays:active.length,saturatedDays,observedDays:valid.length,provisionalDays:preliminary.length,earlyMean,recentMean,trend,forecastTrend,reserve,overCapacity:annualMax!==null&&purchased!==null&&annualMax>purchased,purchaseSource:synthetic?"synthetic":purchased===null?"unknown":"catalog",periodFrom:isoDay(startTime),periodTo:end,trendSplit:isoDay(splitTime)};
+  const sorted=valid.map(x=>x.peak).sort((a,b)=>a-b),p95=sorted.length?sorted[Math.ceil(sorted.length*.95)-1]:null,meanPeak=avg(valid),coverage=valid.length/365,freeSeats=annualMax===null||purchased===null?null:Math.max(0,purchased-annualMax),idleDays=valid.length?valid.length-active.length:null;
+  const rentalConfidence=rentalRecommended?(valid.length===365?"complete":"limited"):"none";
+  const recommendation=annualMax===null?"unknown":gap(annualMax)>0||gap(estimate)>0?"review-purchase":coverage<.9?"review-data":rentalRecommended?"review-rental":purchased>0&&annualMax*2<purchased?"review-optimization":"retain";
+  return {p95,meanPeak,coverage,freeSeats,idleDays,rentalConfidence,recommendation,product:p.product,annualMax,provisionalPeak,forecast:estimate,purchased,supportDue,actualGap:gap(annualMax),forecastGap:gap(estimate),rentalRecommended,firstDate,lastDate,spanDays,activeDays:active.length,saturatedDays,observedDays:valid.length,provisionalDays:preliminary.length,earlyMean,recentMean,trend,forecastTrend,reserve,overCapacity:annualMax!==null&&purchased!==null&&annualMax>purchased,purchaseSource:synthetic?"synthetic":purchased===null?"unknown":"catalog",periodFrom:isoDay(startTime),periodTo:end,trendSplit:isoDay(splitTime)};
  });
 }

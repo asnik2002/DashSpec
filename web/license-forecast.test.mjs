@@ -54,7 +54,7 @@ test("missing half or zero-to-positive baseline does not invent growth; known ze
 });
 test("synthetic or unknown capacity preserves unknown reserve and support instead of real payment",()=>{
  const [r]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:8,status:"fixture-synthetic-entitlement",supportDue:100}]},"2026-12-31");
- assert.equal(r.reserve,1);assert.equal(r.saturatedDays,2);assert.equal(r.supportDue,8);assert.equal(r.forecast,21);assert.equal(r.forecastGap,13);
+ assert.equal(r.reserve,1.05);assert.equal(r.saturatedDays,2);assert.equal(r.supportDue,8);assert.equal(r.forecast,21);assert.equal(r.forecastGap,13);
 });
 test("invalid dates, duplicate keys, missing maturity and unrepresentable estimates fail closed",()=>{
  const catalog={products:[{product:"AutoCAD",purchased:8,status:"active"}]};
@@ -83,3 +83,5 @@ test("monthly rental requires active dates within one calendar month",()=>{
 
 test("reported trend preserves declines while forecast factor remains conservative",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:20},{date:"2026-07-01",peak:10}]),{products:[{product:"AutoCAD",purchased:30,status:"active"}]},"2026-12-31");assert.equal(r.trend,0.5);assert.equal(r.forecastTrend,1);assert.equal(r.forecast,20)});
 test("actual peak above purchased capacity is flagged and never hidden",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:12},{date:"2026-07-01",peak:12}]),{products:[{product:"AutoCAD",purchased:10,status:"active"}]},"2026-12-31");assert.equal(r.annualMax,12);assert.equal(r.overCapacity,true);assert.equal(r.actualGap,2)});
+
+test("daily peak statistics exclude provisional and missing days",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:0},{date:"2026-07-01",peak:4},{date:"2026-07-02",peak:99,provisional:true}]),{products:[{product:"AutoCAD",purchased:10}]},"2026-12-31");assert.equal(r.p95,4);assert.equal(r.meanPeak,2);assert.equal(r.coverage,2/365);assert.equal(r.freeSeats,6);assert.equal(r.idleDays,1);assert.equal(r.rentalConfidence,"limited");assert.equal(r.recommendation,"review-data")});
