@@ -31,3 +31,11 @@ export function ganttCsv(model){
  for(const lane of model.lanes)for(const s of lane.intervals)rows.push([lane.product,lane.user,lane.device,s.start,s.end,s.minutes,s.preliminary,s.clippedStart,s.clippedEnd]);
  return "\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\r\n")+"\r\n";
 }
+
+export function ganttRangeStats(model,from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>1440||from>=to)throw Error("Invalid selection");
+ const start=Date.parse(model.date+"T00:00:00Z"),lo=start+from*60000,hi=start+to*60000;
+ let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;
+ for(const lane of model.lanes){let active=false;for(const s of lane.intervals){const overlap=Math.max(0,Math.min(hi,Date.parse(s.end))-Math.max(lo,Date.parse(s.start)))/60000;if(!overlap)continue;active=true;intervals++;minutes+=overlap;if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
+ return {from,to,minutes,preliminaryMinutes,intervals,identities};
+}
