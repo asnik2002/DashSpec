@@ -1,3 +1,4 @@
+import {kpiFormulaNotes} from "./help-advanced.mjs";
 import {executiveLabels} from "./executive-settings.mjs";
 const descriptions=[
 ["Число строк каталога / число уникальных пар ID продукта и версии. Не равно числу установок.","Catalog row count / distinct product ID and version pairs. Not installations."],
