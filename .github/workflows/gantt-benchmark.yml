@@ -9,7 +9,9 @@ on:
       - 'web/poll-gantt-transfer.mjs'
       - 'web/poll-gantt-transfer.test.mjs'
       - 'web/poll-gantt-cache.mjs'
-      - 'web/poll-gantt-cache.test.mjs'
+      - 'web/poll-gantt-cache.test.mjs web/poll-gantt-incremental.test.mjs'
+      - 'web/poll-gantt-incremental.mjs'
+      - 'web/poll-gantt-incremental.test.mjs'
       - 'web/poll-gantt.test.mjs'
       - 'tools/benchmark-gantt.mjs'
       - 'tools/benchmark-gantt-native.mjs'
@@ -24,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: Check Gantt module syntax
-        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs && node --check web/poll-gantt-cache.mjs && node --check tools/benchmark-gantt-native.mjs
+        run: node --check web/poll-gantt.mjs && node --check web/poll-gantt-ui.mjs && node --check web/poll-gantt-worker.mjs && node --check web/poll-gantt-transfer.mjs && node --check web/poll-gantt-cache.mjs && node --check web/poll-gantt-incremental.mjs && node --check tools/benchmark-gantt-native.mjs
       - name: Run Gantt regression tests
         run: node --test web/poll-gantt.test.mjs web/poll-gantt-transfer.test.mjs web/poll-gantt-cache.test.mjs
       - name: Run benchmark matrix
