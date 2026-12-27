@@ -56,6 +56,26 @@ class SqlServerReadAdapter:
         return {"data_mode":"test_database","dimension":dimension,"offset":offset,"limit":limit,"has_more":len(rows)>limit,
                 "items":[dict(zip(fields,(r[0].isoformat(),*r[1:]))) for r in rows[:limit]]}
 
+    def catalog_page(self, *, dimension, start, end, offset=0, limit=100):
+        """Observed SQL identities only; never infer names from fixture IDs."""
+        if dimension not in DIMENSIONS:
+            raise ValueError("invalid dimension")
+        if type(start) is not date or type(end) is not date or not 1 <= (end-start).days <= 366:
+            raise ValueError("invalid range")
+        if type(offset) is not int or not 0 <= offset <= 100000 or type(limit) is not int or not 1 <= limit <= 1000:
+            raise ValueError("invalid page")
+        _, key = DIMENSIONS[dimension]
+        query = (f"SELECT DISTINCT {key} FROM bigdata.poll_fact "
+                 f"WHERE slot_day>=? AND slot_day<? ORDER BY {key} "
+                 "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
+        with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
+            self._verify(cur)
+            cur.execute(query, start, end, offset, limit+1)
+            rows = cur.fetchall()
+        return {"data_mode":"test_database","dimension":dimension,
+                "identity_kind":"observed_sql_id","offset":offset,"limit":limit,
+                "has_more":len(rows)>limit,"items":[{"id":r[0]} for r in rows[:limit]]}
+
     def daily_page(self, *, start, end, offset=0, limit=100):
         result=self.dimension_page(dimension="programs",start=start,end=end,offset=offset,limit=limit)
         result.pop("dimension")
