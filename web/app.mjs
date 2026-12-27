@@ -523,10 +523,13 @@ function performShowView(v){
   document.querySelectorAll("[data-view]").forEach(x=>{x.classList.toggle("active",x.dataset.view===v);x.setAttribute("aria-current",x.dataset.view===v?"page":"false")});setLanguage();render();
 }
 async function boot(){
+  const startup=$("updateRate"),stage=message=>{startup.textContent=message;startup.setAttribute("aria-busy","true")},paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  stage("Загрузка каталога и исходных данных…");await paint();
   const responses=await Promise.all([fetch("catalog.json"),fetch("fixture.json")]);if(responses.some(r=>!r.ok))throw Error("Fixture assets unavailable");
-  catalog=await responses[0].json();editorData=indexFixtureData(await responses[1].json());
+  stage("Чтение каталога и исходных данных…");await paint();catalog=await responses[0].json();const raw=await responses[1].json();stage("Индексация исходных данных…");await paint();editorData=indexFixtureData(raw);
   const loading=document.createElement("p");loading.setAttribute("role","status");loading.textContent="Подготовка данных первого раздела…";$("reports").hidden=false;$("reports").replaceChildren(loading);
   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  stage("Восстановление настроек и подготовка интерфейса…");await paint();
   data=editorData;
   if(catalog.length!==119||catalog.some((c,i)=>c.id!=="c"+(i+1)))throw Error("Invalid catalog");
   history=[{version:1,settings:{...defaultSettings}}];let invalidHistory=false;
@@ -574,4 +577,4 @@ async function boot(){
   $("resetConfig").onclick=()=>{settings={...defaultSettings};previewing=true;syncControls();render()};
   let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!chartFullscreenActive()){if(reportViews.has(view)||view==="editor")render();else if(view==="catalog")drawCatalogPreview()}},120)});
 }
-boot().catch(error);
+boot().catch(e=>{const status=$("updateRate");status.textContent="Ошибка запуска: "+e.message;status.removeAttribute("aria-busy");error(e)});
