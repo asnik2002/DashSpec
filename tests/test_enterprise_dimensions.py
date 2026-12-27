@@ -41,6 +41,18 @@ class Tests(unittest.TestCase):
    self.assertIn("COUNT_BIG(DISTINCT",query)
    self.assertEqual(params,[date(2026,12,1),date(2026,12,2),next(iter(filters.values())),0,2])
    self.assertEqual(r["dimension"],dimension)
+ def test_multivalue_query_and_revision(self):
+  c=Connection();a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
+  args=dict(dimension="programs",start=date(2026,12,1),end=date(2026,12,2),limit=1)
+  r=a.dimension_page(**args,product_id=[9,7,9],user_id=[1,2])
+  query,*params=c.cur.calls[-2]
+  self.assertIn("f.product_id IN (?,?)",query)
+  self.assertIn("f.user_id IN (?,?)",query)
+  self.assertEqual(params,[args["start"],args["end"],7,9,1,2,0,2])
+  self.assertEqual(r["page_revision"],a.dimension_page(**args,product_id=[7,9],user_id=[2,1])["page_revision"])
+  with self.assertRaises(RuntimeError): a.dimension_page(**args,product_id=[7,8])
+  for value in ([],[0],[True],[1,"2"],list(range(1,102))):
+   with self.assertRaises(ValueError): a.dimension_page(**args,product_id=value)
  def test_original_daily_contract(self):
   a=SqlServerReadAdapter(Connection,approved_test_database="DashSpec_Test_X")
   self.assertNotIn('dimension',a.daily_page(start=date(2026,12,1),end=date(2026,12,2)))

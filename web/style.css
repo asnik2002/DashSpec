@@ -354,3 +354,21 @@ tr.linked-selection-active>th,tr.linked-selection-active>td{background:transpare
 
 /* Explicit visibility wins over flex label layout. */
 .filters>label[hidden]{display:none!important}.filters .dimension-search{min-height:28px}.filters>label:has(.dimension-search){min-width:110px}
+
+/* Compact native checkbox controls on every page; labels remain a larger click target. */
+input[type="checkbox"]{width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important;max-width:13px!important;max-height:13px!important;padding:0!important;margin:0;flex:0 0 13px;accent-color:var(--accent);vertical-align:middle}
+.dimension-visibility{display:grid;gap:2px}
+.dimension-visibility>label,.dimension-list>label{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:7px;min-height:24px;text-align:left}
+.dimension-visibility>h3{margin:0 0 4px}
+.filters>.dimension-control{display:flex;flex-direction:column;gap:4px;min-width:110px;flex:1 1 110px;max-width:240px;color:var(--muted);font-size:12px}
+.dimension-control[hidden],.dimension-control>select[hidden],.dimension-picker select[hidden]{display:none!important}
+.dimension-picker{position:relative;min-width:0;width:100%}
+.dimension-picker>summary{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--surface2);color:var(--text);min-height:28px}
+.dimension-menu{position:absolute;z-index:30;top:100%;left:0;width:min(330px,80vw);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);box-shadow:var(--shadow);color:var(--text)}
+.dimension-menu .dimension-search{width:100%;min-width:0}
+.dimension-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+.dimension-actions button{font-size:11px;min-height:24px;padding:2px 5px}
+.dimension-list{max-height:240px;overflow:auto;display:grid;gap:1px}
+.dimension-list>label>span{overflow-wrap:anywhere}
+
+.dimension-visibility>select{width:auto;max-width:100%}.settings-controls .dimension-control{display:grid;gap:4px;min-width:0}.dimension-menu{max-width:calc(100vw - 24px)}.dimension-list>label>input[type="checkbox"]{margin:0!important}

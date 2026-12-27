@@ -27,7 +27,10 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
   if(!DIMENSIONS.has(dimension))throw Error("Invalid dimension");
   if(!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid page");
   const dates=[validateDate(start),validateDate(end)];if(dates[1]<=dates[0]||dates[1]-dates[0]>366*86400000)throw Error("Invalid range");
-  const filters={product_id,user_id,device_id};for(const value of Object.values(filters))if(value!==null&&(!Number.isSafeInteger(value)||value<1||value>2147483647))throw Error("Invalid filter");
+  const filters={product_id,user_id,device_id};for(const [key,value] of Object.entries(filters)){
+   if(Array.isArray(value)){if(mode!=="test_database"||!value.length||value.length>100||!value.every(validIdentity))throw Error("Invalid filter");const ids=[...new Set(value)].sort((a,b)=>a-b);filters[key]=ids.length===1?ids[0]:ids;}
+   else if(value!==null&&!validIdentity(value))throw Error("Invalid filter");
+  }
   const only={programs:"product_id",users:"user_id",computers:"device_id"}[dimension];if(mode==="fixture"&&Object.entries(filters).some(([key,v])=>v!==null&&key!==only))throw Error("Cross-dimension filter unavailable");
   let d;if(mode==="fixture"){if(typeof fixtureDaily!=="function")throw Error("Fixture provider unavailable");d=await fixtureDaily({start,end,offset,limit,signal,dimension,...filters})}
   else{
@@ -49,7 +52,7 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
    for(const row of d.items){
     if(!row||typeof row!=="object")throw Error("Invalid daily row");
     const day=validateDate(row.slot_day),id=row[only],a=row[metrics[0]],b=row[metrics[1]],n=row.observations,g=row.generation;
-    if(day<dates[0]||day>=dates[1]||!validIdentity(id)||(filters[only]!==null&&id!==filters[only])||
+    if(day<dates[0]||day>=dates[1]||!validIdentity(id)||(filters[only]!==null&&(Array.isArray(filters[only])?!filters[only].includes(id):id!==filters[only]))||
        ![n,a,b,g].every(Number.isSafeInteger)||n<0||a<0||b<0||g<1||a>n||b>(dimension==="programs"?a:n)||
        (previous&&(day<previous.day||(day===previous.day&&(id<=previous.id||g!==previous.g)))))throw Error("Invalid daily row");
     previous={day,id,g};

@@ -1,4 +1,4 @@
-import {matchesComputer} from "./computer-filters.mjs";
+import {dimensionPredicate,validDimension} from "./dimension-filters.mjs";
 // Local fixture-only portfolio summary. Counts describe observations, never license capacity.
 const day=t=>t.slice(0,10);
 const validDay=t=>typeof t==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t)&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString().slice(0,10)===t;
@@ -12,9 +12,10 @@ export function threeMonthRange(now=new Date()){
 }
 export function buildOverview(source,scope){
  if(source?.data_mode!=="fixture"||!Array.isArray(source.products)||!Array.isArray(source.processes)||!Array.isArray(source.utilities))throw Error("Fixture source required");
- if(!scope||!validDay(scope.from)||!validDay(scope.to)||scope.from>scope.to||["product","user","device"].some(k=>typeof scope[k]!=="string"))throw Error("Invalid overview scope");
+ if(!scope||!validDay(scope.from)||!validDay(scope.to)||scope.from>scope.to||["product","user","device"].some(k=>!validDimension(scope[k])))throw Error("Invalid overview scope");
  const {from,to}=scope;
- const matches=(r,date)=>date>=from&&date<=to&&["product","user","device"].every(k=>k==="device"?matchesComputer(r[k],scope[k]):!scope[k]||scope[k]===r[k]);
+ const predicates=["product","user","device"].map(k=>[k,dimensionPredicate(scope[k],k==="device")]);
+ const matches=(r,date)=>date>=from&&date<=to&&predicates.every(([k,match])=>match(r[k]));
  const all=[new Set(source.products.map(r=>r.product)),new Set(),new Set(),new Set()],options=[new Set(),new Set(),new Set()],active=[new Set(),new Set(),new Set(),new Set()],rank=[new Map(),new Map(),new Map(),new Map()],slots=new Map(),calls=new Map();
  const add=(m,k,n=1)=>m.set(k,(m.get(k)??0)+n);
  let provisional=0,selected=0;

@@ -61,6 +61,14 @@ class EnterpriseBoundaryTests(unittest.TestCase):
         self.assertEqual(self.adapter.calls[0]["user_id"],7)
         self.assertEqual(self.adapter.calls[0]["dimension"],"computers")
 
+    def test_multivalue_filters_and_negative_inputs(self):
+        auth="Bearer "+self.credential
+        self.assertEqual(self.request(self.url+"&product_id=9%2C7%2C9&user_id=2",auth=auth),200)
+        self.assertEqual(self.adapter.calls[-1]["product_id"],[7,9])
+        self.assertEqual(self.adapter.calls[-1]["user_id"],2)
+        for raw in ("1,,2","0,1","1%20OR%201","1,-2","1,2147483648",",".join(map(str,range(1,102)))):
+            self.assertEqual(self.request(self.url+"&product_id="+raw,auth=auth),400)
+        self.assertEqual(len(self.adapter.calls),1)
     def test_continuation_requires_well_formed_revision(self):
         good="Bearer "+self.credential
         url=self.url.replace("offset=0","offset=10")

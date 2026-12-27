@@ -1,4 +1,4 @@
-import {matchesComputer} from "./computer-filters.mjs";
+import {dimensionValues,dimensionPredicate,validDimension} from "./dimension-filters.mjs";
 // Offline fixture-only dashboard configuration. No server identity, SQL, or live data.
 export const channels = Object.freeze({
   "POLL": {source:"SRC-POLL",metric:"observed_process_count",unit:"process"},
@@ -83,13 +83,14 @@ export function indexFixtureData(data){
  fixtureIndexes.set(data,byChannel);return data;
 }
 export function filterRows(data,{channel,product,user,device,from,to}){
-  if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>typeof v!=="string"||v.length>200)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
+  if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>!validDimension(v))||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
+  const predicates=[dimensionPredicate(product),dimensionPredicate(user),dimensionPredicate(device,true)];
   const indexed=fixtureIndexes.get(data)?.get(channel);let rows=indexed??data.metrics;
-  if(indexed&&(product||user||device&&!device.startsWith("@contains:"))){
+  if(indexed&&(product||user||device)){
     let maps=dimensionIndexes.get(indexed);if(!maps){maps=new Map();dimensionIndexes.set(indexed,maps)}
-    for(const [key,value] of [["product_id",product],["user_id",user],["device_id",device.startsWith("@contains:")?"":device]]){
-      if(!value)continue;let map=maps.get(key);if(!map){map=new Map();for(const row of indexed){const id=row.dimensions[key];let group=map.get(id);if(!group)map.set(id,group=[]);group.push(row)}maps.set(key,map)}
-      const group=map.get(value)??[];if(group.length<rows.length)rows=group;
+    for(const [key,value] of [["product_id",product],["user_id",user],["device_id",device]]){
+      const values=dimensionValues(value);if(!values.length||(key==="device_id"&&values.some(v=>v.startsWith("@contains:"))))continue;let map=maps.get(key);if(!map){map=new Map();for(const row of indexed){const id=row.dimensions[key];let group=map.get(id);if(!group)map.set(id,group=[]);group.push(row)}maps.set(key,map)}
+      const groups=values.map(v=>map.get(v)??[]),count=groups.reduce((n,g)=>n+g.length,0);if(count<rows.length)rows=groups.length===1?groups[0]:groups.flat().sort(compareObservation);
     }
   }
   let candidates=rows;
@@ -97,8 +98,7 @@ export function filterRows(data,{channel,product,user,device,from,to}){
     const bound=(date,upper)=>{let lo=0,hi=rows.length;while(lo<hi){const mid=lo+Math.floor((hi-lo)/2),d=rows[mid].period.from.slice(0,10);if(d<date||(upper&&d===date))lo=mid+1;else hi=mid}return lo};
     candidates=rows.slice(bound(from,false),bound(to,true));
   }
-  const result=candidates.filter(r=>r.source.channel_id===channel&&(!product||r.dimensions.product_id===product)&&
-    (!user||r.dimensions.user_id===user)&&matchesComputer(r.dimensions.device_id,device)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
+  const result=candidates.filter(r=>r.source.channel_id===channel&&predicates[0](r.dimensions.product_id)&&predicates[1](r.dimensions.user_id)&&predicates[2](r.dimensions.device_id)&&r.period.from.slice(0,10)>=from&&r.period.from.slice(0,10)<=to);
   return indexed?result:result.sort(compareObservation);
 }
 export function summary(rows){
@@ -214,7 +214,7 @@ function validateBookmark(item,data,catalog){
   if(!exactObject(item,["name","filters","settings","sourceVersion"])||
     typeof item.name!=="string"||item.name!==item.name.trim()||!item.name||item.name.length>60||/[\u0000-\u001f\u007f]/.test(item.name)||
     !Number.isSafeInteger(item.sourceVersion)||item.sourceVersion<1||!exactObject(item.filters,bookmarkFields)||
-    bookmarkFields.some(k=>typeof item.filters[k]!=="string"||item.filters[k].length>200))throw Error("Invalid bookmark");
+    bookmarkFields.some(k=>["product","user","device"].includes(k)?!validDimension(item.filters[k]):typeof item.filters[k]!=="string"||item.filters[k].length>200))throw Error("Invalid bookmark");
   const dataset=parseFixtures(data),f={...item.filters};
   // Filter validation plus nonempty result: a stale scope must never silently fall back to All.
   if(!filterRows(dataset,f).length)throw Error("Bookmark scope unavailable");
@@ -253,7 +253,9 @@ export function narrowFilters(data,current,patch){
   if(!patch||typeof patch!=="object"||Array.isArray(patch)||Object.keys(patch).some(k=>!["product","user","device","from","to"].includes(k)))throw Error("Unsupported drill action");
   const source=parseFixtures(data),before=filterRows(source,current);
   const next={channel:current.channel,product:current.product,user:current.user,device:current.device,from:current.from,to:current.to,...patch};
-  for(const key of ["product","user","device"])if(current[key]&&next[key]!==current[key]&&!(key==="device"&&next[key]&&!next[key].startsWith("@contains:")&&matchesComputer(next[key],current[key])))throw Error("Drill cannot change an existing scope");
+  for(const key of ["product","user","device"]){const beforeValues=dimensionValues(current[key]),afterValues=dimensionValues(next[key]);if(!beforeValues.length)continue;
+    const match=dimensionPredicate(current[key],key==="device");if(!afterValues.length||afterValues.some(v=>!beforeValues.includes(v)&&(key!=="device"||v.startsWith("@contains:")||!match(v))))throw Error("Drill cannot change an existing scope");
+  }
   if(!validDay(next.from)||!validDay(next.to)||next.from<current.from||next.to>current.to)throw Error("Drill cannot expand date range");
   const after=filterRows(source,next);
   if(!after.length||!after.every(r=>before.includes(r)))throw Error("Drill scope unavailable");

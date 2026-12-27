@@ -1,3 +1,5 @@
+import {attachDimensionPicker} from "./dimension-picker.mjs";
+import {dimensionValues,compactDimension,selectDimension,selectedDimension,scopeAvailable,decodeFilterPresets,normalizeFilterPreset} from "./dimension-filters.mjs";
 import {mountNativeReport,cancelNativeReport} from "./enterprise-native.mjs";
 import {licenseExercise,kpiFormulaNotes} from "./help-advanced.mjs";
 import {sqlPreviewResults} from "./help-sql-preview.mjs";
@@ -24,7 +26,7 @@ import {addFullscreenButton,chartFullscreenActive} from "./chart-fullscreen.mjs"
 import {renderAgentProposal} from "./agent-ui.mjs";
 import {createSourceFixture} from "./source-data.mjs";
 import {renderSourceData,renderUtilities,renderExecutive,resetSourceControls,renderSourcePreferences,renderUtilityLayoutSettings} from "./source-ui.mjs";
-import {normalizeDateRange,installButtonTips,installTableFilters,openDimensionFilter,tableRecordMatches,resetColumnFilters} from "./ui-controls.mjs";
+import {normalizeDateRange,installButtonTips,installTableFilters,tableRecordMatches,resetColumnFilters} from "./ui-controls.mjs";
 import {voicePanel} from "./voice-ui.mjs";
 import {multiTypes,prepareMulti,drawMulti} from "./multi-charts.mjs";
 import {defaultReportConfig,updateReportPage,initialReportHistory,decodeReportHistory,encodeReportHistory,reportPublished,previewReportRevision,publishReportHistory,exportReportProfile,importReportProfile,reportProfileMax,initialReportDraftHistory,changeReportDraftHistory,undoReportDraft,redoReportDraft} from "./report-settings.mjs";
@@ -101,13 +103,24 @@ function cell(row,text,cls){row.append(el("td",text,cls))}
 function replaceChildren(id,nodes){$(id).replaceChildren(...nodes)}
 function error(e){const target=$("settingsDialog").open?$("settingsError"):$("error");target.textContent=tr("error")+": "+e.message;target.hidden=false}
 function clearError(){$("error").hidden=true;$("settingsError").hidden=true}
-function filters(){const prefs=dimensionVisibility();return {channel:$("channel").value,product:prefs.product===false?"":$("product").value,user:prefs.user===false?"":$("user").value,device:prefs.device===false?"":$("device").value,from:$("from").value,to:$("to").value}}
-const dimensionIds=["product","user","device"];
-function dimensionVisibility(){try{return JSON.parse(localStorage.getItem("dashspec.dimensionVisibility")||"{}")??{}}catch{return {}}}
-function applyDimensionVisibility(){const prefs=dimensionVisibility();for(const id of dimensionIds){const select=$(id),label=select.closest("label");if(label)label.hidden=prefs[id]===false;if(prefs[id]===false){select.value="";const input=label?.querySelector(".dimension-search");if(input){input.value="";input.dispatchEvent(new Event("input"))}}}}
-function dimensionSearchMatch(value,query){const q=query.trim().toLocaleLowerCase(),v=value.toLocaleLowerCase();if(!q)return true;return q.split(/[;|]/).some(part=>{part=part.trim();if(!part)return false;if(!/[*?]/.test(part))return v.includes(part);const pattern=Array.from(part,c=>c==="*" ? ".*" : c==="?" ? "." : /[a-z0-9а-яё _-]/i.test(c)?c:"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")).join("");return new RegExp("^"+pattern+"$","u").test(v)})}
-function installFilterSearch(){for(const id of ["product","user","device"]){const select=$(id);if(select.parentElement.querySelector(".dimension-search"))continue;const input=el("input");input.type="search";input.className="dimension-search";input.placeholder=lang==="en"?"Search…":"Поиск…";input.setAttribute("aria-label",(lang==="en"?"Search ":"Поиск ")+tr(id));select.before(input);const apply=()=>{const q=input.value.trim().toLocaleLowerCase();for(const o of select.options)o.hidden=Boolean(q&&o.value&&o.value!==select.value&&!dimensionSearchMatch(o.text,q))};input.oninput=apply;select.addEventListener("change",apply);new MutationObserver(apply).observe(select,{childList:true});input.onkeydown=e=>{if(e.key==="Escape"){input.value="";apply()}if(e.key==="Enter"){e.preventDefault();const q=input.value.trim().toLocaleLowerCase();if(!q)return;const found=[...select.options].find(o=>o.value&&!o.hidden&&dimensionSearchMatch(o.text,q));if(found){select.value=found.value;select.dispatchEvent(new Event("change",{bubbles:true}))}}}}}
-function selectOptions(id,values,all=true){const selected=$(id).value;replaceChildren(id,[...(all?[new Option(tr("all"),"")]:[]),...(id==="device"?readComputerFilters().map(v=>new Option(v,computerGroupValue(v))):[]),...values.map(v=>new Option(v,v))]);if([...$(id).options].some(o=>o.value===selected))$(id).value=selected}
+const dimensionIds=["product","user","device"],dimensionPickers=new Map();
+function filters(){const prefs=dimensionVisibility();return {channel:$("channel").value,...Object.fromEntries(dimensionIds.map(id=>[id,prefs[id]===false?"":selectedDimension($(id))])),from:$("from").value,to:$("to").value}}
+function visibilityStorage(){try{const value=JSON.parse(localStorage.getItem("dashspec.dimensionVisibility")||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}}
+function dimensionVisibility(){const prefs=visibilityStorage();return {...prefs,...(prefs.pages?.[view]??{})}}
+function filterPresetControls(host){
+ const L=(ru,en)=>lang==="ru"?ru:en,key="dashspec.filter-presets.v1",box=el("section",undefined,"panel"),name=el("input"),list=el("select"),save=el("button",L("Сохранить набор","Save preset")),load=el("button",L("Применить набор","Load preset")),remove=el("button",L("Удалить","Delete"));
+ name.placeholder=L("Название набора","Preset name");name.maxLength=60;name.setAttribute("aria-label",name.placeholder);list.setAttribute("aria-label",L("Сохранённые наборы","Saved presets"));
+ const read=()=>decodeFilterPresets(localStorage.getItem(key)),write=items=>{const raw=JSON.stringify(items);decodeFilterPresets(raw);localStorage.setItem(key,raw)};
+ const refresh=()=>{try{list.replaceChildren(...read().map(item=>new Option(item.name,item.name)))}catch(e){error(e)}};
+ save.onclick=()=>{try{const n=name.value.trim();write([...read().filter(x=>x.name!==n),{name:n,scope:normalizeFilterPreset(filters())}]);refresh();list.value=n;name.value=""}catch(e){error(e)}};
+ load.onclick=()=>{try{const preset=read().find(x=>x.name===list.value);if(!preset)throw Error("Preset unavailable");if(dimensionIds.some(id=>dimensionVisibility()[id]===false&&dimensionValues(preset.scope[id]).length))throw Error(L("Включите скрытые фильтры перед загрузкой набора","Enable hidden filters before loading preset"));applyFilters(preset.scope);drillStack=[];resetReportZoom();render()}catch(e){error(e)}};
+ remove.onclick=()=>{try{write(read().filter(x=>x.name!==list.value));refresh()}catch(e){error(e)}};
+ box.append(el("h3",L("Наборы фильтров","Filter presets")),name,save,list,load,remove);host.append(box);refresh()
+}
+function applyDimensionVisibility(){const prefs=dimensionVisibility();for(const id of dimensionIds){const select=$(id),label=select.closest(".dimension-control");if(label)label.hidden=prefs[id]===false;if(prefs[id]===false){selectDimension(select,"");const picker=dimensionPickers.get(id);if(picker)picker.box.open=false}}}
+function refreshDimensionPickers(){for(const picker of dimensionPickers.values())picker.refresh(lang)}
+function installFilterSearch(){for(const id of dimensionIds){if(!dimensionPickers.has(id))dimensionPickers.set(id,attachDimensionPicker($(id),tr(id),lang,()=>$(id).dispatchEvent(new Event("change"))))}refreshDimensionPickers()}
+function selectOptions(id,values,all=true){const select=$(id),selected=selectedDimension(select);replaceChildren(id,[...(all?[new Option(tr("all"),"")]:[]),...(id==="device"?readComputerFilters().map(v=>new Option(v,computerGroupValue(v))):[]),...values.map(v=>new Option(v,v))]);const available=new Set([...select.options].map(o=>o.value));selectDimension(select,compactDimension(dimensionValues(selected).filter(v=>available.has(v))));dimensionPickers.get(id)?.refresh(lang)}
 function fillFilters(){
   const days=data.metrics.map(r=>r.period.from.slice(0,10)).sort();
   const end=days.at(-1);const start=new Date(end+"T00:00:00Z");start.setUTCDate(start.getUTCDate()-29);$("from").value=data===editorData?days[0]:[days[0],start.toISOString().slice(0,10)].sort().at(-1);$("to").value=end;
@@ -116,6 +129,7 @@ function fillFilters(){
 }
 const helpPages={
  ru:[
+ ["Множественные фильтры","Раскройте ПО, Пользователь или Компьютер. Выберите флажки, используйте поиск * ? [A-Z] и альтернативы ; или |, выберите найденные и нажмите Применить. Очистить означает все значения. ИЛИ внутри фильтра, И между фильтрами. Скрытый фильтр сбрасывается. В настройках можно сохранить набор и видимость отдельно по страницам. Исключить отмеченные означает оставить все остальные; исключение всех запрещено, поскольку пустой выбор означает «Все»."],
  ["Консоль SQL","На главном экране под виджетами: запросы SELECT по всей демонстрационной истории, подсказки команд и полей, Ctrl+Enter, отмена, копирование и XLSX. JOIN, подзапросы и подключение SQL Server пока не поддерживаются."],
  ["Прогноз потребности в лицензиях","В настройке «Столбцы и порядок» можно скрывать и возвращать показатели, менять порядок стрелками; настройки сохраняются локально. Уникальные пользователи считаются по исходным событиям ПО за выбранное окно, а не по дневным пикам. По программам: последние 365 дней POLL независимо от фильтров. Max — зрелый наблюдаемый пик, загрузка — Max / закуплено, дни 100% — число наблюдаемых дней достижения ёмкости, тренд — отношение средних пиков полугодий в процентах. Резерв +5% при достижении заданного числа дней. 0* означает неизвестное, а не ноль. Последнее использование и активные дни основаны на положительных зрелых наблюдениях. POLL не доказывает выдачу лицензии; сверяйте с лицензионным сервером. Копирование и XLSX доступны."],
  ["Компьютеры и Gantt","Настройки → Фильтры: подстроки CAD, SPI, SPPID или собственные, без учёта регистра. Категории аналитики настраиваются отдельно. Gantt: Назад/Далее меняют день, Пред./След. стр. меняют страницу связок."],
@@ -125,6 +139,7 @@ const helpPages={
  ["Экспорт","После сохранения настроек CSV содержит синтетические строки фильтра, provenance, статус дня и версии. Сегодня в примере предварительно. Экспорт в production и серверная авторизация не реализованы."],
  ["Ограничения","Демо не подключается к корпоративной БД и не работает с реальными лицензиями. Вся информация — синтетическая. Роли и права в production, браузерный приёмочный тест и интеграция NOT RUN."] ],
  en:[
+ ["Multiple filters","Open Software, User or Computer. Select checkboxes, use * ? [A-Z] and alternatives ; or |, select matches and press Apply. Clear means all values. OR within a dimension, AND across dimensions. Hidden filters are reset. Settings support saved presets and page-specific visibility. Exclude checked keeps all other values; excluding everything is rejected because an empty selection means All."],
  ["SQL console","Below overview widgets: read-only SELECT over all fixture history, suggestions, Ctrl+Enter, cancellation, copy and XLSX. JOIN, subqueries and SQL Server connection are not supported yet."],
  ["License demand forecast","Use Columns and order to show/hide metrics and reorder them; preferences are saved locally. Unique users are counted from source software events, not daily peaks. Last 365 days of POLL regardless of filters. Peak utilization = annual peak / purchased; saturation days count observed days reaching capacity; trend is the ratio of half-year mean peaks. Reserve +5% at the configured threshold. 0* means unknown. Last use and active days use mature positive observations. POLL is not proof of license checkout."],
  ["Computer filters and Gantt","Settings → Filters: CAD, SPI, SPPID or custom case-insensitive substrings. Analytics categories are separate. Gantt Previous/Next changes day; page buttons change identity page."],
@@ -175,7 +190,7 @@ function renderHelp(){
 
 extraHelp.ru.push(["Параметры агента и каталог","Политика агента редактируется только как локальное предложение; не отправляется агенту. В каталоге кнопка Просмотр открывает реальный реализованный тип на совместимых синтетических данных; ссылка Референс ведёт к исходному прототипу. Тепловая карта по умолчанию показывает целое число начал расчётных сеансов, не фактических запусков."]);
 extraHelp.en.push(["Agent parameters and catalog","Agent policy is a local proposal, not deployed. Preview opens an implemented chart with compatible fixture data; reference links to original prototype. Heatmap defaults to integer estimated session starts, not actual launches."]);
-function setLanguage(){installFilterSearch();applyDimensionVisibility();for(const input of document.querySelectorAll(".dimension-search")){input.placeholder=lang==="en"?"Search…":"Поиск…";input.setAttribute("aria-label",input.placeholder+" "+tr(input.nextElementSibling.id))}
+function setLanguage(){installFilterSearch();applyDimensionVisibility();refreshDimensionPickers();
   document.documentElement.lang=lang;try{renderHelp()}catch(e){console.error("Help initialization failed",e);$("helpContent").textContent=String(e.message)}
   for(const [id,k] of [["openSettings","settings"],["openHelp","helpShort"],["openVoice","voice"]]){$(id).title=tr(k);$(id).setAttribute("aria-label",tr(k))}
 
@@ -219,8 +234,10 @@ function validateView(candidate,f){
   return candidate;
 }
 function applyFilters(next){
-  for(const id of ["channel","product","user","device"])if(![...$(id).options].some(o=>o.value===next[id]))throw Error("Filter scope unavailable");
-  for(const [id,v] of Object.entries(next))$(id).value=v;
+  next=normalizeFilterPreset(next);
+  if(![...$("channel").options].some(o=>o.value===next.channel)||dimensionIds.some(id=>!scopeAvailable($(id),next[id])))throw Error("Filter scope unavailable");
+  for(const [id,v] of Object.entries(next)){if(dimensionIds.includes(id))selectDimension($(id),v);else $(id).value=v;}
+  applyDimensionVisibility();refreshDimensionPickers();
   page=0;
 }
 function refreshDrill(){
@@ -237,7 +254,7 @@ function selectObservation(r){try{pushDrill(drillObservation(data,filters(),r))}
 function applyBookmark(item){
   validateView(item.settings,item.filters);
   // Verify every select option before altering any filters.
-  for(const id of ["channel","product","user","device"])if(![...$(id).options].some(o=>o.value===item.filters[id]))throw Error("Bookmark scope unavailable");
+  if(![...$("channel").options].some(o=>o.value===item.filters.channel)||dimensionIds.some(id=>!scopeAvailable($(id),item.filters[id])))throw Error("Bookmark scope unavailable");
   applyFilters(item.filters);drillStack=[];
   settings=item.settings;previewing=true;page=0;syncControls();showView("editor");
 }
@@ -275,7 +292,7 @@ function renderChart(rows,settings,scope,targets,onDrill=null){
     if(result.legend.length){const legend=el("span",undefined,"report-toolbar");for(const item of result.legend){const swatch=el("span",undefined,"quality-dot");swatch.style.background=item.color;legend.append(swatch,el("span",item.name))}$("chartText").append(legend)}
     return;
   }
-  if(!rows.length||!scope.product){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
+  if(!rows.length||dimensionValues(scope.product).length!==1){$("chartText").textContent=tr(rows.length?"chooseProduct":"empty");return}
   const known=rows.filter(x=>x.value!==null);if(!known.length){$("chartText").textContent=tr("unknown");return}
   if(Object.hasOwn(advancedTypes,entry.renderer)){
     const model=prepareAdvanced(entry.renderer,rows,settings);
@@ -422,7 +439,9 @@ function restoreEditorConfig(){
   if(configHome){configHome.append($("config"));$("config").hidden=configWasHidden;configHome=null}
 }
 function mirrorControl(id,caption){
-  const original=$(id),copy=original.cloneNode(true);copy.removeAttribute("id");copy.value=original.value;
+  const original=$(id),copy=original.cloneNode(true);copy.removeAttribute("id");
+  if(dimensionIds.includes(id)){const wrapper=el("div",undefined,"dimension-control");wrapper.append(el("span",caption),copy);selectDimension(copy,selectedDimension(original));attachDimensionPicker(copy,caption,lang,()=>{selectDimension(original,selectedDimension(copy));original.dispatchEvent(new Event("change"))});return wrapper}
+  copy.value=original.value;
   copy.onchange=()=>{original.value=copy.value;original.dispatchEvent(new Event(id==="search"?"input":"change"));};
   const l=el("label",caption);l.append(copy);return l;
 }
@@ -448,7 +467,13 @@ function renderSettings(){
   if(settingsTarget==="general"){
     wrap.append(mirrorControl("lang",tr("language")),mirrorControl("theme",tr("theme")),mirrorControl("pageSize",tr("pageSize")));
     host.append(wrap,el("p",lang==="ru"?"Тема и число строк вступают в силу сразу; для сохранения общего профиля используйте Сохранить в разделе конструктора. Настройки серверов, ролей и источников пока недоступны.":"Theme and row count apply immediately; use Save in the designer to persist the shared profile. Server, role and source settings are not connected."));
-  }else if(settingsTarget==="filtersTitle"){const visibility=el("section",undefined,"panel");visibility.append(el("h3",lang==="ru"?"Отображение фильтров":"Filter visibility"));for(const id of dimensionIds){const label=el("label",tr(id)),check=el("input");check.type="checkbox";check.checked=dimensionVisibility()[id]!==false;check.onchange=()=>{const prefs=dimensionVisibility();prefs[id]=check.checked;localStorage.setItem("dashspec.dimensionVisibility",JSON.stringify(prefs));applyDimensionVisibility();drillStack=[];page=0;render(false)};label.prepend(check);visibility.append(label)}host.append(visibility,el("p",lang==="ru"?"Поиск: * — любое число символов, ? — один символ, ; или | — альтернативы.":"Search: * — any characters, ? — one character, ; or | — alternatives."));
+  }else if(settingsTarget==="filtersTitle"){const visibility=el("section",undefined,"panel dimension-visibility"),mode=el("select"),controls=el("div",undefined,"dimension-visibility");
+    const L=(ru,en)=>lang==="ru"?ru:en;mode.append(new Option(L("Все страницы","All pages"),"global"),new Option(L("Текущая страница","Current page"),"page"));mode.setAttribute("aria-label",L("Область настройки видимости","Visibility scope"));
+    function drawVisibility(){controls.replaceChildren();const prefs=visibilityStorage(),pagePrefs=prefs.pages?.[view]??{},effective=mode.value==="page"?{...prefs,...pagePrefs}:prefs;
+      for(const id of dimensionIds){const label=el("label"),check=el("input");check.type="checkbox";check.checked=effective[id]!==false;check.onchange=()=>{try{const next=visibilityStorage();if(mode.value==="page"){next.pages={...next.pages,[view]:{...next.pages?.[view],[id]:check.checked}}}else next[id]=check.checked;localStorage.setItem("dashspec.dimensionVisibility",JSON.stringify(next));applyDimensionVisibility();refreshDimensionPickers();drillStack=[];page=0;render(false)}catch(e){error(e)}};label.append(check,el("span",tr(id)));controls.append(label)}
+    }
+    const inherit=el("button",L("Сбросить настройки страницы","Reset page overrides"));inherit.onclick=()=>{try{const prefs=visibilityStorage();if(prefs.pages){delete prefs.pages[view];localStorage.setItem("dashspec.dimensionVisibility",JSON.stringify(prefs))}applyDimensionVisibility();drillStack=[];render(false);drawVisibility()}catch(e){error(e)}};
+    mode.onchange=drawVisibility;visibility.append(el("h3",L("Отображение фильтров","Filter visibility")),mode,controls,inherit);drawVisibility();host.append(visibility,el("p",L("Поиск: * — любое число символов, ? — один символ, [A-Z] — диапазон, ; или | — альтернативы. Выберите несколько значений и нажмите «Применить».","Search: * — any characters, ? — one character, [A-Z] — range, ; or | — alternatives. Select multiple values and press Apply.")));filterPresetControls(host);
     for(const id of ["from","to","product","channel","user","device"])wrap.append(mirrorControl(id,tr(id)));
     host.append(wrap);const groupBox=el("section",undefined,"panel"),groupInput=el("input"),groupSave=el("button",lang==="ru"?"Сохранить фильтры":"Save filters"),groupReset=el("button",lang==="ru"?"По умолчанию":"Defaults");groupInput.value=readComputerFilters().join(", ");groupInput.setAttribute("aria-label",lang==="ru"?"Подстроки имён компьютеров":"Computer name substrings");groupBox.append(el("h3",lang==="ru"?"Компьютер — фильтры по части имени":"Computer — name substring filters"),el("p",lang==="ru"?"Введите подстроки через запятую. Регистр не учитывается.":"Enter comma-separated substrings; case insensitive."),groupInput,groupSave,groupReset);groupSave.onclick=()=>{try{saveComputerFilters(groupInput.value.split(",").map(v=>v.trim()).filter(Boolean));const names=[...$("device").options].map(o=>o.value).filter(v=>v&&!v.startsWith("@contains:"));selectOptions("device",names);drillStack=[];page=0;render();renderSettings()}catch(e){error(e)}};groupReset.onclick=()=>{groupInput.value=defaultComputerFilters().join(", ");groupSave.click()};host.append(groupBox);const reset=el("button",tr("reset"));reset.onclick=()=>$("resetFilters").click();host.append(reset)
   }else if(settingsTarget==="agent"){if(view!=="agent"){showView("agent");return}renderAgentProposal(host,sourceData,lang);renderUtilityLayoutSettings(host,"agent",lang,()=>applyFormLayout($("agent"),"agent"))}else if(["sources","utilities","utilityAnalytics","utilitySources"].includes(settingsTarget)){if(view!==settingsTarget){showView(settingsTarget);return}if(settingsTarget!=="utilityAnalytics")renderSourcePreferences(host,settingsTarget,lang,()=>render(false));renderUtilityLayoutSettings(host,settingsTarget,lang,()=>render(false));}
@@ -456,9 +481,11 @@ function renderSettings(){
   else if(settingsTarget==="catalog"){if(view!=="catalog"){showView("catalog");return}wrap.append(mirrorControl("search",tr("search")));host.append(wrap);renderUtilityLayoutSettings(host,"catalog",lang,()=>applyFormLayout($("catalog"),"catalog"))}
 }
 function chartFilter(anchor){
-  const key=view==="users"?"user":view==="computers"?"device":"product",select=$(key);
-  openDimensionFilter(anchor,lang,tr(key),[...select.options].map(o=>({value:o.value,label:o.textContent})),select.value,value=>{select.value=value;select.dispatchEvent(new Event("change"))});
+ const key=view==="users"?"user":view==="computers"?"device":"product",picker=dimensionPickers.get(key);
+ if(!picker||dimensionVisibility()[key]===false){error(Error(lang==="ru"?"Включите фильтр в настройках":"Enable this filter in settings"));return}
+ picker.box.open=true;picker.box.scrollIntoView({block:"nearest"});
 }
+
 function openDialog(id,widget=null){
   for(const other of ["settingsDialog","helpDialog","voiceDialog"])if(other!==id&&$(other).open){if(other==="voiceDialog")stopVoice?.();if(other==="settingsDialog")restoreEditorConfig();$(other).close()}
   if(!$(id).open)$(id).showModal();
@@ -512,6 +539,7 @@ function renderStartupOverview(){
 }
 let analyticsPool=null,analyticsGeneration=0,analyticsPending=false;
 function render(refreshSettings=true){
+ applyDimensionVisibility();refreshDimensionPickers();
  cancelNativeReport();
  const generation=++analyticsGeneration;
  if(analyticsPending){analyticsPool?.cancel();analyticsPending=false;}
@@ -533,7 +561,7 @@ function render(refreshSettings=true){
  analyticsPool.run(scope,requestedView).then(({report})=>{if(generation!==analyticsGeneration)return;analyticsPending=false;draw(report);status.textContent=(lang==="ru"?"Отчёт готов · ":"Report ready · ")+((performance.now()-started)/1000).toFixed(2)+" s"}).catch(e=>{if(generation!==analyticsGeneration)return;analyticsPending=false;host.replaceChildren();const message=document.createElement("p");message.textContent=(lang==="ru"?"Фоновый расчёт недоступен: ":"Background calculation unavailable: ")+e.message;const retry=document.createElement("button");retry.textContent=lang==="ru"?"Рассчитать локально":"Calculate locally";retry.onclick=()=>{try{draw(null)}catch(err){error(err)}};host.append(message,retry)}).finally(()=>clearInterval(timer));
  }
  }
-    else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=Boolean(filters().product);try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
+    else if(view==="editor"){$("rows").replaceChildren();$("prev").disabled=$("next").disabled=true;$("page").textContent="—";for(const id of ["count","known","max","mean","prelim"])$(id).textContent="—";$("chartText").textContent="";$("matrix").replaceChildren();$("chart").width=$("chart").width;const rows=filterRows(data,filters()),s=summary(rows);$("count").textContent=s.observations;$("known").textContent=s.known;$("max").textContent=fmt(s.max);let oneProduct=dimensionValues(filters().product).length===1;try{assertCompatibleChartRows(rows)}catch{oneProduct=false}$("mean").textContent=oneProduct&&s.mean!==null?String(Number(s.mean.toPrecision(6))):"—";$("prelim").textContent=s.provisional;$("unit").textContent=channels[filters().channel].unit;renderRows(rows);chart(rows)}
     else if(view==="sources")renderSourceData($("sources"),sourceData,reportData,filters(),lang);else if(["utilities","utilityAnalytics","utilitySources"].includes(view))renderUtilities($(view),sourceData,reportData,filters(),lang,view==="utilityAnalytics"?"analytics":view==="utilitySources"?"raw":"report");else if(view==="agent")renderAgentProposal($("agent"),sourceData,lang);else if(view==="compare")renderCompare();else renderCatalog();
   }catch(e){error(e)}
   if(["editor","sources","compare","catalog","agent"].includes(view))applyFormLayout($(view),view);
@@ -555,7 +583,7 @@ function showView(v){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(token===navigationToken)performShowView(v)}catch(e){error(e)}finally{clearInterval(timer);if(token===navigationToken){status.removeAttribute("aria-busy");if(v!=="overview")status.textContent=(lang==="ru"?"Загрузка раздела: ":"Section load: ")+((performance.now()-started)/1000).toFixed(2)+" s"}}}));
 }
 function performShowView(v){
- const previous=view,prior=filters();
+ const previous=view,prior=filters();view=v;
  if(previous==="overview"&&v!=="overview")overviewFilters=prior;
  else if(previous==="editor"&&v!=="editor")editorFilters=prior;
  else if(previous!=="overview"&&previous!=="editor"&&(v==="overview"||v==="editor"))reportFilters=prior;
@@ -567,7 +595,7 @@ function performShowView(v){
   if(data!==nextData||previous==="overview"){
    data=nextData;fillFilters();
    const saved=v==="editor"?editorFilters:previous==="overview"?overviewFilters:reportFilters;
-   if(saved){const next={...saved};for(const id of ["product","user","device"])if(![...$(id).options].some(o=>o.value===next[id]))next[id]="";applyFilters(next)}
+   if(saved){const next={...saved};for(const id of ["product","user","device"])next[id]=compactDimension(dimensionValues(next[id]).filter(value=>scopeAvailable($(id),value)));applyFilters(next)}
    drillStack=[];page=0;resetReportZoom();
   }
   if(!sourceData&&["analytics","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(v))sourceData=createSourceFixture();

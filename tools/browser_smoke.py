@@ -30,14 +30,24 @@ def main():
             assert "AutoCAD" in page.locator("#product").inner_text()
             page.fill("#to","2026-12-26")
             page.fill("#from","2026-12-25")
-            page.select_option("#product","Civil 3D")
+            def choose_products(*names):
+                picker=page.locator("#product + .dimension-picker")
+                if not picker.evaluate("(e)=>e.open"): picker.locator("summary").click()
+                picker.get_by_role("button",name="Очистить",exact=True).click()
+                for name in names:
+                    picker.locator("input[type=search]").fill(name)
+                    picker.locator(".dimension-list label").get_by_text(name,exact=True).click()
+                picker.get_by_role("button",name="Применить",exact=True).click()
+            choose_products("Civil 3D","AutoCAD")
+            assert set(page.locator("#product").evaluate("(e)=>Array.from(e.selectedOptions,o=>o.value)"))=={"Civil 3D","AutoCAD"}
+            choose_products("Civil 3D")
             page.wait_for_function("document.querySelector('.overview-evidence')!==null")
             page.click("[data-view=programs]")
             assert page.input_value("#product")=="Civil 3D"
             assert page.input_value("#from")=="2026-12-25"
             page.click("[data-view=overview]")
             assert page.input_value("#product")=="Civil 3D"
-            page.select_option("#product","")
+            choose_products()
             page.fill("#from","2026-10-28");page.fill("#to","2026-12-26")
             page.click("[data-view=programs]");page.wait_for_selector(".report-trend canvas")
             assert page.locator(".report-kpi").nth(5).inner_text().replace(",","").replace(" ","").endswith("49812")
@@ -50,6 +60,13 @@ def main():
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
             assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="programs"
+            page.click("#settingsNav [data-section=filtersTitle]")
+            checks=page.locator(".dimension-visibility input[type=checkbox]")
+            assert checks.count()==3
+            assert all(x==[13,13] for x in checks.evaluate_all("(els)=>els.map(e=>[e.getBoundingClientRect().width,e.getBoundingClientRect().height])"))
+            checks.first.uncheck()
+            assert page.locator("#product").evaluate("(e)=>e.parentElement.hidden")
+            checks.first.check()
             page.click("#settingsNav [data-section=users]")
             assert page.locator("#settingsBody .report-config-card").count()==10
             page.get_by_label("Имя нового шаблона").fill("Fixture QA")
@@ -86,8 +103,7 @@ def main():
             page.fill("#from","2026-12-26");assert page.input_value("#to")=="2026-12-26"
             page.click("#resetFilters")
             page.locator("[data-widget=ranking] .chart-title-filter").click()
-            page.locator("[data-widget=ranking] .filter-pop input").fill("AutoCAD")
-            page.locator("[data-widget=ranking] .filter-pop").get_by_role("button",name="Применить").click()
+            choose_products("AutoCAD")
             assert page.input_value("#product")=="AutoCAD"
             page.click("#resetFilters")
             assert page.locator("#openSettings").get_attribute("title")
@@ -140,11 +156,11 @@ def main():
             page.locator("#rows tr").first.get_by_role("button",name="Детализация дня").click()
             assert page.locator("#count").inner_text()=="1"
             page.click("#drillBack");assert page.locator("#count").inner_text()=="6"
-            page.select_option("#product","")
+            choose_products()
             for cid in ("c7","c54","c90","c57"):
                 page.select_option("#chartType",cid);page.click("#preview")
                 assert page.locator("#chartText").inner_text().find("fixture-CAD-A")>=0
-            page.select_option("#product","fixture-CAD-A")
+            choose_products("fixture-CAD-A")
             for cid in ("c64","c93","c100"):
                 page.select_option("#chartType",cid);page.click("#preview")
                 assert page.locator("#chartText").inner_text()

@@ -16,6 +16,24 @@ def _count(value, *, minimum=0, maximum=MAX_SAFE_INTEGER):
         raise RuntimeError("invalid or unrepresentable test SQL integer")
     return value
 
+def _normalize_filter(value):
+    if value is None:
+        return None
+    if type(value) is int and 1 <= value <= 2147483647:
+        return value
+    if type(value) in (list, tuple) and 1 <= len(value) <= 100 and all(type(v) is int and 1 <= v <= 2147483647 for v in value):
+        values=sorted(set(value))
+        return values[0] if len(values)==1 else values
+    raise ValueError("invalid filter")
+
+def _add_filter(clauses, params, column, value):
+    if type(value) is list:
+        clauses.append(f"{column} IN (" + ",".join("?" for _ in value) + ")")
+        params.extend(value)
+    elif value is not None:
+        clauses.append(f"{column}=?")
+        params.append(value)
+
 class PageRevisionChanged(RuntimeError):
     """Test report must restart because its observed generation set changed."""
 
@@ -66,7 +84,7 @@ def _daily_items(rows, *, dimension, key, metrics, start, end, limit, expected_i
         if type(day) is not date or not start<=day<end:
             raise RuntimeError("test SQL row outside requested date range")
         _count(ident,minimum=1,maximum=2147483647)
-        if expected_id is not None and ident!=expected_id:
+        if expected_id is not None and (ident not in expected_id if type(expected_id) is list else ident!=expected_id):
             raise RuntimeError("test SQL row outside requested identity")
         _count(observations)
         _count(distinct_a,maximum=observations)
@@ -128,9 +146,7 @@ class SqlServerReadAdapter:
             raise ValueError("invalid range")
         if type(offset) is not int or not 0<=offset<=100000 or type(limit) is not int or not 1<=limit<=1000:
             raise ValueError("invalid page")
-        ids={"product_id":product_id,"user_id":user_id,"device_id":device_id}
-        if any(value is not None and (type(value) is not int or not 1<=value<=2147483647) for value in ids.values()):
-            raise ValueError("invalid filter")
+        ids={k:_normalize_filter(v) for k,v in {"product_id":product_id,"user_id":user_id,"device_id":device_id}.items()}
         if page_revision is not None and (type(page_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",page_revision)):
             raise ValueError("invalid page revision")
         if window_revision is not None and (type(window_revision) is not str or not re.fullmatch(r"[0-9a-f]{64}",window_revision)):
@@ -143,8 +159,7 @@ class SqlServerReadAdapter:
         clauses=["p.slot_day>=?", "p.slot_day<?", "NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=p.slot_day)",
                  "EXISTS (SELECT 1 FROM bigdata.day_generation g WHERE g.slot_day=p.slot_day AND g.generation=p.generation)"]
         params=[start,end]
-        if ids[key] is not None:
-            clauses.append(f"p.{key}=?");params.append(ids[key])
+        _add_filter(clauses,params,f"p.{key}",ids[key])
         metrics=("observations,unique_users,peak_users" if dimension=="programs" else "observations,unique_products,unique_devices" if dimension=="users" else "observations,unique_users,unique_products")
         query=(f"SELECT p.slot_day,p.{key},p.{metrics.replace(',', ',p.')},p.generation "
                f"FROM bigdata.{table} p WHERE "+" AND ".join(clauses)+f" ORDER BY p.slot_day,p.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
@@ -181,9 +196,7 @@ class SqlServerReadAdapter:
                    "NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=f.slot_day)"]
         params = [start,end]
         for name,value in ids.items():
-            if value is not None:
-                clauses.append(f"f.{name}=?")
-                params.append(value)
+            _add_filter(clauses,params,f"f.{name}",value)
         base = ("WITH filtered AS (SELECT f.slot_day,f.slot_end_utc,f.product_id,f.user_id,f.device_id "
                 "FROM bigdata.poll_fact f WHERE "+" AND ".join(clauses)+")")
         if dimension == "programs":

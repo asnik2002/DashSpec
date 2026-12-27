@@ -58,7 +58,13 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                         result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**({"window_revision":window} if window is not None else {}))
                         self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                         return
-                    filters={k:int(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
+                    def parse_ids(raw):
+                        values=raw.split(",")
+                        if not 1<=len(values)<=100 or any(not re.fullmatch(r"[0-9]{1,10}",v) or not 1<=int(v)<=2147483647 for v in values):
+                            raise ValueError("invalid dimension IDs")
+                        parsed=sorted(set(map(int,values)))
+                        return parsed[0] if len(parsed)==1 else parsed
+                    filters={k:parse_ids(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
                     revision=q.get("page_revision",[None])[0]
                     offset=int(q["offset"][0])
                     if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):

@@ -1,3 +1,4 @@
+import {dimensionPredicate,dimensionValues} from "./dimension-filters.mjs";
 // Derived fixture session timeline: no inferred vendor sessions or entitlement.
 import {POLL_STEP} from "./poll-usage.mjs";
 const DAY=24*60*60*1000;
@@ -96,12 +97,16 @@ export function ganttDisplayBins(lane,model,maxBins=240){
 
 export function filterGanttLanes(model,{product,user,device}={}){
  if(!model||!Array.isArray(model.lanes)||!model.index)throw Error("Invalid Gantt model");
- const requested=[["product",product],["user",user],["device",device]].filter(([,v])=>v!==undefined&&v!==null&&v!=="");
- if(!requested.length)return model.lanes;
- const sets=requested.map(([field,value])=>new Set(model.index[field]?.get(value)??[]));
- if(sets.some(set=>set.size===0))return [];
- sets.sort((a,b)=>a.size-b.size);
- return [...sets[0]].filter(key=>sets.every(set=>set.has(key))).map(key=>model.laneByKey.get(key));
+ const scope={product,user,device},sets=[];
+ for(const [field,value] of Object.entries(scope)){
+  const values=dimensionValues(value);if(!values.length)continue;
+  const map=model.index[field],keys=new Set();
+  if(field==="device"&&values.some(v=>v.startsWith("@contains:"))){const match=dimensionPredicate(value,true);for(const [name,items] of map)if(match(name))for(const key of items)keys.add(key)}
+  else for(const v of values)for(const key of map.get(v)??[])keys.add(key);
+  sets.push(keys);
+ }
+ if(!sets.length)return model.lanes;
+ sets.sort((a,b)=>a.size-b.size);return [...sets[0]].filter(k=>sets.every(set=>set.has(k))).sort((a,b)=>a.localeCompare(b)).map(k=>model.laneByKey.get(k));
 }
 
 // Packed input stays resident as numeric columns; only output intervals are materialized.

@@ -1,4 +1,4 @@
-import {matchesComputer} from "./computer-filters.mjs";
+import {dimensionPredicate} from "./dimension-filters.mjs";
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
 import {createAgentFixture,demoProducts,demoDeviceName} from "./report-model.mjs";
 import {filterRows,isIndexedFixtureData} from "./model.mjs";
@@ -81,15 +81,16 @@ export function createSourceFixture(){
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
  const global=[["product",f.product],["user",f.user],["device",f.device]].filter(([,v])=>v),extra=["utility","location","project","hour","product","user","device"].map(k=>[k,local[k]]).filter(([,v])=>v);
+ const predicates=global.map(([k,v])=>[k,dimensionPredicate(v,k==="device")]);
  const index=eventIndexes.get(rows);
  if(index){
-  const constraints=[...global.filter(([k,v])=>k!=="device"||typeof v==="string"&&!v.startsWith("@contains:")),...extra];let candidate=null;
+  const constraints=[...global.filter(([k,v])=>typeof v==="string"&&(k!=="device"||!v.startsWith("@contains:"))),...extra];let candidate=null;
   for(const [key,value] of constraints){const map=index.fields.get(key);if(!map)continue;const ids=map.get(value)??new Uint32Array();if(candidate===null||ids.length<candidate.length)candidate=ids;if(!ids.length)break}
   let dateCount=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to)dateCount+=ids.length;let dateCandidates=null;if(dateCount<(candidate?.length??index.times.length)){dateCandidates=new Uint32Array(dateCount);let offset=0;for(const [date,ids] of index.days)if(date>=f.from&&date<=f.to){dateCandidates.set(ids,offset);offset+=ids.length}}if(dateCandidates&&(candidate===null||dateCandidates.length<candidate.length))candidate=dateCandidates;const source=candidate??index.times,result=[];
-  for(const id of source){const r=rows[id],d=day(r.time);if(d<f.from||d>f.to)continue;if(!global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)||!extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v))continue;result.push(r)}
+  for(const id of source){const r=rows[id],d=day(r.time);if(d<f.from||d>f.to)continue;if(!predicates.every(([k,match])=>match(r[k]))||!extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v))continue;result.push(r)}
   return result;
  }
- return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&global.every(([k,v])=>k==="device"?matchesComputer(r[k],v):r[k]===v)&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
+ return rows.filter(r=>{const d=day(r.time);return d>=f.from&&d<=f.to&&predicates.every(([k,match])=>match(r[k]))&&extra.every(([k,v])=>(k==="hour"?r.time.slice(11,13):r[k])===v)});
 }
 export function selectSourceRows(source,report,key,f,local={}){
  if(source?.data_mode!=="fixture"||report?.data_mode!=="fixture"||!Object.hasOwn(dataTables,key))throw Error("Fixture table required");
@@ -204,13 +205,14 @@ function computeExecutiveSummary(report,source,f){
   const pk=JSON.stringify([r.product,r.date,r.time]);if(!productDaySlot.has(pk))productDaySlot.set(pk,new Set());productDaySlot.get(pk).add(r.device);
  }
  const days=[...daily.values()],workdays=days.filter(a=>{const d=new Date(a[0].date).getUTCDay();return d>0&&d<6});
- const catalog=source.products.filter(p=>!f.product||p.product===f.product);
+ const productMatch=dimensionPredicate(f.product),userMatch=dimensionPredicate(f.user);
+ const catalog=source.products.filter(p=>productMatch(p.product));
  const patterns=readDevicePatterns();const category=c=>{const selected=rows.filter(r=>classifyDevice(r.device,patterns)===c),d=new Map();for(const r of selected){if(!d.has(r.date))d.set(r.date,new Set());d.get(r.date).add(r.device)}const denominator=[...d.values()].reduce((s,v)=>s+v.size,0);return [max([...d.values()].map(s=>s.size)),denominator?round(selected.length/12)+" / "+round(selected.length/12/denominator):null]};
  const [cad,cadHours]=category("CAD"),[spi,spiHours]=category("SPI"),[rnd,rndHours]=category("P&ID");
  const short=usage.sessions.filter(s=>s.minutes===5).map(s=>{const [product,user,device]=JSON.parse(s.identity);return {product,user,device}});
 
  const licenseSlots=new Map(),licenseProducts=new Map();
- if(!f.user&&!f.device)for(const sample of source.licenseSamples??[]){if(day(sample.time)<f.from||day(sample.time)>f.to||f.product&&sample.product!==f.product)continue;
+ if(!f.user&&!f.device)for(const sample of source.licenseSamples??[]){if(day(sample.time)<f.from||day(sample.time)>f.to||!productMatch(sample.product))continue;
   const slot=licenseSlots.get(sample.time)??[0,0];slot[0]+=sample.used;slot[1]+=sample.capacity;licenseSlots.set(sample.time,slot);
   const product=licenseProducts.get(sample.product)??[0,0];product[0]+=sample.used;product[1]+=sample.capacity;licenseProducts.set(sample.product,product)}
  const utilization=[...licenseSlots.values()].filter(x=>x[1]>0).map(x=>round(100*x[0]/x[1]));
@@ -220,7 +222,7 @@ function computeExecutiveSummary(report,source,f){
  // Fixture-only observed activity; no inference of actual absence outside observed closed days.
  const closedDays=new Set(selected.filter(r=>r.day_status==="closed"&&r.value!==null).map(r=>day(r.period.from)));
  const activeDays=new Map();for(const r of rows){if(!closedDays.has(r.date))continue;const set=activeDays.get(r.user)??new Set();set.add(r.date);activeDays.set(r.user,set)}
- const eligible=source.directory.filter(r=>!f.user||r.user===f.user);
+ const eligible=source.directory.filter(r=>userMatch(r.user));
  const inactivityAvailable=closedDays.size>0&&!f.device;
  const inactive=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)/closedDays.size<0.2).length:null;
  const everyday=inactivityAvailable?eligible.filter(r=>(activeDays.get(r.user)?.size??0)===closedDays.size).length:null;

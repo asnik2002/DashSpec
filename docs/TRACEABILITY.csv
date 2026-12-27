@@ -238,3 +238,6 @@ M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Shared generation window 
 M13-FR-001,web/enterprise-provider.test.mjs,PASS,Strict daily response grain/count/filter/window validation; real API NOT RUN
 M13-FR-001,web/enterprise-native.test.mjs,PASS,Mixed catalogue windows and report mismatch invalidate UI; DOM call model only; browser NOT RUN
 M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Shared window request validation and HTTP 409; loopback synthetic adapter only
+M13-FR-001,docs/modules/M13.md,PASS,Multi-select fixture scope and compact checkbox CSS; model tests PASS browser UAT NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Named filter presets page-specific visibility and bounded picker; browser UAT NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Multi-select CSV scope unit test PASS; real export and ACL NOT RUN

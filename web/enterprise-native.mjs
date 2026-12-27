@@ -40,7 +40,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   paging[key].label.textContent=T("Смещение ","Offset ")+page.offset+" · "+page.items.length;
  }
  for(const [key,label] of Object.entries({product_id:T("ПО","Product"),user_id:T("Пользователь","User"),device_id:T("Компьютер","Computer")})){
-  const wrapper=make("label",label+" "),el=make("select"),all=make("option",T("Все","All"));all.value="";el.append(all);el.disabled=true;selectors[key]=el;wrapper.append(el);
+  const wrapper=make("label",label+" "),el=make("select"),all=make("option",T("Все","All"));all.value="";el.append(all);el.disabled=true;el.multiple=true;el.size=4;el.title=T("Ctrl: выбрать несколько ID (до 100), Все — без ограничения","Ctrl: select multiple IDs (up to 100), All = unrestricted");selectors[key]=el;wrapper.append(el);
   const back=make("button","‹"),forward=make("button","›"),pageLabel=make("span");back.type=forward.type="button";
   back.setAttribute("aria-label",label+" · "+T("предыдущая страница","previous page"));forward.setAttribute("aria-label",label+" · "+T("следующая страница","next page"));
   back.disabled=forward.disabled=true;paging[key]={back,forward,label:pageLabel};filterPanel.append(wrapper,back,forward,pageLabel);
@@ -79,7 +79,11 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   try{
    if(scope.channel!=="POLL")throw Error(T("Серверные агрегаты доступны только для POLL","Server aggregates support POLL only"));
    if([scope.product,scope.user,scope.device].some(v=>v!==""&&v!=null))throw Error(T("Сбросьте глобальные демо-фильтры до «Все»; используйте SQL-фильтры ниже.","Reset global fixture filters to All; use SQL filters below."));
-   const filters=Object.fromEntries(Object.entries(selectors).map(([key,el])=>[key,el.value?Number(el.value):null]));
+   const filters=Object.fromEntries(Object.entries(selectors).map(([key,el])=>{
+    const selected=el.selectedOptions?[...el.selectedOptions].map(o=>o.value).filter(Boolean):el.value?[el.value]:[];
+    if(selected.length>100)throw Error(T("Не более 100 ID на измерение","Maximum 100 IDs per dimension"));
+    return [key,selected.length>1?selected.map(Number):selected.length?Number(selected[0]):null];
+   }));
    if(Object.values(filters).some(v=>v!==null)&&catalogToken!==token.value)throw Error(T("Обновите SQL-справочники","Reload SQL catalogs"));
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
    const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,page_revision:pageRevision,window_revision:catalogWindow,...filters});
