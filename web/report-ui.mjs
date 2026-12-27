@@ -12,7 +12,36 @@ const dict={
 ru:{provisionalCount:"Предварительные наблюдения",observations:"Наблюдения",known:"Известные",products:"Программы",users:"Пользователи",computers:"Компьютеры",mean:"Среднее известных",peak:"Пик наблюдения",trend:"Динамика среднего",ranking:"Рейтинг по среднему",heat:"Тепловая карта активности",quality:"Полнота данных",distribution:"Распределение значений",sourceQuality:"Состояние источников — раздельно",gantt:"Gantt · расчётные сеансы",channel:"Канал",unit:"Единица",table:"Детализация по группам",group:"Группа",count:"Наблюдения",missing:"Нет данных",prelim:"Известные, предварительные",closed:"Известные, закрытые",unknown:"Неизвестные",zoom:"Ctrl + колесо — масштаб; протяните мышью — выделить период",reset:"Сброс масштаба",in:"Приблизить",out:"Отдалить",sample:"Для этого демонстрационного канала — одна запись за пятиминутный интервал в день; это не продолжительность работы и не ёмкость лицензий.",top:"Первые 12 групп по среднему",value:"Значение",date:"Дата UTC",empty:"Нет наблюдений",click:"Нажмите на группу или ячейку для фильтрации"},
 en:{provisionalCount:"Provisional observations",observations:"Observations",known:"Known",products:"Software",users:"Users",computers:"Computers",mean:"Mean of known",peak:"Peak observation",trend:"Mean trend",ranking:"Ranking by mean",heat:"Activity heatmap",quality:"Data completeness",distribution:"Value distribution",sourceQuality:"Source status — separately",gantt:"Gantt · estimated sessions",channel:"Channel",unit:"Unit",table:"Grouped details",group:"Group",count:"Observations",missing:"No data",prelim:"Known, provisional",closed:"Known, closed",unknown:"Unknown",zoom:"Ctrl + wheel to zoom; drag to select a period",reset:"Reset zoom",in:"Zoom in",out:"Zoom out",sample:"For this fixture channel: one observation per day over a five-minute interval; not duration or license capacity.",top:"Top 12 groups by mean",value:"Value",date:"UTC date",empty:"No observations",click:"Click a group or cell to filter"}
 };
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+
+// Heatmap palettes use the existing validated color setting, so older saved profiles remain compatible.
+const heatPalettes={
+ "#39b7bd":["#00a83b","#d7f000","#ffb000","#e60026"],
+ "#247a3b":["#004d20","#00b84a","#a6e600","#fff000"],
+ "#2457c5":["#102a83","#087fe8","#00d5e8","#fff000"],
+ "#a13acb":["#35106f","#8a20c9","#f0009b","#ffcf33"],
+ "#008f9d":["#003b66","#007f9e","#00d5c0","#b7ff35"],
+ "#cf3c21":["#172554","#075bba","#f0d000","#ff3b18"],
+ "#39804a":["#440154","#31688e","#35b779","#fde725"],
+ "#777777":["#202020","#777777","#c9c9c9","#ffffff"]
+};
+const heatPaletteNames={
+ "#39b7bd":["Зелёный → жёлтый → красный","Green → yellow → red"],
+ "#247a3b":["Зелёные оттенки","Green shades"],
+ "#2457c5":["Синий → голубой → жёлтый","Blue → cyan → yellow"],
+ "#a13acb":["Фиолетовый → розовый → жёлтый","Purple → pink → yellow"],
+ "#008f9d":["Бирюзовый → синий → лаймовый","Teal → blue → lime"],
+ "#cf3c21":["Холодный → горячий","Cold → hot"],
+ "#39804a":["Viridis","Viridis"],
+ "#777777":["Монохромный","Monochrome"]
+};
+function heatColor(value,max,preset){
+ const stops=heatPalettes[preset]||heatPalettes["#39b7bd"],t=Math.max(0,Math.min(1,max>0?value/max:0))*(stops.length-1),i=Math.min(stops.length-2,Math.floor(t)),f=t-i;
+ const rgb=h=>[1,3,5].map(n=>parseInt(h.slice(n,n+2),16));
+ const a=rgb(stops[i]),b=rgb(stops[i+1]),c=a.map((v,j)=>Math.round(v+(b[j]-v)*f));
+ return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function heatTextColor(hex){const c=[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]>.42?"#14202a":"#ffffff"}
+\nconst el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const fmt=n=>n===null||n===undefined?"—":Number(n.toFixed(2)).toLocaleString();
 let key="",range=null;
 const openSettings=new Set(),layoutEditing=new Set();
@@ -83,7 +112,7 @@ export function reportConfigPanel(view,lang,pageConfig,onConfig,session=null,exp
       if(["trend","quality","gantt"].includes(id))input("showLegend",en?"Show legend":"Легенда","checkbox");
       if(id==="heat"){const l=el("label",en?"Heat measure":"Показатель тепловой карты"),select=el("select");for(const [v,name] of [...(view==="programs"?[["concurrent",en?"Peak simultaneous observed presences":"Пик одновременного присутствия ПО"]]:[]),["sessions",en?"Estimated session starts":"Начала расчётных сеансов"],["hours",en?"Estimated hours":"Расчётные часы"],["positive",en?"Positive observations":"Положительные наблюдения"]]){const o=el("option",name);o.value=v;select.append(o)}select.value=w.metric;select.onchange=()=>patch("metric",select.value);l.append(select);card.append(l)}
       if(reportTypes[id].length>1){const l=el("label",labels("type")),select=el("select");for(const type of reportTypes[id]){const o=el("option",labels(type));o.value=type;select.append(o)}select.value=w.type;select.onchange=()=>patch("type",select.value);l.append(select);card.append(l)}
-      if(["trend","ranking","heat","distribution","gantt"].includes(id))input("color","color","color");
+      if(id==="heat"){const l=el("label",en?"Heatmap colour palette":"Цветовая схема тепловой карты"),select=el("select");for(const [key,names] of Object.entries(heatPaletteNames)){const o=el("option",names[en?1:0]);o.value=key;select.append(o)}select.value=heatPalettes[w.color]?w.color:"#39b7bd";select.onchange=()=>patch("color",select.value);l.append(select);card.append(l)}else if(["trend","ranking","distribution","gantt"].includes(id))input("color","color","color");
       input("fontSize","font","number",10,24,1);input("height","height","number",160,720,20);
       for(const [key,caption,options] of (id==="gantt"?[["pageSize",en?"Lanes per page":"Дорожек на странице",[10,25,50,100]]]:id==="table"?[["pageSize",en?"Groups per page":"Групп на странице",[25,50,100,200]],["sessionPageSize",en?"Sessions per page":"Сеансов на странице",[25,50,100,200]]]:[])){
         const l=el("label",caption),sel=el("select");for(const n of options){const o=el("option",String(n));o.value=String(n);sel.append(o)}sel.value=String(w[key]);sel.onchange=()=>patch(key,Number(sel.value));l.append(sel);card.append(l)
@@ -378,7 +407,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     }select.onchange=draw;draw();
   }
   const body=el("tbody"),heatMax=Math.max(1,...m.matrix.flatMap(g=>g.cells.map(c=>dailyHeatValue(c)??0)));
-  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);if(concurrentHeat){const max=periodConcurrentPeak(g.cells);const cell=el("td",max===null?"·":fmt(max),"heat-period-max");r.append(cell)}r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",dailyHeatValue(v)===null?"·":config.widgets.heat.showValues?fmt(dailyHeatValue(v)):"","heat-cell");if(dailyHeatValue(v)!==null){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*dailyHeatValue(v)/heatMax).toString(16).padStart(2,"0");if(dailyHeatValue(v)/heatMax>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
+  for(const g of m.matrix){const r=el("tr"),th=el("th",g.name);if(concurrentHeat){const max=periodConcurrentPeak(g.cells);const cell=el("td",max===null?"·":fmt(max),"heat-period-max");r.append(cell)}r.append(th);g.cells.forEach((v,i)=>{const td=el("td"),b=el("button",dailyHeatValue(v)===null?"·":config.widgets.heat.showValues?fmt(dailyHeatValue(v)):"","heat-cell");if(dailyHeatValue(v)!==null){b.style.backgroundColor=heatColor(dailyHeatValue(v),heatMax,config.widgets.heat.color);b.style.color=heatTextColor(b.style.backgroundColor)}else b.classList.add("heat-missing");if(v.provisional)b.classList.add("heat-preliminary");
     b.title=g.name+" · "+m.days[i]+" · "+fmt(dailyHeatValue(v))+" · "+t("known")+" "+v.known+"/"+v.count+(v.provisional?" · "+t("provisionalCount")+": "+v.provisional:"");b.setAttribute("aria-label",b.title);b.disabled=!concurrentHeat&&!v.count;b.onclick=()=>view==="computers"&&m.poll?showComputer(g.name,null,m.days[i],b):concurrentHeat?showConcurrent(g.name,m.days[i],b):onFilter({[filterKey]:g.name,from:m.days[i],to:m.days[i]});td.append(b);r.append(td)});body.append(r)}
   table.append(body);scroll.append(table);heat.append(scroll,el("small",concurrentHeat?(en?"Click a cell for five-minute detail; missing observations are unknown.":"Нажмите ячейку для детализации с шагом 5 минут; пропуски — неизвестно."):t("top")+" · "+t("click")+" · "+t("missing")+": ·"+" · "+t("provisionalCount")+": ◇ · "+(en?"Sessions clipped to selected period":"Сеансы ограничены выбранным периодом")));
   const concurrentDetail=el("section",undefined,"concurrent-detail");
@@ -402,7 +431,7 @@ export function renderReport(container,data,filters,view,lang,onFilter,settings,
     const cb=el("tbody"),scale=Math.max(1,...cross.rows.flatMap(r=>r.cells.map(c=>crossValue(c)??0)));
     for(const row of cross.rows){const tr=el("tr");tr.append(el("th",row.name));row.cells.forEach((cell,i)=>{
       const td=el("td"),b=el("button",crossValue(cell)===null?"·":config.widgets.heat.showValues?fmt(crossValue(cell)):"","cross-cell heat-cell");
-      if(cell.known){b.style.backgroundColor=config.widgets.heat.color+Math.round(45+210*crossValue(cell)/scale).toString(16).padStart(2,"0");if(crossValue(cell)/scale>.6)b.style.color="#10252d"}else b.classList.add("heat-missing");
+      if(cell.known){b.style.backgroundColor=heatColor(crossValue(cell),scale,config.widgets.heat.color);b.style.color=heatTextColor(b.style.backgroundColor)}else b.classList.add("heat-missing");
       if(cell.provisional)b.classList.add("heat-preliminary");
       b.title=row.name+" · "+cross.columns[i]+" · "+heatLabel+": "+fmt(crossValue(cell))+" · "+(en?"Positive / known: ":"Положительные / известные: ")+cell.positive+"/"+cell.known;b.setAttribute("aria-label",b.title);b.disabled=!cell.count;
       b.onclick=()=>view==="computers"&&m.poll?showComputer(row.name,cross.columns[i],null,b):onFilter({[filterKey]:row.name,[crossKey]:cross.columns[i],from:f.from,to:f.to});td.append(b);tr.append(td)
