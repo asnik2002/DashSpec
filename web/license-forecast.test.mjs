@@ -43,7 +43,7 @@ test("annual window excludes old and future dates and all provisional peaks",()=
 });
 test("calendar split clamps to leap month end instead of rolling into March",()=>{
  const [r]=licenseForecast(annual([{date:"2024-02-28",peak:2},{date:"2024-02-29",peak:4},{date:"2024-08-30",peak:4}]),{products:[{product:"AutoCAD",purchased:5,status:"active"}]},"2024-08-31");
- assert.equal(r.trendSplit,"2024-02-29");assert.equal(r.earlyMean,2);assert.equal(r.recentMean,4);assert.equal(r.forecast,8);
+ assert.equal(r.trendSplit,"2024-02-29");assert.equal(r.earlyMean,2);assert.equal(r.recentMean,4);assert.equal(r.trend,2);assert.equal(r.forecastTrend,2);assert.equal(r.forecast,8);
 });
 test("missing half or zero-to-positive baseline does not invent growth; known zero remains zero",()=>{
  const catalog={products:[{product:"AutoCAD",purchased:0,status:"active"}]};
@@ -80,3 +80,6 @@ test("monthly rental requires active dates within one calendar month",()=>{
  [r]=licenseForecast(annual([{date:"2026-01-31",peak:1},{date:"2026-02-01",peak:1}]),catalog,"2026-12-31");
  assert.equal(r.rentalRecommended,false);
 });
+
+test("reported trend preserves declines while forecast factor remains conservative",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:20},{date:"2026-07-01",peak:10}]),{products:[{product:"AutoCAD",purchased:30,status:"active"}]},"2026-12-31");assert.equal(r.trend,0.5);assert.equal(r.forecastTrend,1);assert.equal(r.forecast,20)});
+test("actual peak above purchased capacity is flagged and never hidden",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:12},{date:"2026-07-01",peak:12}]),{products:[{product:"AutoCAD",purchased:10,status:"active"}]},"2026-12-31");assert.equal(r.annualMax,12);assert.equal(r.overCapacity,true);assert.equal(r.actualGap,2)});

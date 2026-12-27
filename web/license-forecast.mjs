@@ -37,12 +37,13 @@ export function licenseForecast(annualReport,source,end,fullDays=2){
   const annualMax=peak(valid),provisionalPeak=peak(preliminary);
   const early=valid.filter(x=>x.time<splitTime),recent=valid.filter(x=>x.time>=splitTime),avg=xs=>xs.length?xs.reduce((mean,x,i)=>mean+(x.peak-mean)/(i+1),0):null,earlyMean=avg(early),recentMean=avg(recent);
   // No extrapolation when one half is absent or growth from a zero baseline is undefined.
-  const trend=earlyMean===null||recentMean===null?null:earlyMean===0?(recentMean===0?1:null):Math.min(2,Math.max(1,recentMean/earlyMean));
+  const trend=earlyMean===null||recentMean===null?null:earlyMean===0?(recentMean===0?1:null):recentMean/earlyMean;
+  const forecastTrend=trend===null?null:Math.min(2,Math.max(1,trend));
   const synthetic=p.status==="fixture-synthetic-entitlement";
   const purchased=Number.isSafeInteger(p.purchased)&&p.purchased>=0?p.purchased:null;
   const saturatedDays=purchased>0&&valid.length?valid.filter(x=>x.peak>=purchased).length:null;
   const reserve=saturatedDays===null?null:saturatedDays>=fullDays?1.05:1;
-  const estimate=annualMax===null||trend===null?null:Math.max(annualMax,Math.ceil(annualMax*trend*(reserve??1)));
+  const estimate=annualMax===null||forecastTrend===null?null:Math.max(annualMax,Math.ceil(annualMax*forecastTrend*(reserve??1)));
   if(estimate!==null&&!Number.isSafeInteger(estimate))throw Error("Forecast outside safe integer range");
   const gap=value=>value===null||purchased===null?null:Math.max(0,value-purchased);
   // Support renewal: when annual peak is below half of bought seats, pay for
@@ -55,6 +56,6 @@ export function licenseForecast(annualReport,source,end,fullDays=2){
   const spanDays=active.length?Math.round((dateValue(lastDate)-dateValue(firstDate))/DAY)+1:null;
   // One calendar month (not merely <30 days spanning adjacent months).
   const rentalRecommended=active.length>0&&new Set(active.map(x=>x.date.slice(0,7))).size===1;
-  return {product:p.product,annualMax,provisionalPeak,forecast:estimate,purchased,supportDue,actualGap:gap(annualMax),forecastGap:gap(estimate),rentalRecommended,firstDate,lastDate,spanDays,activeDays:active.length,saturatedDays,observedDays:valid.length,provisionalDays:preliminary.length,earlyMean,recentMean,trend,reserve,purchaseSource:synthetic?"synthetic":purchased===null?"unknown":"catalog",periodFrom:isoDay(startTime),periodTo:end,trendSplit:isoDay(splitTime)};
+  return {product:p.product,annualMax,provisionalPeak,forecast:estimate,purchased,supportDue,actualGap:gap(annualMax),forecastGap:gap(estimate),rentalRecommended,firstDate,lastDate,spanDays,activeDays:active.length,saturatedDays,observedDays:valid.length,provisionalDays:preliminary.length,earlyMean,recentMean,trend,forecastTrend,reserve,overCapacity:annualMax!==null&&purchased!==null&&annualMax>purchased,purchaseSource:synthetic?"synthetic":purchased===null?"unknown":"catalog",periodFrom:isoDay(startTime),periodTo:end,trendSplit:isoDay(splitTime)};
  });
 }
