@@ -174,3 +174,7 @@ Bounded worker-local SQL LRU cache (8 queries, 100000 cells); exact SQL keys, im
 - Added lazily-used, immutable snapshot indexes for process and utility event rows. Indexes map product, user, device, utility, location, project and UTC hour to compact Uint32Array row offsets.
 - Canonical fixture event filtering selects the smallest exact-match index and applies date range plus remaining predicates; device-pattern matching remains authoritative. Non-canonical/mutable caller arrays retain the prior scan path.
 - Indexes are built when the canonical source snapshot is created; no production database or live data is connected. Tests added for product/user/device-pattern filtering, compound utility/hour filtering, and mutable fallback. CI and runtime benchmarks NOT RUN.
+
+
+## Analytics Engine follow-up
+Lazy per-channel dimension indexes for exact product/user/device filters; date binary search on smallest candidate list. Report cache now uses LRU hit promotion, scoped to immutable snapshot and full filter/view key. Event index avoids allocating date candidates when a smaller exact index exists. Added scan-equivalence regression test. Incremental aggregation and parallel execution not implemented in this change; runtime/CI not run.

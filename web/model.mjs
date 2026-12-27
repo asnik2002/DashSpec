@@ -69,7 +69,7 @@ export function parseFixtures(data){
   }
   return data;
 }
-const fixtureIndexes=new WeakMap();
+const fixtureIndexes=new WeakMap(),dimensionIndexes=new WeakMap();
 const compareObservation=(a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id);
 // Explicit opt-in: validated, recursively frozen fixture snapshot; no stale cache for mutable callers.
 export function isIndexedFixtureData(data){return fixtureIndexes.has(data)}
@@ -84,7 +84,14 @@ export function indexFixtureData(data){
 }
 export function filterRows(data,{channel,product,user,device,from,to}){
   if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>typeof v!=="string"||v.length>200)||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
-  const indexed=fixtureIndexes.get(data)?.get(channel),rows=indexed??data.metrics;
+  const indexed=fixtureIndexes.get(data)?.get(channel);let rows=indexed??data.metrics;
+  if(indexed&&(product||user||device&&!device.startsWith("@contains:"))){
+    let maps=dimensionIndexes.get(indexed);if(!maps){maps=new Map();dimensionIndexes.set(indexed,maps)}
+    for(const [key,value] of [["product_id",product],["user_id",user],["device_id",device.startsWith("@contains:")?"":device]]){
+      if(!value)continue;let map=maps.get(key);if(!map){map=new Map();for(const row of indexed){const id=row.dimensions[key];let group=map.get(id);if(!group)map.set(id,group=[]);group.push(row)}maps.set(key,map)}
+      const group=map.get(value)??[];if(group.length<rows.length)rows=group;
+    }
+  }
   let candidates=rows;
   if(indexed){
     const bound=(date,upper)=>{let lo=0,hi=rows.length;while(lo<hi){const mid=lo+Math.floor((hi-lo)/2),d=rows[mid].period.from.slice(0,10);if(d<date||(upper&&d===date))lo=mid+1;else hi=mid}return lo};
