@@ -236,3 +236,9 @@ tr[hidden]{display:none!important}.report-panel .filter-pop{white-space:normal}.
 .concurrent-user-plot .program-day-overlay:focus-visible{opacity:1;outline:2px solid #ffc247;pointer-events:auto}
 @media(hover:none){.concurrent-user-plot .program-day-overlay{opacity:.9;pointer-events:auto}}
 @media(max-width:750px){.program-day-navigation{margin-left:0}.program-day-nav-button{width:34px;height:32px;min-height:32px}}
+
+/* Consistent focus for master rows that drive linked charts and detail tables. */
+tr.linked-selection-active,[aria-selected="true"].linked-selection-active{background:color-mix(in srgb,var(--accent,#35b7bd) 24%,var(--panel,#1b2836))!important;box-shadow:inset 3px 0 0 #ffc247;outline:1px solid color-mix(in srgb,#ffc247 65%,transparent);outline-offset:-1px}
+tr.linked-selection-active>th,tr.linked-selection-active>td{background:transparent!important}
+.linked-selection-active>button,.linked-selection-active button{font-weight:700}
+.report-matrix tr[aria-selected="true"],.utility-linked-tables tr[aria-selected="true"],.utility-user-list tr[aria-selected="true"]{background:color-mix(in srgb,#ffc247 17%,var(--panel,#1b2836))!important}
