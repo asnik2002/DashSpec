@@ -28,7 +28,7 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
   if(!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid page");
   const dates=[validateDate(start),validateDate(end)];if(dates[1]<=dates[0]||dates[1]-dates[0]>366*86400000)throw Error("Invalid range");
   const filters={product_id,user_id,device_id};for(const [key,value] of Object.entries(filters)){
-   if(Array.isArray(value)){if(mode!=="test_database"||!value.length||value.length>100||!value.every(validIdentity))throw Error("Invalid filter");const ids=[...new Set(value)].sort((a,b)=>a-b);filters[key]=ids.length===1?ids[0]:ids;}
+   if(Array.isArray(value)){if(mode!=="test_database"||!value.length||value.length>100||![...value].every(validIdentity))throw Error("Invalid filter");const ids=[...new Set(value)].sort((a,b)=>a-b);filters[key]=ids.length===1?ids[0]:ids;}
    else if(value!==null&&!validIdentity(value))throw Error("Invalid filter");
   }
   const only={programs:"product_id",users:"user_id",computers:"device_id"}[dimension];if(mode==="fixture"&&Object.entries(filters).some(([key,v])=>v!==null&&key!==only))throw Error("Cross-dimension filter unavailable");

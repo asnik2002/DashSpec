@@ -3,7 +3,7 @@ import json
 import os
 import hmac
 from datetime import date
-from .enterprise_sql import SqlServerReadAdapter, odbc_connector, PageRevisionChanged
+from .enterprise_sql import SqlServerReadAdapter, odbc_connector, PageRevisionChanged, DIMENSIONS
 import re
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,7 +30,14 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                 data=adapter.health() if adapter else {"sql_server":"not_connected","sources":"not_verified","production_enabled":False}
                 self.send_body(json.dumps(data).encode("utf-8"),"application/json")
                 return
-            route=urlsplit(self.path).path
+            try:
+                target=urlsplit(self.path)
+                if target.scheme or target.netloc or target.fragment:
+                    raise ValueError("invalid request target")
+            except ValueError:
+                self.send_error(400)
+                return
+            route=target.path
             if route in ("/api/v1/enterprise/daily","/api/v1/enterprise/catalog"):
                 supplied=self.headers.get_all("Authorization", [])
                 if not test_token or len(supplied)!=1 or not hmac.compare_digest(supplied[0].encode(),("Bearer "+test_token).encode()):
@@ -40,7 +47,7 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     self.send_error(503)
                     return
                 try:
-                    q=parse_qs(urlsplit(self.path).query,strict_parsing=True,keep_blank_values=True,max_num_fields=10,errors="strict")
+                    q=parse_qs(target.query,strict_parsing=True,keep_blank_values=True,max_num_fields=10,errors="strict")
                     permitted={"start","end","offset","limit","dimension","product_id","user_id","device_id","page_revision","window_revision"}
                     if not {"start","end","offset","limit"}.issubset(q) or set(q)-permitted or any(len(v)!=1 or not v[0] for v in q.values()):
                         raise ValueError("invalid parameters")
@@ -48,14 +55,27 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     if window is not None and not re.fullmatch(r"[0-9a-f]{64}",window):
                         raise ValueError("invalid window revision")
                     dimension=q.get("dimension",["programs"])[0]
+                    if dimension not in DIMENSIONS:
+                        raise ValueError("invalid dimension")
+                    if any(not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",q[k][0]) for k in ("start","end")):
+                        raise ValueError("invalid date syntax")
+                    start,end=(date.fromisoformat(q[k][0]) for k in ("start","end"))
+                    if not 1<=(end-start).days<=366:
+                        raise ValueError("invalid date range")
+                    def page_integer(name,minimum,maximum):
+                        value=q[name][0]
+                        if not re.fullmatch(r"0|[1-9][0-9]{0,5}",value) or not minimum<=int(value)<=maximum:
+                            raise ValueError("invalid page bound")
+                        return int(value)
+                    offset=page_integer("offset",0,100000)
+                    limit=page_integer("limit",1,1000)
                     if route.endswith("/catalog"):
                         if set(q)-{"start","end","offset","limit","dimension","page_revision","window_revision"}:
                             raise ValueError("invalid catalog parameters")
                         revision=q.get("page_revision",[None])[0]
-                        offset=int(q["offset"][0])
                         if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
                             raise ValueError("invalid page revision")
-                        result=adapter.catalog_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**({"window_revision":window} if window is not None else {}))
+                        result=adapter.catalog_page(dimension=dimension,start=start,end=end,offset=offset,limit=limit,page_revision=revision,**({"window_revision":window} if window is not None else {}))
                         self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                         return
                     def parse_ids(raw):
@@ -66,10 +86,9 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                         return parsed[0] if len(parsed)==1 else parsed
                     filters={k:parse_ids(q[k][0]) if k in q else None for k in ("product_id","user_id","device_id")}
                     revision=q.get("page_revision",[None])[0]
-                    offset=int(q["offset"][0])
                     if (revision is not None and not re.fullmatch(r"[0-9a-f]{64}",revision)) or (offset>0 and revision is None):
                         raise ValueError("invalid page revision")
-                    result=adapter.dimension_page(dimension=dimension,start=date.fromisoformat(q["start"][0]),end=date.fromisoformat(q["end"][0]),offset=offset,limit=int(q["limit"][0]),page_revision=revision,**filters,**({"window_revision":window} if window is not None else {}))
+                    result=adapter.dimension_page(dimension=dimension,start=start,end=end,offset=offset,limit=limit,page_revision=revision,**filters,**({"window_revision":window} if window is not None else {}))
                 except PageRevisionChanged:
                     self.send_error(409)
                     return
@@ -81,7 +100,7 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
                     return
                 self.send_body(json.dumps(result).encode("utf-8"),"application/json")
                 return
-            name=urlsplit(self.path).path.removeprefix("/") or "index.html"
+            name=route.removeprefix("/") or "index.html"
             if not ASSET.fullmatch(name) or ".test." in name:
                 self.send_error(404)
                 return

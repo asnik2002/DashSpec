@@ -51,3 +51,17 @@ test("daily rejects corrupt rows and inconsistent scope before rendering",async(
  assert.equal((await provider.daily({...args,window_revision:windowRevision,product_id:7})).items[0].product_id,7);
  assert.equal(new URLSearchParams(url.split("?")[1]).get("window_revision"),windowRevision);
 });
+
+test("multi-ID filters admit only dense bounded lists and reject unselected response IDs",async()=>{
+ const row={slot_day:"2026-01-05",product_id:9,observations:12,unique_users:5,peak_users:3,generation:2};
+ const base={data_mode:"test_database",dimension:"programs",offset:0,limit:100,has_more:false,page_revision:"a".repeat(64),window_revision:windowRevision,items:[row]};
+ let calls=0,url;
+ const provider=createDataProvider({request:async u=>{calls++;url=u;return {ok:true,json:async()=>base}}});
+ for(const ids of [[],Array(2),[7,,9],[7,null],[7,0],Array(101).fill(7)]){
+  await assert.rejects(provider.daily({...args,product_id:ids}),/Invalid filter/);
+ }
+ assert.equal(calls,0);
+ await provider.daily({...args,product_id:[9,7,9]});
+ assert.equal(new URLSearchParams(url.split("?")[1]).get("product_id"),"7,9");
+ await assert.rejects(provider.daily({...args,product_id:[1,7]}),/Invalid daily row/);
+});

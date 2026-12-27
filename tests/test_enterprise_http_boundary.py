@@ -112,3 +112,20 @@ class EnterpriseBoundaryTests(unittest.TestCase):
         self.adapter.dimension_page=self.adapter.catalog_page=changed
         for url in (self.url,self.url.replace("/daily","/catalog")):
             self.assertEqual(self.request(url+"&window_revision="+token,auth=auth),409)
+
+    def test_invalid_page_scope_rejected_before_adapter_for_both_routes(self):
+        auth="Bearer "+self.credential
+        for url in (self.url,self.url.replace("/daily","/catalog")):
+            for old,new in (
+                ("2026-12-01","20261201"), ("2026-12-01","2026-W49-2"),
+                ("2026-12-01","2026-02-30"), ("2026-12-02","2026-12-01"),
+                ("2026-12-02","2028-01-01"), ("offset=0","offset=-1"),
+                ("offset=0","offset=00"), ("offset=0","offset=%2B0"),
+                ("offset=0","offset=100001"), ("limit=10","limit=0"),
+                ("limit=10","limit=1_0"), ("limit=10","limit=1001"),
+                ("limit=10","limit=%2010"), ("limit=10","limit=%D9%A1"),
+            ):
+                with self.subTest(url=url,old=old,new=new):
+                    self.assertEqual(self.request(url.replace(old,new),auth=auth),400)
+            self.assertEqual(self.request(url+"&dimension=unknown",auth=auth),400)
+        self.assertEqual(self.adapter.calls,[])
