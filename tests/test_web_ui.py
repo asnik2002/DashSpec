@@ -23,7 +23,7 @@ class WebFixtureTests(unittest.TestCase):
         self.assertTrue(all(x["acceptance"]=="NOT RUN" for x in catalog))
     def test_no_remote_asset(self):
         for p in (ROOT/"web").glob("*"):
-            if p.suffix in (".html",".css",".mjs"):
+            if p.suffix in (".html",".css",".mjs",".js"):
                 content=p.read_text()
                 if p.name=="app.mjs":
                     # Explicit user-clicked outbound navigation only, never a loaded asset.
@@ -31,6 +31,17 @@ class WebFixtureTests(unittest.TestCase):
                     self.assertIn(navigation,content)
                     content=content.replace(navigation,"",1)
                 content=content.replace('http://www.w3.org/2000/svg','SVG_NAMESPACE') # namespace identifier, not a fetched asset
+                if p.name=="forecast-export.mjs":
+                    # Exact namespace and relationship identifiers in local OOXML,
+                    # not an exemption for arbitrary URLs or a network API.
+                    for literal in (
+                        'const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";',
+                        'const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";',
+                        'const pkg="http://schemas.openxmlformats.org/package/2006/relationships";',
+                        'xmlns="http://schemas.openxmlformats.org/package/2006/content-types"',
+                    ):
+                        self.assertIn(literal,content)
+                        content=content.replace(literal,"",1)
                 self.assertNotRegex(content,r"https?://|//cdn\.")
 
     def test_help_local_language_and_explicit_limits(self):

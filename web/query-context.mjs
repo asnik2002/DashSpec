@@ -18,7 +18,7 @@ export function context(sql,cursor=sql.length){
   else if(last==="SELECT"||last===",")allowed=[...fields,...funcs,...(last==="SELECT"?["*"]:[])];
   else if(last==="*")allowed=["FROM"];else allowed=["AS",",","FROM"];
  }else if(clause==="FROM"){if(last==="FROM")allowed=tables;else allowed=["WHERE","GROUP BY","ORDER BY","LIMIT",";"]}
- else if(clause==="WHERE"){const i=upper.lastIndexOf("AND")>upper.lastIndexOf("WHERE")?upper.lastIndexOf("AND"):upper.lastIndexOf("WHERE"),n=tokens.length-i-1;if(n===0)allowed=fields;else if(n===1)allowed=["=","!=","<",">","<=",">="];else if(n===2)kind="value";else allowed=["AND","GROUP BY","ORDER BY","LIMIT",";"]}
+ else if(clause==="WHERE"){const i=upper.lastIndexOf("AND")>upper.lastIndexOf("WHERE")?upper.lastIndexOf("AND"):upper.lastIndexOf("WHERE"),n=tokens.length-i-1;if(n===0)allowed=fields;else if(n===1)allowed=["=","!=","<>","<",">","<=",">="];else if(n===2)kind="value";else allowed=["AND","GROUP BY","ORDER BY","LIMIT",";"]}
  else if(clause==="GROUP"){if(last==="GROUP")allowed=["BY"];else if(last==="BY"||last===",")allowed=fields;else allowed=[",","ORDER BY","LIMIT",";"]}
  else if(clause==="ORDER"){if(last==="ORDER")allowed=["BY"];else if(last==="BY")allowed=orderFields;else if(last==="ASC"||last==="DESC")allowed=["LIMIT",";"];else allowed=["ASC","DESC","LIMIT",";"]}
  else if(clause==="LIMIT"){if(last==="LIMIT")kind="number";else allowed=[";"]}

@@ -138,3 +138,56 @@ class ComparisonRegression(unittest.TestCase):
         self.assertEqual(compare(NOW)["value"],guard["value"])
         self.assertEqual(compare(NOW+timedelta(minutes=3))["value"],42)
         self.assertEqual(compare(NOW)["value"],guard["value"])
+
+class ExplicitScopeAndPredicateRegression(unittest.TestCase):
+    def test_scalar_equality_preserves_boolean_numeric_null_and_string_types(self):
+        p=principal(grant())
+        rows=[row(value=v) for v in (False,0,0.0,"0",None,True,1)]
+        for expected,types in ((False,[bool]),(0,[int,float]),("0",[str]),(None,[type(None)]),(True,[bool]),(1,[int])):
+            with self.subTest(expected=expected,types=types):
+                matches=authorized_rows(p,rows,action="export",fields=["value"],filters={"value":expected})
+                self.assertEqual([type(r["value"]) for r in matches],types)
+        for invalid in ([],{},float("nan"),float("inf"),10**1000):
+            with self.subTest(invalid=type(invalid)),self.assertRaises(ContractError):
+                authorized_rows(p,[],action="export",fields=["value"],filters={"value":invalid})
+
+    def test_denied_comparison_scope_is_not_an_empty_measurement(self):
+        from dashspec.quality import _REVISION_FIELDS
+        p=principal(grant("fixture-other",frozenset(_REVISION_FIELDS),ORG,"compare"))
+        for rows in ([],c05_rows()):
+            with self.assertRaises(ContractError):
+                resolve_scoped_revisions(p,PROFILE,rows,as_of=NOW,target=TARGET,organization=ORG,department=DEPT)
+
+    def test_query_scope_requires_same_grant_to_cover_fields_and_scope(self):
+        from dashspec.access import require_scoped_grants
+        p=principal(grant("a",frozenset({"value"})),grant("b",FIELDS))
+        with self.assertRaises(ContractError):
+            require_scoped_grants(p,action="export",fields=["value","private_category"],filters={},organization="fixture-org",department="a")
+        self.assertTrue(require_scoped_grants(p,action="export",fields=["value","private_category"],filters={},organization="fixture-org",department="b"))
+        self.assertTrue(require_scoped_grants(principal(grant(None)),action="export",fields=["value"],filters={},organization="fixture-org",department="a"))
+
+    def test_snapshot_rejects_rows_outside_original_search_scope(self):
+        creator=principal(grant("a"))
+        encoded,_=report(creator,[row()])
+        snap=json.loads(encoded)
+        snap["rows"].append(row("b"))
+        bad=json.dumps(snap).encode()
+        with self.assertRaises(ContractError):
+            deliver_json(principal(grant(None)),bad,sha256(bad).hexdigest())
+
+    def test_snapshot_rejects_duplicate_or_inconsistent_search_scope(self):
+        p=principal(grant(None))
+        encoded,_=report(p,[row()],filters={"department_id":"a"})
+        for scopes in ([["fixture-org","a"],["fixture-org","a"]],[["fixture-org",None]],[["fixture-org","b"]]):
+            snap=json.loads(encoded);snap["search_scopes"]=scopes
+            bad=json.dumps(snap).encode()
+            with self.subTest(scopes=scopes),self.assertRaises(ContractError):
+                deliver_json(p,bad,sha256(bad).hexdigest())
+
+    def test_snapshot_rejects_ambiguous_json_and_nonfinite_constants(self):
+        p=principal(grant())
+        encoded,_=report(p,[row()])
+        for suffix in (b',"report_id":"fixture-other"}',b',"internal_debug":NaN}',b',"internal_debug":1e999}'):
+            bad=encoded[:-1]+suffix
+            with self.assertRaises(ContractError):
+                deliver_json(p,bad,sha256(bad).hexdigest())

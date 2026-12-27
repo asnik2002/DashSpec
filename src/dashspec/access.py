@@ -1,6 +1,6 @@
 """M02 offline authorization reference; not an identity provider or live server."""
 from dataclasses import dataclass
-from .core import ContractError
+from .core import ContractError, validate_number
 from copy import deepcopy
 from collections.abc import Mapping
 
@@ -34,6 +34,22 @@ def validate_principal(principal):
             raise ContractError("invalid fixture grant")
     return principal
 
+def _predicate_scalar(value):
+    """Fixture equality predicates are JSON scalars, never implicit expressions."""
+    if value is None or type(value) in (str, bool):
+        return
+    if type(value) in (int, float):
+        validate_number(value)
+        return
+    raise ContractError("invalid filter scalar")
+
+def _predicate_equal(actual, expected):
+    _predicate_scalar(actual)
+    # Python's bool is an int subclass (True == 1); never coerce typed predicates.
+    if type(actual) in (int, float) and type(expected) in (int, float):
+        return actual == expected
+    return type(actual) is type(expected) and actual == expected
+
 def eligible_grants(principal, *, action, fields, filters=None):
     validate_principal(principal)
     if action not in _ROW_ACTIONS:
@@ -44,10 +60,27 @@ def eligible_grants(principal, *, action, fields, filters=None):
         raise ContractError("explicit unique fields required")
     if filters is not None and (not isinstance(filters,Mapping) or any(not _identifier(k) for k in filters)):
         raise ContractError("invalid filters")
+    for value in (filters or {}).values():
+        _predicate_scalar(value)
     required=set(fields)|set(filters or {})
     grants=tuple(g for g in principal.grants if g.action==action and required<=g.fields)
     if not grants:
         raise ContractError("action or field access denied")
+    return grants
+
+def require_scoped_grants(principal, *, action, fields, filters, organization, department=None):
+    """Reject an explicitly requested forbidden scope before looking at any rows.
+
+    Department omitted means a query over the caller's eligible departments in
+    that organization, not an organization-wide privilege.
+    """
+    if not _identifier(organization) or (department is not None and not _identifier(department)):
+        raise ContractError("explicit query scope required")
+    grants=eligible_grants(principal,action=action,fields=fields,filters=filters)
+    if not any(g.organization==organization and
+               (department is None or g.department is None or g.department==department)
+               for g in grants):
+        raise ContractError("query scope denied")
     return grants
 
 def authorized_rows(principal, rows, *, action, fields, filters=None):
@@ -69,7 +102,7 @@ def authorized_rows(principal, rows, *, action, fields, filters=None):
             continue
         if any(field not in row for field in required):
             raise ContractError("authorized field missing")
-        if all(row[k]==v for k,v in filters.items()):
+        if all(_predicate_equal(row[k],v) for k,v in filters.items()):
             result.append({k:deepcopy(row[k]) for k in fields})
     return result
 

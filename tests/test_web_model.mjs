@@ -1,3 +1,4 @@
+import {licenseForecast} from "../web/license-forecast.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -19,7 +20,7 @@ import {exportFixtureCsv} from "../web/model.mjs";
 test("CSV scoped fixture row count, zero, unknown, maturity and provenance",()=>{
   const csv=exportFixtureCsv(data,f,2),lines=csv.trim().split("\r\n");
   assert.equal(lines.length,7);assert.match(csv,/"fixture","2"/);assert.match(csv,/"0","process"/);
-  assert.match(csv,/""\s*,"process"/);assert.match(exportSourceCsv(sourceFixture,reportData,"processes",{...rf,product:"Civil 3D",from:"2026-12-26"},{},defaultSourceProfile("processes")),/"provisional"/);assert.match(csv,/"SRC-POLL","POLL"/);
+  assert.match(csv,/""\s*,"process"/);assert.match(exportSourceCsv(sourceFixture,reportData,"processes",{...rf,product:"Inventor",from:"2026-12-26"},{},defaultSourceProfile("processes")),/"provisional"/);assert.match(csv,/"SRC-POLL","POLL"/);
   assert.doesNotMatch(csv,/SRC-GUARD/);
 });
 test("CSV reject live and formula injection",()=>{
@@ -276,27 +277,27 @@ import {createReportFixture,buildReport,zoomRange,brushedRange} from "../web/rep
 const reportData=createReportFixture(),rf={channel:"POLL",product:"",user:"",device:"",from:"2026-10-28",to:"2026-12-26"};
 const scopedPollRows=filterRows(reportData,rf);
 test("expanded deterministic fixtures have 365 days and independent four channels",()=>{
-  assert.equal(reportData.metrics.length,380892);
-  assert.equal(new Set(reportData.metrics.map(r=>r.source.source_record_refs[0])).size,380892);
+  assert.equal(reportData.metrics.length,316780);
+  assert.equal(new Set(reportData.metrics.map(r=>r.source.source_record_refs[0])).size,316780);
   assert.equal(new Set(reportData.metrics.map(r=>r.period.from.slice(0,10))).size,365);
-  assert.equal(reportData.metrics.filter(r=>r.day_status==="provisional").length,287);
-  assert.equal(reportData.metrics.filter(r=>r.source.channel_id==="POLL").length,302052);
+  assert.equal(reportData.metrics.filter(r=>r.day_status==="provisional").length,284);
+  assert.equal(reportData.metrics.filter(r=>r.source.channel_id==="POLL").length,237940);
   assert.deepEqual(createReportFixture().metrics.slice(0,4),reportData.metrics.slice(0,4));
 });
 test("report groupings reconcile independent snapshots and dimensions",()=>{
-  for(const [view,count] of [["overview",12],["programs",12],["users",36],["computers",54],["analytics",12]]){
+  for(const [view,count] of [["overview",11],["programs",11],["users",31],["computers",54],["analytics",11]]){
     const r=buildReport(reportData,rf,view);
-    assert.equal(r.rows,49812);assert.equal(r.groups.length,count);
+    assert.equal(r.rows,39301);assert.equal(r.groups.length,count);
     assert.equal(r.groups.reduce((n,g)=>n+g.count,0),r.rows);
     assert.equal(r.trend.reduce((n,g)=>n+g.count,0),r.rows);
     assert.equal(r.quality.knownClosed+r.quality.knownPrelim+r.quality.unknown,r.rows);
-    assert.deepEqual(r.unique,{products:12,users:36,computers:54});
-    assert.equal(r.matrix.length,12);assert.equal(r.matrix[0].cells.length,60);
+    assert.deepEqual(r.unique,{products:11,users:31,computers:54});
+    assert.equal(r.matrix.length,Math.min(count,12));assert.equal(r.matrix[0].cells.length,60);
   }
 });
 test("reports preserve source units, filtered scope and unknown vs zero",()=>{
   for(const [channel,unit] of [["POLL","process"],["GUARD","session"],["SESS-COUNT","session"],["SESS-FLEX","license"]]){
-    const r=buildReport(reportData,{...rf,channel,product:"Civil 3D",from:"2026-12-26"},"programs");
+    const r=buildReport(reportData,{...rf,channel,product:"Inventor",from:"2026-12-26"},"programs");
     assert.equal(r.unit,unit);assert.ok(r.rows>0);if(channel!=="POLL")assert.equal(r.rows,6);assert.equal(r.total.provisional,r.rows);assert.equal(r.groups.length,1);
     assert.equal(r.total.known+r.total.unknown,r.rows);
   }
@@ -344,7 +345,7 @@ test("report DOM and Canvas call smoke: multiple panels, zoom and cross-filter c
   try{
     resetReportZoom();const root=new E("main");let selected=null;
     renderReport(root,reportData,rf,"overview","ru",x=>selected=x,defaultSettings);
-    assert.equal(walk(root,"report-panel").length,7);assert.equal(walk(root,"heat-cell").length,720);
+    assert.equal(walk(root,"report-panel").length,7);assert.equal(walk(root,"heat-cell").length,660);
     const first=walk(root,"report-range")[0].textContent;
     walk(root,"report-canvas")[0].listeners.wheel({clientX:300,deltaY:-100,preventDefault(){}});
     assert.equal(walk(root,"report-range")[0].textContent,first);
@@ -608,7 +609,7 @@ test("report purpose, dimensions and default layouts differ while scope reconcil
   const profiles=views.map(v=>reportPresentation(buildReport(reportData,rf,v),"ru"));
   assert.equal(new Set(profiles.map(p=>p.table)).size,5);
   assert.equal(new Set(views.map(v=>JSON.stringify(defaultReportPage(v).order))).size,5);
-  assert.ok(profiles.every(p=>p.kpis.length===7&&p.kpis.at(-2)[1]===49812));
+  assert.ok(profiles.every(p=>p.kpis.length===7&&p.kpis.at(-2)[1]===39301));
   const users=buildReport(reportData,rf,"users"),g=users.groups[0];
   const rows=scopedPollRows.filter(r=>r.dimensions.user_id===g.name);
   assert.equal(g.products,new Set(rows.map(r=>r.dimensions.product_id)).size);
@@ -649,7 +650,7 @@ import {estimatePollUsage} from "../web/poll-usage.mjs";
 import {normalizeDateRange,matchesColumn,ctrlDropTarget} from "../web/ui-controls.mjs";
 import {createAgentFixture} from "../web/report-model.mjs";
 test("five-field agent fixture maps CPU-zero presence and PC/VDI parallel slots",()=>{
-  const raw=createAgentFixture();assert.equal(raw.length,302052);
+  const raw=createAgentFixture();assert.equal(raw.length,237940);
   assert.deepEqual(Object.keys(raw[0]).sort(),["computer_name","cpu_percent","executable_name","sample_time","user_name"]);
   assert.ok(raw.some(r=>r.cpu_percent===0));
   assert.ok(raw.some(r=>r.computer_name.includes("VDI")));
@@ -736,7 +737,7 @@ import {createSourceFixture,processColumns,utilityColumns,dataTables,filterEvent
 const sourceFixture=createSourceFixture();
 test("raw source fields and privacy: all five agent fields preserved in 20-field projection",()=>{
   assert.equal(processColumns.length,20);assert.equal(utilityColumns.length,8);
-  assert.equal(sourceFixture.processes.length,302052);assert.equal(sourceFixture.utilities.length,46592);
+  assert.equal(sourceFixture.processes.length,237940);assert.equal(sourceFixture.utilities.length,46592);
   assert.equal(sourceFixture.products.length,23);
   const raw=createAgentFixture();
   raw.forEach((r,i)=>{const p=sourceFixture.processes[i];assert.deepEqual([p.time,p.user,p.device,p.process,p.cpu],[r.sample_time,r.user_name,r.computer_name,r.executable_name,r.cpu_percent]);assert.equal(p.eventId,"fixture-agent-"+i);assert.equal(p.foreground,null);assert.equal(p.window,null);assert.match(p.account,/^DEMO\\DEMO-U\d+$/)});
@@ -769,11 +770,11 @@ test("utility event independent grouping reconciles every dimension and filters"
 });
 test("24 executive metrics with separate unknown and reconciled POLL hours",()=>{
   const s=executiveSummary(reportData,sourceFixture,rf);
-  assert.equal(s.cards.length,24);assert.equal(s.observations,49812);assert.equal(s.deviceMinutes,249060);assert.equal(s.cards[3],4151);
+  assert.equal(s.cards.length,24);assert.equal(s.observations,39301);assert.equal(s.deviceMinutes,196505);assert.equal(s.cards[3],3275.08);
   for(const i of [4,8,12,13,21])assert.ok(Number.isFinite(s.cards[i]));
   const userScoped=executiveSummary(reportData,sourceFixture,{...rf,user:"DEMO-U01"});assert.ok(Number.isFinite(userScoped.cards[4]));assert.ok(Number.isFinite(userScoped.cards[8]));assert.equal(userScoped.cards[12],null);assert.equal(userScoped.licenseAverage,null);assert.deepEqual(userScoped.licenseRanking,[]);
   const noLicenseEvidence=executiveSummary(reportData,{...sourceFixture,licenseSamples:[]},rf);assert.deepEqual(noLicenseEvidence.cards,s.cards);assert.equal(noLicenseEvidence.licenseAverage,null);assert.deepEqual(noLicenseEvidence.licenseRanking,[]);
-  assert.equal(s.cards[1],36);assert.equal(s.cards[2],54);assert.ok(s.provisional);
+  assert.equal(s.cards[1],31);assert.equal(s.cards[2],54);assert.ok(s.provisional);
   const empty=executiveSummary(reportData,sourceFixture,{...rf,product:"nonexistent"});
   assert.equal(empty.cards[3],null);assert.deepEqual(empty.short,[null,null,null,null]);
 });
@@ -820,7 +821,7 @@ test("source CSV matches full filtered and sorted rows before pagination, with m
  const csv=exportSourceCsv(sourceFixture,reportData,"processes",rf,{},p),lines=csv.trimEnd().split("\r\n");
  assert.equal(lines.length,matches.length+1);assert.ok(matches.length>25);assert.match(lines[0],/"data_mode","table","source_scope"/);assert.match(lines[0],/"cpu","product","eventId"$/);
  assert.ok(lines.slice(1).every(r=>r.includes('"fixture","processes","POLL"')&&r.includes('"AutoCAD"')));
- assert.match(lines[1],/,"0","AutoCAD"/);assert.match(exportSourceCsv(sourceFixture,reportData,"processes",{...rf,product:"Civil 3D",from:"2026-12-26"},{},defaultSourceProfile("processes")),/"provisional"/);assert.doesNotMatch(lines[0],/"account"/);
+ assert.match(lines[1],/,"0","AutoCAD"/);assert.match(exportSourceCsv(sourceFixture,reportData,"processes",{...rf,product:"Inventor",from:"2026-12-26"},{},defaultSourceProfile("processes")),/"provisional"/);assert.doesNotMatch(lines[0],/"account"/);
 });
 test("source CSV scope isolation, null values and formula defense; no real export",()=>{
  let p=defaultSourceProfile("utilities");p.visible=["utility","location"];p.sort={key:"utility",direction:1};
@@ -961,4 +962,14 @@ test("daily and period concurrent peak counts PC/VDI separately, unique users on
  assert.equal(heatMeasure(cells[0],true,"sessions"),2);
  assert.equal(heatMeasure(cells[0],true,"hours"),.25);
  assert.throws(()=>heatMeasure({known:1,concurrentPeak:1.5},true,"concurrent"));
+});
+
+test("synthetic annual scenario distinguishes actual zero gap from two forecast shortages and one monthly rental candidate",()=>{
+ const annual=buildReport(reportData,{...rf,from:"2025-12-27"},"programs");
+ const forecasts=licenseForecast(annual,sourceFixture,reportData.business_day,3);
+ assert.equal(forecasts.length,sourceFixture.products.length);
+ assert.ok(forecasts.every(x=>x.purchaseSource==="synthetic"));
+ assert.deepEqual(forecasts.filter(x=>x.actualGap>0).map(x=>x.product),[]);
+ assert.deepEqual(forecasts.filter(x=>x.forecastGap>0).map(x=>[x.product,x.actualGap,x.forecastGap,x.purchased,x.annualMax,x.forecast]).sort(),[["Inventor",0,1,5,5,6],["SolidWorks",0,1,5,5,6]]);
+ assert.deepEqual(forecasts.filter(x=>x.rentalRecommended).map(x=>x.product),["Revit"]);
 });

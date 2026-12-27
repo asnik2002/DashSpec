@@ -104,6 +104,15 @@ class BrokerTests(unittest.TestCase):
         bad=FixturePrincipal("fixture",("fixture-not-a-grant",))
         with self.assertRaises(ContractError):
             answer_metric(bad,self.rows,self.query,max_rows=10)
+    def test_ineligible_org_grant_cannot_borrow_fields_from_foreign_org(self):
+        grant=self.p.grants[0]
+        p=FixturePrincipal("fixture",(
+            replace(grant,fields=frozenset({"value"})),
+            replace(grant,organization="foreign-org"),
+        ))
+        with self.assertRaises(ContractError):
+            answer_metric(p,[],self.query,max_rows=10)
+
     def test_bounded(self):
         self.assertTrue(self.answer(max_rows=1)["truncated"])
         with self.assertRaises(ContractError):self.answer(max_rows=0)

@@ -52,7 +52,7 @@ test("missing half or zero-to-positive baseline does not invent growth; known ze
  }
  const [r]=licenseForecast(annual([{date:"2026-01-01",peak:0},{date:"2026-07-01",peak:0}]),catalog,"2026-12-31");assert.equal(r.forecast,0);assert.equal(r.actualGap,0);
 });
-test("synthetic or unknown capacity preserves unknown reserve and support instead of real payment",()=>{
+test("synthetic capacity has explicit provenance and applies reserve when threshold is met",()=>{
  const [r]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:8,status:"fixture-synthetic-entitlement",supportDue:100}]},"2026-12-31");
  assert.equal(r.reserve,1.05);assert.equal(r.saturatedDays,2);assert.equal(r.supportDue,8);assert.equal(r.forecast,21);assert.equal(r.forecastGap,13);
 });
@@ -86,3 +86,8 @@ test("actual peak above purchased capacity is flagged and never hidden",()=>{con
 
 test("daily peak statistics exclude provisional and missing days",()=>{const [r]=licenseForecast(annual([{date:"2026-01-01",peak:0},{date:"2026-07-01",peak:4},{date:"2026-07-02",peak:99,provisional:true}]),{products:[{product:"AutoCAD",purchased:10}]},"2026-12-31");assert.equal(r.p95,4);assert.equal(r.meanPeak,2);assert.equal(r.coverage,2/365);assert.equal(r.freeSeats,6);assert.equal(r.idleDays,1);assert.equal(r.rentalConfidence,"limited");assert.equal(r.recommendation,"review-data")});
 test("unique users are not inferred from daily peak statistics",()=>{const r=licenseForecast({poll:true,groups:[{name:"A",dailyPeaks:[]}]},{products:[{product:"A",purchased:5}]},"2026-12-31")[0];assert.equal(r.annualMax,null);assert.equal(r.coverage,0)});
+
+test("genuinely absent purchased capacity stays unknown, not zero or synthetic entitlement",()=>{
+ const [r]=licenseForecast(annual(days),{products:[{product:"AutoCAD",purchased:null,status:"fixture-synthetic-entitlement"}]},"2026-12-31");
+ assert.equal(r.purchased,null);assert.equal(r.saturatedDays,null);assert.equal(r.reserve,null);assert.equal(r.supportDue,null);assert.equal(r.actualGap,null);assert.equal(r.forecastGap,null);
+});

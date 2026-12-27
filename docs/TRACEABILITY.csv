@@ -191,3 +191,17 @@ ADS-02-FR-008,tests/test_source_columns.mjs,PASS,Fixture local settings v1 to v2
 M17-FR-001,web/license-forecast.test.mjs,PASS,Fixture conditional reserve unknown purchased capacity and support; no real procurement or entitlement action
 M18-FR-001,web/license-forecast.test.mjs,PASS,Fixture 365 day window clamped half year and missing baseline reject; provisional excluded and actual backtest NOT RUN
 ADS-01-FR-005,tests/test_web_model.mjs,PASS,Fixture daily peak explicitly carries preliminary maturity; actual source maturity NOT RUN
+M02-FR-001,tests/test_acl_regression.py,PASS,Fixture same eligible scope and field grant with typed scalar predicates; real ACL/API NOT RUN
+M10-FR-002,tests/test_acl_regression.py,PASS,Explicit denied comparison scope rejected before revision selection; real source reconciliation NOT RUN
+M19-FR-002,tests/test_acl_regression.py,PASS,Fixture snapshot original scope membership uniqueness and strict JSON integrity; actual delivery NOT RUN
+M22-FR-001,tests/test_integrations_broker.py,PASS,Fixture broker requires same scope and field grant; live model/API/ACL NOT RUN
+M19-FR-001,tests/test_forecast_export.mjs,PASS,Fixture TSV formula defense and workbook literal cells zero versus unknown and synthetic provenance; actual Excel/browser NOT RUN
+M17-FR-001,tests/test_web_model.mjs,PASS,Annual synthetic two shortages and one rental candidate; actual procurement rights NOT RUN
+M18-FR-001,web/license-forecast.test.mjs,PASS,Fixture reserve 1.05 and missing purchased capacity unknown; actual backtest NOT RUN
+M02-FR-001,tests/test_query_console.mjs,PASS,Incoming offline fixture query subset rejects DML stacked statements invalid fields and excessive LIMIT; real SQL access and ACL NOT RUN
+M13-FR-001,tests/test_query_console.mjs,PASS,Incoming all-history distinct user counts reconcile twelve products against synthetic POLL records; actual UI worker runtime NOT RUN
+M13-FR-001,web/query-context.test.mjs,PASS,Offline SQL context includes executable not-equal operator; browser real SQL and ACL NOT RUN
+M13-FR-001,web/help-training.test.mjs,PASS,Ten unique table topics in RU/EN including daily peaks; actual browser NOT RUN
+M14-FR-005,web/chart-passports.test.mjs,PASS,Fixture chart passport requires same unit definition version and aggregation grain; actual rendering acceptance NOT RUN
+M17-FR-001,tests/test_web_model.mjs,PASS,Current annual synthetic capacities 5 with actual gap zero and forecast gap one for two products; real procurement NOT RUN
+M19-FR-001,tests/test_forecast_export.mjs,PASS,Blank NULL vs numeric zero and literal OOXML with synthetic provenance and TSV leading-control formula defense; Excel and browser NOT RUN

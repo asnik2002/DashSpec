@@ -159,7 +159,7 @@ def resolve_scoped_revisions(principal, profile, observations, *, as_of, target,
     Inputs must be a single metric candidate per channel for that requested window;
     a different metric is retained as incompatible, never treated as like-for-like.
     """
-    from .access import authorized_rows
+    from .access import authorized_rows, require_scoped_grants
     as_of=utc(as_of)
     if not isinstance(organization,str) or not organization or not isinstance(department,str) or not department:
         raise ContractError("explicit organization and department required")
@@ -167,6 +167,8 @@ def resolve_scoped_revisions(principal, profile, observations, *, as_of, target,
              "product":target.get("product"),"scope":target.get("scope"),"period":target.get("period")}
     if any(not isinstance(v,str) or not v for v in filters.values()):
         raise ContractError("explicit scoped target required")
+    require_scoped_grants(principal,action="compare",fields=_REVISION_FIELDS,filters=filters,
+                          organization=organization,department=department)
     rows=authorized_rows(principal, observations, action="compare", fields=_REVISION_FIELDS, filters=filters)
     visible={}
     for row in rows:

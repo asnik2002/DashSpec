@@ -2,7 +2,7 @@
 const enc=new TextEncoder();
 const xml=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const display=v=>v==null?"":v;
-export function forecastTsv(headers,rows){return [headers,...rows].map(r=>r.map(v=>{let s=String(display(v)).replace(/[\t\r\n]/g," ");return typeof v==="string"&&/^[=+\-@]/.test(s)?"'"+s:s}).join("\t")).join("\r\n")}
+export function forecastTsv(headers,rows){return [headers,...rows].map(r=>r.map(v=>{let s=String(display(v)).replace(/[\u0000-\u001f\u007f]/g," ");return typeof v==="string"&&/^[\s\uFEFF]*[=+\-@]/.test(s)?"'"+s:s}).join("\t")).join("\r\n")}
 const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const pkg="http://schemas.openxmlformats.org/package/2006/relationships";
@@ -15,5 +15,5 @@ export function forecastWorkbook(headers,rows,params){return zip({
 "_rels/.rels":'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
 "xl/workbook.xml":'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></bookViews><sheets><sheet name="Forecast" sheetId="1" r:id="rId1"/><sheet name="Parameters" sheetId="2" r:id="rId2"/></sheets></workbook>',
 "xl/_rels/workbook.xml.rels":'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
-"xl/worksheets/sheet1.xml":sheet([headers,...rows]),"xl/worksheets/sheet2.xml":sheet([["Parameter","Value"],...params])})}
+"xl/worksheets/sheet1.xml":sheet([headers,...rows]),"xl/worksheets/sheet2.xml":sheet([["Parameter","Value"],["data_mode","fixture (synthetic; not production evidence)"],...params])})}
 export function downloadForecastXlsx(headers,rows,params,filename="DashSpec-license-forecast.xlsx"){const url=URL.createObjectURL(forecastWorkbook(headers,rows,params)),a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}

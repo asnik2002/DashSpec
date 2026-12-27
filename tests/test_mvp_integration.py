@@ -83,7 +83,7 @@ class ReconcileMVP(unittest.TestCase):
         foreign=self.guard|{"revision":999,"value":999,"department_id":"fixture-other","evidence_ref":"hidden"}
         self.assertEqual(self.reconcile(self.rows+[foreign])["value"],self.guard["value"])
         no_access=FixturePrincipal("fixture-other",(FixtureGrant("compare",ORG,"fixture-other",frozenset(_REVISION_FIELDS)),))
-        self.assertIsNone(self.reconcile(principal=no_access)["value"])
+        with self.assertRaises(ContractError):self.reconcile(principal=no_access)
         denied=FixturePrincipal("fixture-no-fields",(FixtureGrant("compare",ORG,DEPT,frozenset({"value"})),))
         with self.assertRaises(ContractError):self.reconcile(principal=denied)
     def test_conflicting_and_nonmonotonic_revision_rejected(self):

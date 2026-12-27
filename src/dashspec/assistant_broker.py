@@ -1,5 +1,5 @@
 """M22 local model-independent fixture broker. Model output is untrusted JSON, never SQL."""
-from .access import authorized_rows, validate_principal
+from .access import authorized_rows, require_scoped_grants
 from .core import ContractError,validate_number,validate_source
 
 METRICS={
@@ -19,12 +19,11 @@ def answer_metric(principal,rows,request,*,max_rows):
     try:a,b=date.fromisoformat(request["from_day"]),date.fromisoformat(request["to_day"])
     except ValueError as e:raise ContractError("invalid date filter") from e
     if a>b or type(max_rows) is not int or not 1<=max_rows<=10000:raise ContractError("invalid request bounds")
-    validate_principal(principal)
-    if not any(g.action=="read" and g.organization==request["organization"] for g in principal.grants):
-        raise ContractError("scope denied")
     source,channel,unit=METRICS[(request["metric"],request["channel"])]
     filters={"metric":request["metric"],"organization_id":request["organization"],"product":request["product"],"source":source,"channel":channel,"unit":unit}
     # ACL before date filtering or response truncation; date also a granted field.
+    require_scoped_grants(principal,action="read",fields=(*FIELDS,"day"),filters=filters,
+                          organization=request["organization"])
     selected=authorized_rows(principal,rows,action="read",fields=(*FIELDS,"day"),filters=filters)
     output=[]
     for r in selected:

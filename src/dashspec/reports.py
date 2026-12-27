@@ -1,7 +1,7 @@
 """M19 fixture report snapshot; trusted digest and grants required at delivery."""
 import json
 from hashlib import sha256
-from .core import ContractError
+from .core import ContractError, validate_number
 from .access import authorized_rows, eligible_grants, _identifier
 
 _INTERNAL=("organization_id","department_id","day_status","data_mode")
@@ -53,11 +53,28 @@ def snapshot_report(principal,rows,*,fields,filters,data_version,metric_versions
     encoded=_encode(payload)
     return encoded,sha256(encoded).hexdigest()
 
+def _unique_json_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ContractError("duplicate snapshot JSON key")
+        result[key]=value
+    return result
+
+def _reject_json_constant(value):
+    raise ContractError("non-finite snapshot JSON value")
+
+def _finite_json_float(value):
+    number=float(value)
+    validate_number(number)
+    return number
+
 def deliver_json(principal,encoded,expected_digest):
     if not isinstance(encoded,bytes) or sha256(encoded).hexdigest()!=expected_digest:
         raise ContractError("snapshot integrity mismatch")
     try:
-        snap=json.loads(encoded)
+        snap=json.loads(encoded,object_pairs_hook=_unique_json_object,parse_constant=_reject_json_constant,
+                        parse_float=_finite_json_float)
     except (ValueError,UnicodeError) as e:
         raise ContractError("invalid snapshot") from e
     if not isinstance(snap,dict) or not {"report_id","data_version","metric_versions","fields","filters","rows"}<=snap.keys() or not isinstance(snap["rows"],list):
@@ -70,11 +87,25 @@ def deliver_json(principal,encoded,expected_digest):
     scopes=snap.get("search_scopes")
     if not isinstance(scopes,list) or not scopes:
         raise ContractError("snapshot scope missing; regenerate")
+    recorded=set()
+    org=snap["filters"].get("organization_id")
+    dept=snap["filters"].get("department_id")
     for scope in scopes:
         if (not isinstance(scope,list) or len(scope)!=2 or not _identifier(scope[0])
                 or (scope[1] is not None and not _identifier(scope[1]))
+                or (org is not None and scope[0]!=org)
+                or (dept is not None and scope[1]!=dept)
                 or not any(g.organization==scope[0] and (g.department is None or g.department==scope[1]) for g in grants)):
             raise ContractError("snapshot search scope no longer authorized")
+        if tuple(scope) in recorded:
+            raise ContractError("duplicate snapshot scope")
+        recorded.add(tuple(scope))
+    # Never deliver a row outside the search universe recorded at creation, even
+    # when the current recipient has a wider grant. Detect malformed snapshots.
+    for row in snap["rows"]:
+        if not isinstance(row,dict) or not any(row.get("organization_id")==o and
+                (d is None or row.get("department_id")==d) for o,d in recorded):
+            raise ContractError("snapshot row outside recorded search scope")
     allowed=authorized_rows(principal,snap["rows"],action="export",fields=required,filters=snap["filters"])
     if len(allowed)!=len(snap["rows"]) or any(r["day_status"] not in _STATES for r in allowed):
         raise ContractError("snapshot no longer fully authorized")
