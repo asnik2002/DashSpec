@@ -1,4 +1,4 @@
-import {ganttDay} from "./poll-gantt.mjs";
+import {prepareGanttDay,pageGanttDay} from "./poll-gantt.mjs";
 import {addFullscreenButton} from "./chart-fullscreen.mjs";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const time=t=>t.slice(11,19);
@@ -11,9 +11,10 @@ export function renderPollGantt(host,sessions,days,lang,onFilter,style={}){
  const latest=sessions.reduce((v,s)=>s.end>v?s.end:v,"");date.value=latest?new Date(Date.parse(latest)-1).toISOString().slice(0,10):days.at(-1);
  if(!days.includes(date.value))date.value=days.at(-1);
  const dateLabel=el("label",L("Дата UTC","UTC date"));dateLabel.append(date);prev.title=L("Предыдущий день","Previous day");next.title=L("Следующий день","Next day");pagePrev.title=L("Предыдущая страница связок","Previous identity page");pageNext.title=L("Следующая страница связок","Next identity page");toolbar.append(dateLabel,prev,next,pagePrev,pageNext,status);panel.append(toolbar,body);host.append(panel);
- body.style.maxHeight=(style.height||380)+"px";let page=0;
+ body.style.maxHeight=(style.height||380)+"px";let page=0,prepared=null;
  function draw(){
-  const m=ganttDay(sessions,date.value,{page,size:style.pageSize||25});page=m.index;body.replaceChildren();
+  if(!prepared||prepared.date!==date.value)prepared=prepareGanttDay(sessions,date.value);
+  const m=pageGanttDay(prepared,{page,size:style.pageSize||25});page=m.index;body.replaceChildren();
   const dayIndex=days.indexOf(date.value);prev.disabled=dayIndex<=0;next.disabled=dayIndex<0||dayIndex>=days.length-1;pagePrev.disabled=page===0;pageNext.disabled=page>=m.pages-1;status.textContent=L("Страница ","Page ")+(page+1)+"/"+m.pages+" · "+m.totalLanes+" "+L("связок, ","identities, ")+m.intervals+" "+L("интервалов","intervals");
   if(!m.lanes.length){body.append(el("p",L("Нет положительных интервалов; отсутствие данных не доказывает простой.","No positive intervals; missing data does not prove inactivity.")));return}
   const expanded=panel.classList.contains("chart-expanded"),tickStep=expanded?0.5:1,tickCount=Math.round(24/tickStep)+1;const grid=el("div",undefined,"gantt-grid");grid.style.fontSize=(style.fontSize||12)+"px";
