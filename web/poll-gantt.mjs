@@ -114,6 +114,10 @@ export function filterGanttLanes(model,{product,user,device}={}){
 
 // Packed input stays resident as numeric columns; only output intervals are materialized.
 export function preparePackedGantt(p,from,to=from,onProgress,kind="range"){
+ const iterator=iteratePackedGantt(p,from,to,kind);
+ for(;;){const step=iterator.next();if(step.done)return step.value;onProgress?.(step.value)}
+}
+export function* iteratePackedGantt(p,from,to=from,kind="range"){
  const start=Date.parse(from+"T00:00:00Z"),end=Date.parse(to+"T00:00:00Z")+DAY;
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||new Date(start).toISOString().slice(0,10)!==from||new Date(end-DAY).toISOString().slice(0,10)!==to||!["day","range"].includes(kind)||(kind==="day"&&from!==to))throw Error("Invalid Gantt range");
  if(!p||!Array.isArray(p.identities)||!(p.starts instanceof Float64Array)||!(p.ends instanceof Float64Array)||!(p.identityIndex instanceof Uint32Array)||!(p.flags instanceof Uint8Array))throw Error("Invalid packed Gantt dataset");
@@ -125,9 +129,9 @@ export function preparePackedGantt(p,from,to=from,onProgress,kind="range"){
   if(idx>=p.identities.length||typeof p.identities[idx]!=="string"||!Number.isFinite(a)||!Number.isFinite(b)||a%POLL_STEP||b%POLL_STEP||b<=a||flag>1)throw Error("Invalid packed Gantt record");
   let identity=identities.get(idx);if(!identity){const parts=JSON.parse(p.identities[idx]);if(!Array.isArray(parts)||parts.length!==3||!parts.every(x=>typeof x==="string"&&x.trim()))throw Error("Invalid estimated session");identity={parts,key:JSON.stringify(parts)};identities.set(idx,identity)}
   if(a<end&&b>start){const {parts:[product,user,device],key}=identity,lo=Math.max(a,start),hi=Math.min(b,end);if(!lanes.has(key))lanes.set(key,{key,product,user,device,intervals:[]});lanes.get(key).intervals.push({start:iso(lo),end:iso(hi),startMs:lo,endMs:hi,left:(lo-start)/(end-start)*100,width:(hi-lo)/(end-start)*100,minutes:(hi-lo)/60000,preliminary:!!flag,clippedStart:a<start,clippedEnd:b>end});intervals++}
-  if(onProgress&&(i+1)%10000===0)onProgress({phase:"scan",processed:i+1,total:n});
+  if((i+1)%10000===0)yield {phase:"scan",processed:i+1,total:n};
  }
- onProgress?.({phase:"finalize",processed:n,total:n});
+ yield {phase:"finalize",processed:n,total:n};
  const sorted=[...lanes.values()].sort((a,b)=>a.key.localeCompare(b.key));
  const index={product:new Map(),user:new Map(),device:new Map()};
  for(const lane of sorted){if(lane.intervals.some((v,i,arr)=>i>0&&v.start<arr[i-1].start))lane.intervals.sort((a,b)=>a.start.localeCompare(b.start));for(let i=1;i<lane.intervals.length;i++)if(lane.intervals[i].start<lane.intervals[i-1].end)throw Error("Overlapping estimates for same identity");if(kind==="range")for(const field of Object.keys(index)){const v=lane[field];if(!index[field].has(v))index[field].set(v,[]);index[field].get(v).push(lane.key)}}
