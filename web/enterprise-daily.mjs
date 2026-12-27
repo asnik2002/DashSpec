@@ -1,3 +1,5 @@
+import {createDataProvider} from "./enterprise-provider.mjs";
+const provider=createDataProvider();
 // Explicit test database report, isolated from all fixture dashboards.
 const root=document.getElementById("enterpriseDaily");
 if(root){
@@ -9,11 +11,7 @@ if(root){
   busy=true;next.disabled=prev.disabled=true;out.replaceChildren();status.textContent="Загрузка тестовой БД…";
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
-   const q=new URLSearchParams({start:form.elements.start.value,end:form.elements.end.value,offset:String(target),limit:"100"});
-   const r=await fetch("/api/v1/enterprise/daily?"+q,{headers:{Authorization:"Bearer "+form.elements.token.value},cache:"no-store",redirect:"error",signal:controller.signal});
-   if(!r.ok)throw Error("HTTP "+r.status);
-   const d=await r.json();
-   if(d.data_mode!=="test_database"||!Array.isArray(d.items)||d.items.length>100||d.offset!==target)throw Error("Invalid response");
+   const d=await provider.daily({mode:"test_database",start:form.elements.start.value,end:form.elements.end.value,offset:target,limit:100,token:form.elements.token.value,signal:controller.signal});
    for(const row of d.items){const tr=document.createElement("tr");for(const key of ["slot_day","product_id","observations","unique_users","peak_users","generation"]){const td=document.createElement("td");td.textContent=String(row[key]??"");tr.append(td)}out.append(tr)}
    offset=target;more=d.has_more===true;status.textContent="Тестовая БД · строк: "+d.items.length+" · смещение: "+offset;
   }catch(e){out.replaceChildren();more=false;status.textContent="Данные недоступны · "+e.message}
