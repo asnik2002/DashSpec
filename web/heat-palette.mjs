@@ -1,5 +1,6 @@
 // Shared local heatmap presentation. Historic preset keys are retained for saved settings.
 const heatPalettes={
+ "#35aeb8":["#e1f5f6","#a8dfe3","#35aeb8","#087580"],
  "#39b7bd":["#00a83b","#d7f000","#ffb000","#e60026"],
  "#247a3b":["#004d20","#00b84a","#a6e600","#fff000"],
  "#2457c5":["#102a83","#087fe8","#00d5e8","#fff000"],
@@ -10,6 +11,7 @@ const heatPalettes={
  "#777777":["#202020","#777777","#c9c9c9","#ffffff"]
 };
 export const heatPaletteNames={
+ "#35aeb8":["Бирюзовая классическая (пиковая карта)","Classic teal (peak map)"],
  "#39b7bd":["Зелёный → жёлтый → красный","Green → yellow → red"],
  "#247a3b":["Зелёные оттенки","Green shades"],
  "#2457c5":["Синий → голубой → жёлтый","Blue → cyan → yellow"],
@@ -39,11 +41,11 @@ export function heatTextColor(background){
  const l=.2126*c[0]+.7152*c[1]+.0722*c[2];
  return (l+.05)/.05>=1.05/(l+.05)?"#000000":"#ffffff";
 }
-export function paintHeatCell(node,value,max,preset){
+export function paintHeatCell(node,value,max,preset,textColor="auto"){
  const background=heatColor(value,max,preset);
  if(background===null){node.classList.add("heat-missing");return}
  // CSSOM may normalize a hex colour to rgb(...); calculate contrast from original hex.
- node.style.backgroundColor=background;node.style.color=heatTextColor(background);
+ node.style.backgroundColor=background;node.style.color=textColor==="auto"?heatTextColor(background):validateHeatColor(textColor);
 }
 export function heatPaletteControl(lang,color,onChange){
  const en=lang==="en",label=document.createElement("label"),select=document.createElement("select");
@@ -53,12 +55,12 @@ export function heatPaletteControl(lang,color,onChange){
  if(!Object.hasOwn(heatPaletteNames,key)){const o=document.createElement("option");o.textContent=(en?"Custom: ":"Свой цвет: ")+key;o.value=key;select.append(o)}
  select.value=key;select.onchange=()=>onChange(select.value);label.append(select);return label;
 }
-export function heatLegend(lang,max,preset){
+export function heatLegend(lang,max,preset,textColor="auto"){
  const en=lang==="en",legend=document.createElement("div");legend.className="heat-palette-legend";
  legend.setAttribute("aria-label",en?"Colour scale":"Цветовая шкала");
  for(const ratio of [0,.25,.5,.75,1]){
   const swatch=document.createElement("span");swatch.className="heat-swatch";
-  swatch.textContent=Number((ratio*max).toFixed(2)).toLocaleString();paintHeatCell(swatch,ratio*max,max,preset);legend.append(swatch);
+  swatch.textContent=Number((ratio*max).toFixed(2)).toLocaleString();paintHeatCell(swatch,ratio*max,max,preset,textColor);legend.append(swatch);
  }
  const missing=document.createElement("span");missing.textContent=en?"· Not observed":"· Нет наблюдений";missing.className="heat-missing";legend.append(missing);return legend;
 }
