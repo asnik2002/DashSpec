@@ -244,3 +244,4 @@ M19-FR-001,docs/modules/M19.md,PASS,Multi-select CSV scope unit test PASS; real 
 M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Test transport rejects malformed dates/page/dimension before SQL adapter; actual SQL ACL NOT RUN
 M13-FR-001,web/enterprise-native.test.mjs,PASS,Cross-page SQL selection bound and explicit reset; stale credential results rejected; DOM calls only
 M13-FR-001,web/enterprise-provider.test.mjs,PASS,Dense canonical bounded multi-ID request and selected response identity; real API NOT RUN
+M02-FR-001,tests/test_pilot_preflight.py,PASS,Mock metadata preflight rejects elevated and unknown roles and server permissions before projection; actual SQL ACL NOT RUN

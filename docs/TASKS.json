@@ -231,8 +231,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture-only row/field/action policy, scoped priority/mapping change. Real auth, API, protected audit, export and SQL ACL NOT RUN. Strict fixture principal/all grants validation and explicit row scope; invalid filter/field and edit scope fail closed; production identity/API/ACL NOT RUN. Explicit requested scope and all fields must be covered by the same eligible grant; typed scalar filter equality; invalid scalar rejected. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Loopback HTTP rejects malformed date/page/dimension before adapter access.",
-      "local_evidence": "245 Python + 374 Node PASS (619); incoming CI 52138540089 FAIL; synthetic loopback HTTP only; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 92baea1: 276 Python +534 Node PASS (810; +4 own tests); real SQL/browser/API/ACL NOT RUN; CI FAILURE."
+      "progress_note": "Fixture-only row/field/action policy, scoped priority/mapping change. Real auth, API, protected audit, export and SQL ACL NOT RUN. Strict fixture principal/all grants validation and explicit row scope; invalid filter/field and edit scope fail closed; production identity/API/ACL NOT RUN. Explicit requested scope and all fields must be covered by the same eligible grant; typed scalar filter equality; invalid scalar rejected. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Loopback HTTP rejects malformed date/page/dimension before adapter access. Pilot metadata-only preflight rejects elevated/ambiguous classic role membership and unexpected effective server permissions before DB/object/projection; protected audit and actual ACL still unverified.",
+      "local_evidence": "245 Python + 374 Node PASS (619); incoming CI 52138540089 FAIL; synthetic loopback HTTP only; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 92baea1: 276 Python +534 Node PASS (810; +4 own tests); real SQL/browser/API/ACL NOT RUN; CI FAILURE. Reconciled c85dbe5; 291 Python +540 Node PASS (831; +1 own Python; cursor fixtures only); hosted CI FAILURE; actual SQL/ACL/browser/restore NOT RUN."
     },
     {
       "task_id": "T05",
@@ -1517,8 +1517,8 @@
         "HANDOFF"
       ],
       "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
-      "progress_note": "Fixture crash-after-batch-commit replay/retry/fence/checkpoint and health. Real runtime process loss, SQL backup/restore/upgrade and RPO/RTO NOT RUN. Invalid restored fixture jobs rejected before recovery; valid receipts retained; real restore NOT RUN. Fixture history demonstrates failed channel recovery and historical replay; actual SQL backup/restore NOT RUN.",
-      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+      "progress_note": "Fixture crash-after-batch-commit replay/retry/fence/checkpoint and health. Real runtime process loss, SQL backup/restore/upgrade and RPO/RTO NOT RUN. Invalid restored fixture jobs rejected before recovery; valid receipts retained; real restore NOT RUN. Fixture history demonstrates failed channel recovery and historical replay; actual SQL backup/restore NOT RUN. Pilot metadata-only preflight rejects elevated/ambiguous classic role membership and unexpected effective server permissions before DB/object/projection; protected audit and actual ACL still unverified.",
+      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled c85dbe5; 291 Python +540 Node PASS (831; +1 own Python; cursor fixtures only); hosted CI FAILURE; actual SQL/ACL/browser/restore NOT RUN."
     },
     {
       "task_id": "T35",

@@ -13,6 +13,7 @@ FIELDS = {
     "programs": {"record_id", "event_time", "product", "user", "device"},
     "utilities": {"record_id", "event_time", "utility", "user", "device"},
 }
+SAFE_SERVER_PERMISSIONS = {"CONNECT SQL", "VIEW ANY DATABASE"}
 SAFE_DB_PERMISSIONS = {"CONNECT", "SELECT", "VIEW DEFINITION", "VIEW ANY COLUMN ENCRYPTION KEY DEFINITION",
                        "VIEW ANY COLUMN MASTER KEY DEFINITION", "SHOWPLAN"}
 SAFE_OBJECT_PERMISSIONS = {"SELECT", "VIEW DEFINITION"}
@@ -42,9 +43,22 @@ def probe(connect, source):
     try:
         with closing(connect()) as connection, closing(connection.cursor()) as cursor:
             stage = "database_identity"
-            cursor.execute("SELECT DB_NAME(), IS_SRVROLEMEMBER('sysadmin'), IS_MEMBER('db_owner'), IS_MEMBER('db_datawriter'), IS_MEMBER('db_ddladmin'), IS_MEMBER('db_securityadmin')")
+            # Classic fixed roles exist across supported SQL Server versions.
+            # Effective server permissions additionally detect custom roles/grants.
+            server_roles = ("sysadmin","securityadmin","serveradmin","setupadmin",
+                            "processadmin","diskadmin","dbcreator","bulkadmin")
+            db_roles = ("db_owner","db_datawriter","db_ddladmin","db_securityadmin",
+                        "db_accessadmin","db_backupoperator")
+            checks = [f"IS_SRVROLEMEMBER('{role}')" for role in server_roles]
+            checks.extend(f"IS_MEMBER('{role}')" for role in db_roles)
+            cursor.execute("SELECT DB_NAME(), " + ", ".join(checks))
             row = cursor.fetchone()
-            if not row or row[0] != source["database"] or tuple(row[1:]) != (0, 0, 0, 0, 0):
+            if not row or row[0] != source["database"] or len(row) != 1+len(checks) or any(type(v) is not int or v != 0 for v in row[1:]):
+                return {"status": "BLOCKED", "stage": stage}
+            stage = "server_permissions"
+            cursor.execute("SELECT permission_name FROM sys.fn_my_permissions(NULL, 'SERVER')")
+            permissions = {r[0] for r in cursor.fetchall()}
+            if "CONNECT SQL" not in permissions or not permissions <= SAFE_SERVER_PERMISSIONS:
                 return {"status": "BLOCKED", "stage": stage}
             stage = "database_permissions"
             cursor.execute("SELECT permission_name FROM sys.fn_my_permissions(NULL, 'DATABASE')")
