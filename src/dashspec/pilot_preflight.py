@@ -37,7 +37,7 @@ def validate_mapping(mapping):
     if mapping["programs"]["database"].casefold() == mapping["utilities"]["database"].casefold():
         raise ValueError("two distinct expected database names required")
 
-def probe(connect, source, *, discovery=False, classify_error=None):
+def probe(connect, source, *, discovery=False, inventory=False, key_metadata=False, classify_error=None):
     """Return only a bounded categorical result; never emit identifiers or errors."""
     stage = "connection"
     try:
@@ -65,6 +65,20 @@ def probe(connect, source, *, discovery=False, classify_error=None):
             permissions = {r[0] for r in cursor.fetchall()}
             if "CONNECT" not in permissions or not permissions <= SAFE_DB_PERMISSIONS:
                 return {"status": "BLOCKED", "stage": stage}
+            if inventory:
+                stage = "object_inventory"
+                # Explicit approved schema only, visibility follows SQL Server metadata ACL.
+                cursor.execute(
+                    "SELECT TOP (257) s.name, o.name, o.type FROM sys.objects o "
+                    "JOIN sys.schemas s ON o.schema_id=s.schema_id "
+                    "WHERE s.name=? AND o.type IN ('U','V') AND o.is_ms_shipped=0 "
+                    "ORDER BY o.name", source["schema"])
+                rows = cursor.fetchall()
+                if len(rows)>256 or any(len(r)!=3 or r[0]!=source["schema"] or not isinstance(r[1],str)
+                    or not r[1] or len(r[1])>128 or str(r[2]).strip() not in ("U","V") for r in rows):
+                    return {"status":"BLOCKED","stage":stage}
+                return {"status":"PASS","stage":"schema_metadata_only","objects":[
+                    {"name":r[1],"kind":str(r[2]).strip()} for r in rows]}
             if discovery and "schema" not in source:
                 return {"status": "PASS", "stage": "database_metadata_only"}
             qualified = ident(source["schema"]) + "." + ident(source["object"])
@@ -76,7 +90,8 @@ def probe(connect, source, *, discovery=False, classify_error=None):
             if discovery:
                 stage = "column_metadata"
                 cursor.execute(
-                    "SELECT TOP (257) c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable "
+                    "SELECT TOP (257) c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable " +
+                    (", s.name, o.name " if key_metadata else "") +
                     "FROM sys.columns c JOIN sys.types t ON c.user_type_id=t.user_type_id "
                     "JOIN sys.objects o ON c.object_id=o.object_id "
                     "JOIN sys.schemas s ON o.schema_id=s.schema_id "
@@ -87,10 +102,40 @@ def probe(connect, source, *, discovery=False, classify_error=None):
                     return {"status": "BLOCKED", "stage": stage}
                 columns = []
                 for row in rows:
-                    if len(row) != 6 or any(not isinstance(v, str) or not v or len(v)>128 for v in row[:2]) or any(type(v) is not int for v in row[2:5]) or type(row[5]) not in (bool, int) or row[5] not in (0, 1):
+                    if len(row) != (8 if key_metadata else 6) or (key_metadata and (row[6]!=source["schema"] or row[7]!=source["object"])) or any(not isinstance(v, str) or not v or len(v)>128 for v in row[:2]) or any(type(v) is not int for v in row[2:5]) or type(row[5]) not in (bool, int) or row[5] not in (0, 1):
                         return {"status": "BLOCKED", "stage": stage}
                     columns.append(dict(zip(("name","sql_type","max_length_bytes","precision","scale","nullable"), (*row[:5], bool(row[5])))))
-                return {"status": "PASS", "stage": "column_metadata_only", "columns": columns}
+                result = {"status": "PASS", "stage": "column_metadata_only", "columns": columns}
+                if key_metadata:
+                    stage = "key_metadata"
+                    # Read only declared, enabled, nonfiltered unique index key columns.
+                    cursor.execute(
+                        "SELECT TOP (257) s.name,o.name,i.index_id,i.is_primary_key,"
+                        "ic.key_ordinal,c.name FROM sys.indexes i "
+                        "JOIN sys.objects o ON o.object_id=i.object_id "
+                        "JOIN sys.schemas s ON s.schema_id=o.schema_id "
+                        "JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id "
+                        "JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id "
+                        "WHERE s.name=? AND o.name=? AND o.type IN ('U','V') "
+                        "AND i.is_unique=1 AND i.has_filter=0 AND i.is_disabled=0 "
+                        "AND i.is_hypothetical=0 AND ic.key_ordinal>0 "
+                        "ORDER BY i.index_id,ic.key_ordinal", source["schema"],source["object"])
+                    rows = cursor.fetchall()
+                    keys = {}
+                    names = {c["name"] for c in columns}
+                    if len(rows)>256:
+                        return {"status":"BLOCKED","stage":stage}
+                    for r in rows:
+                        if (len(r)!=6 or r[0]!=source["schema"] or r[1]!=source["object"]
+                            or type(r[2]) is not int or r[2]<1 or type(r[3]) not in (bool,int)
+                            or r[3] not in (0,1) or type(r[4]) is not int or r[5] not in names):
+                            return {"status":"BLOCKED","stage":stage}
+                        key = keys.setdefault(r[2],{"primary":bool(r[3]),"columns":[]})
+                        if key["primary"]!=bool(r[3]) or r[4]!=len(key["columns"])+1 or r[5] in key["columns"]:
+                            return {"status":"BLOCKED","stage":stage}
+                        key["columns"].append(r[5])
+                    result["keys"] = list(keys.values())
+                return result
             stage = "projection"
             projection = ", ".join(ident(v) for v in source["columns"].values())
             cursor.execute("SELECT TOP (0) " + projection + " FROM " + qualified)
@@ -112,6 +157,13 @@ def preflight(mapping, env, connector=odbc_connector):
             result[domain] = {"status": "NOT RUN", "stage": "connection_not_configured"}
         else:
             try:
+                if connector is odbc_connector:
+                    from .pilot_diagnostics import connection_policy
+                    try:
+                        connection_policy(connection_string, mapping[domain]["database"])
+                    except ValueError as error:
+                        result[domain] = {"status":"BLOCKED","stage":"configuration","reason":str(error)}
+                        continue
                 result[domain] = probe(connector(connection_string, timeout=5), mapping[domain])
             except Exception:
                 result[domain] = {"status": "BLOCKED", "stage": "connection"}

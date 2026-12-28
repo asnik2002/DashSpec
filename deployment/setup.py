@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 MANIFEST = "MANIFEST.json"
 REQUIRED = {"setup.py", "INSTALL_RU.md", "pilot.example.json", "web/index.html",
-            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py",
+            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html",
             "contracts/modules.json", "docs/RELEASE_GATE.json"}
 
 def safe_path(name):
@@ -156,6 +156,8 @@ def main(argv=None):
     d.add_argument("--local-only",action="store_true")
     d.add_argument("--approved",action="store_true")
     d.add_argument("--metadata-out",type=Path)
+    w = sub.add_parser("sql-wizard")
+    w.add_argument("profile",type=Path); w.add_argument("--approved",action="store_true"); w.add_argument("--private-out",type=Path)
     args = parser.parse_args(argv)
     if sys.version_info < (3, 12):
         emit({"status": "BLOCKED", "stage": "python_version"}); return 2
@@ -197,6 +199,9 @@ def main(argv=None):
                     audit.close()
             elif args.action == "sql-diagnose":
                 from dashspec.pilot_diagnostics import run_cli
+                return run_cli(args,forbidden_root=ROOT,emit=emit)
+            elif args.action == "sql-wizard":
+                from dashspec.pilot_wizard import run_cli
                 return run_cli(args,forbidden_root=ROOT,emit=emit)
             else:
                 if not args.approved:

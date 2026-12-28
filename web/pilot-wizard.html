@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>DashSpec · SQL Server — мастер / wizard</title>
+<style>
+:root{color-scheme:light dark;font:14px system-ui,Segoe UI,sans-serif}body{margin:0;background:#101820;color:#edf1f5}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:24px;margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}p{line-height:1.5;color:#b6c8d5}section{border:1px solid #40515f;border-radius:10px;background:#192632;padding:16px;margin:14px 0}#sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}#sources section{margin:0}label{display:grid;grid-template-columns:minmax(110px,1fr) 1.5fr;gap:8px;align-items:center;margin:7px 0}input,button{border:1px solid #567080;border-radius:5px;background:#101820;color:#edf1f5;padding:7px;font:inherit;min-width:0}button{background:#16686c;cursor:pointer;padding:9px 14px}button:focus-visible,input:focus-visible{outline:2px solid #68d7de}small{color:#b6c8d5}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bce4e4}#status{color:#f6d68b;min-height:20px}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style></head>
+<body><main>
+<h1>Подключение SQL Server / Connection wizard</h1>
+<p>Подготовка локального профиля двух баз. Пароли и строки ODBC здесь не вводятся. SQL-запросы из этой страницы не выполняются. / Prepare a private two-source profile. No credentials or SQL execution.</p>
+<section><h2>1. Импорт результата / Import private metadata (optional)</h2><input type="file" id="review" accept=".json,application/json"><p>Выберите private-out от мастера. Имена видны только в текущей странице; они не отправляются в сеть.</p></section>
+<div id="sources"></div>
+<section><h2>2. Сохранить профиль / Save profile</h2><div class="actions"><button type="button" id="save">Скачать JSON / Download JSON</button><button type="button" id="clear">Очистить / Clear</button></div><p id="status" role="status" aria-live="polite"></p></section>
+<section><h2>3. Проверка оператором / Operator check</h2>
+<p>Сохраните JSON вне Git. DBA/ИТ настраивает две переменные DASHSPEC_PROGRAMS_ODBC и DASHSPEC_UTILITIES_ODBC. Сначала без сети:</p>
+<pre>python setup.py sql-wizard PATH_TO_PRIVATE_PROFILE.json</pre>
+<p>Затем только после согласования DBA / After DBA authorization only:</p>
+<pre>python setup.py sql-wizard PATH_TO_PRIVATE_PROFILE.json --approved --private-out PATH_TO_NEW_PRIVATE_RESULT.json</pre>
+<p>Для исходников: set PYTHONPATH=src, затем python -m dashspec.pilot_wizard с теми же параметрами. Пустое имя объекта означает инвентаризацию только указанной схемы; заполненное — проверку метаданных объекта. REVIEW не является разрешением на production или чтение бизнес-строк.</p></section>
+</main>
+<script>
+"use strict";
+const fields={programs:["record_id","event_time","product","user","device","modified_time"],utilities:["record_id","event_time","utility","user","device","product","modified_time"]};
+const inputs={},lists={};const identifier=/^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+const host=document.getElementById("sources"),status=document.getElementById("status");
+function create(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el;}
+for(const domain of Object.keys(fields)){
+ const sec=create("section");sec.append(create("h2",domain==="programs"?"ПО / Programs":"Утилиты / Utilities"));
+ inputs[domain]={};lists[domain]={};
+ for(const field of ["database","schema","object",...fields[domain]]){
+  const label=create("label"),inp=create("input"),list=create("datalist");inp.type="text";inp.maxLength=128;inp.autocomplete="off";list.id=domain+"-"+field;inp.setAttribute("list",list.id);label.append(create("span",field),inp);sec.append(label,list);inputs[domain][field]=inp;lists[domain][field]=list;
+ }
+ sec.append(create("small","Пустой object → только перечень объектов согласованной схемы. / Empty object → schema inventory."));
+ host.append(sec);
+}
+function clear(){for(const domain of Object.keys(inputs))for(const field of Object.keys(inputs[domain])){inputs[domain][field].value="";lists[domain][field].replaceChildren();}status.textContent="";}
+function options(list,values){list.replaceChildren();for(const val of values){if(typeof val==="string"&&val.length<=128){const opt=create("option");opt.value=val;list.append(opt);}}}
+document.getElementById("review").addEventListener("change",async e=>{
+ try{
+  const f=e.target.files[0];if(!f||f.size>1048576)throw Error();
+  const data=JSON.parse(await f.text());if(data.scope!=="metadata_only"||!data.sources)throw Error();
+  clear();
+  for(const domain of Object.keys(inputs)){
+   const item=data.sources[domain],target=item.target;
+   for(const key of ["database","schema","object"])inputs[domain][key].value=typeof target[key]==="string"?target[key]:"";
+   options(lists[domain].object,(item.objects||[]).map(o=>o.name));
+   for(const field of fields[domain]){
+    const review=item.mapping_review?.fields?.[field];
+    inputs[domain][field].value=typeof target.columns?.[field]==="string"?target.columns[field]:"";
+    options(lists[domain][field],review?.candidates||[]);
+   }
+  }
+  status.textContent="Метаданные загружены. Выберите предложения вручную. / Metadata loaded; select candidates manually.";
+ }catch{clear();status.textContent="Не удалось прочитать локальный результат. / Invalid local result."}
+ e.target.value="";
+});
+document.getElementById("clear").addEventListener("click",clear);
+document.getElementById("save").addEventListener("click",()=>{
+ try{
+  const profile={};
+  for(const domain of Object.keys(inputs)){
+   const read=k=>inputs[domain][k].value.trim(),database=read("database"),schema=read("schema"),object=read("object");
+   if(!database||/[\x00-\x1f]/.test(database)||!identifier.test(schema)||(object&&!identifier.test(object)))throw Error();
+   const columns={};
+   for(const field of fields[domain]){const value=read(field);if(value){if(!object||!identifier.test(value))throw Error();columns[field]=value;}}
+   if(new Set(Object.values(columns).map(x=>x.toLowerCase())).size!==Object.keys(columns).length)throw Error();
+   profile[domain]={database,schema,object:object||null,columns};
+  }
+  if(profile.programs.database.toLowerCase()===profile.utilities.database.toLowerCase())throw Error();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)+"\n"],{type:"application/json"})),a=create("a");
+  a.href=url;a.download="pilot-wizard.local.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  status.textContent="Профиль подготовлен. Сохраните вне Git. / Profile prepared; keep outside Git.";
+ }catch{status.textContent="Проверьте две разные БД, имена схем и объектов, уникальность полей. / Check databases, identifiers and distinct columns."}
+});
+</script></body></html>

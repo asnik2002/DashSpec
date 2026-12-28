@@ -115,3 +115,65 @@ python setup.py preflight --mapping "N:\ПО\II\pilot.local.json" --approved
 
 ## HANDOFF / результаты этого пакета
 Baseline aa0354e174947b63d5153e92adbbea687d40b0c8, PR #2, M01/M05/M06/M24/M25/M26. Добавлен диагностический CLI и интеграция в установщик; старый preflight сохранён. 307 Python unit/contract/fixture tests PASS (20 pilot tests), compileall PASS, локальный check без профиля вернул NOT RUN/connection_not_configured, состав изменённых файлов и heuristic sensitive scan PASS. Реальная БД, корпоративное TLS, Windows и переупакованный установочный комплект NOT RUN; Node suite не запускался (web-файлы не изменены). Никакого чтения бизнес-данных, DDL, изменения прав или Release Gate.
+
+## Мастер двух источников / Two-source wizard (M05/M06)
+
+В браузере откройте `web/pilot-wizard.html` (ссылка также находится рядом с
+тестовым SQL-отчётом). Страница работает без сети, не принимает логины, пароли
+или строку соединения. Она формирует новый приватный JSON, а также импортирует
+локальный результат предыдущего шага. Хранить оба файла **вне Git**. В
+установленном комплекте выполнить (подставить локальные пути):
+
+    python setup.py sql-wizard PATH_TO_PRIVATE_PROFILE.json
+    python setup.py sql-wizard PATH_TO_PRIVATE_PROFILE.json --approved --private-out PATH_TO_NEW_PRIVATE_RESULT.json
+
+Для исходников Windows: `set PYTHONPATH=src`, затем
+`python -m dashspec.pilot_wizard` с теми же параметрами. По умолчанию только
+локальная проверка профиля ODBC/драйвера, сеть не используется. Вторую команду
+выполнять **только после разрешения DBA на каждую указанную схему/объект**.
+Результат private-out обязателен для согласованной диагностики, не перезаписывается
+и не выводится в stdout. Не передавать файл наружу. Консоль содержит только
+логические имена, категории причин и следующий шаг RU/EN.
+
+Формат профиля (все имена условные):
+
+    {
+      "programs": {"database":"ExamplePrograms","schema":"dbo","object":null,"columns":{}},
+      "utilities":{"database":"ExampleUtilities","schema":"dbo","object":null,"columns":{}}
+    }
+
+Пустой object: перечислить только видимые таблицы и представления указанной
+согласованной схемы (максимум 256). Ненулевой object: проверить SELECT-only
+разрешения, точное имя, типы, nullable и объявленные уникальные индексы
+(только активные, нефильтрованные; составные ключи не превращаются в одиночные).
+Метаданные ограничены 256 строками каждого каталожного запроса, превышение
+блокирует шаг без усечения. Согласованные представления без видимого уникального
+индекса могут иметь иной устойчивый ключ, но автоматически не принимаются.
+
+Импортируйте private-out в мастер: выбирайте объект и предложенные физические
+поля вручную. Изменение физического объекта требует нового согласования.
+Повторная команда требует **новое** имя файла private-out. Сопоставление
+оценивает совместимость типа, точное имя, NULL и заявленную уникальность;
+совпадение имени не доказывает семантику. В частности, числовой ID приложения
+не считается названием программы, время приёма не считается временем изменения,
+а отсутствие record_id у утилит не исправляется искусственным ключом.
+REVIEW означает только структурную ревизию, не промышленный допуск.
+
+EN: open the local profile editor, export the profile outside Git, run the
+wizard without approval for local-only checks. With explicit DBA approval, use
+a new private-out file to inspect one approved schema or object per database.
+Import the private result to select proposed mappings manually. No business
+rows, no production connection activation, no inferred duration or time zone.
+Live SQL Server and complete ACL/BI validation remain NOT RUN.
+
+### Handoff M05/M06 — очередной кандидат
+
+Baseline `39cb3b93a4e9560c5720167ae2dc46113f0f5917`, PR #2.
+ADS-01-FR-001–008 / AC-01–06,09,10,12: подготовительная диагностика, не
+приёмка адаптера. 323 Python tests PASS (8 новых wizard tests); JavaScript
+syntax PASS; offline wizard with neither ODBC environment variable set:
+both sources NOT RUN / connection_not_configured (expected). Chromium smoke
+attempt FAILED at launch: executable unavailable in environment; tool retained
+for later run, visual/runtime acceptance NOT RUN. Real SQL Server, PostgreSQL,
+corporate TLS/auth, workload, actual cursor semantics, BI, ACL and UAT NOT RUN.
+No production enablement, no schema/contract changes; Release Gate remains BLOCKED.

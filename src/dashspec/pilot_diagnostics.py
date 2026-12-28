@@ -91,18 +91,19 @@ def installed_drivers():
     return pyodbc.drivers()
 
 def diagnose(*, source, database, schema=None, object_name=None, approved=False, local_only=False,
-             env=None, driver_inventory=installed_drivers, connector=odbc_connector):
+             env=None, driver_inventory=installed_drivers, connector=odbc_connector, inventory=False, key_metadata=False):
     env=os.environ if env is None else env
     def result(status,stage,reason=None,**extra):
-        d={"source":source,"status":status,"stage":stage,"scope":"metadata_only","production_ready":False,**extra}
+        d={"source":source if source in DOMAINS else "invalid","status":status,"stage":stage,"scope":"metadata_only","production_ready":False,**extra}
         if reason: d["reason"]=reason
         return d
     if source not in DOMAINS or not isinstance(database,str) or not database.strip() or len(database)>128 or any(ord(c)<32 for c in database):
         return result("BLOCKED","parameters","invalid_source_or_database")
-    if (schema is None)!=(object_name is None) or (local_only and schema is not None):
+    if ((schema is None)!=(object_name is None) and not (inventory and schema is not None and object_name is None)) or (local_only and schema is not None) or (inventory and (schema is None or object_name is not None or key_metadata)) or (key_metadata and object_name is None):
         return result("BLOCKED","parameters","object_pair_required")
     try:
-        if schema is not None: ident(schema);ident(object_name)
+        if schema is not None: ident(schema)
+        if object_name is not None: ident(object_name)
     except Exception: return result("BLOCKED","parameters","unsupported_identifier")
     if not local_only and not approved:
         return result("BLOCKED","approval","dba_approval_required")
@@ -117,7 +118,7 @@ def diagnose(*, source, database, schema=None, object_name=None, approved=False,
     target={"database":database}
     if schema is not None: target.update(schema=schema,object=object_name)
     try:
-        outcome=probe(connector(value,timeout=5),target,discovery=True,classify_error=classify_odbc_error)
+        outcome=probe(connector(value,timeout=5),target,discovery=True,inventory=inventory,key_metadata=key_metadata,classify_error=classify_odbc_error)
     except Exception as error:
         return result("BLOCKED","connection",classify_odbc_error(error))
     return {**result(outcome["status"],outcome["stage"]),**outcome}
