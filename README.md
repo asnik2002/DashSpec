@@ -46,3 +46,6 @@ Python 3.12 и утверждённая dev-зависимость requirements-
 ## Автономный установочный комплект ОПЭ (кандидат)
 
 [Инструкция](deployment/INSTALL_RU.md) · [Подготовка двух SQL Server источников](docs/PILOT_READINESS_RU.md). Собрать из зафиксированного дерева Git: `python tools/build_pilot_kit.py --output artifacts/DashSpec_OPE_candidate.zip` (каталог artifacts предварительно создать). Проверка воспроизводимости, установки и запуска: `python tools/pilot_kit_smoke.py`. Архивы не коммитить. Сервер демонстрации не активирует подключение к SQL; G0–G5 BLOCKED.
+
+## Техническая документация ОПЭ
+[Комплект Word (.doc): ТЗ, технический проект и ИБ, эксплуатация, ПМИ](docs/technical/README.md). Проект по структуре ГОСТ/ЕСПД для согласования; промышленный допуск не выдан.

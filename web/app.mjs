@@ -1,3 +1,4 @@
+import {auditAction,auditStatus} from "./audit-client.mjs";
 import {attachDimensionPicker} from "./dimension-picker.mjs";
 import {dimensionValues,compactDimension,selectDimension,selectedDimension,scopeAvailable,decodeFilterPresets,normalizeFilterPreset} from "./dimension-filters.mjs";
 import {mountNativeReport,cancelNativeReport} from "./enterprise-native.mjs";
@@ -173,6 +174,8 @@ const chartHelpRu=["Динамика показателя во времени","
 let helpSelection=0;
 const helpHistory=[];let helpHistoryIndex=-1,helpMode="contents";const helpFavorites=new Set();try{for(const x of JSON.parse(localStorage.getItem("dashspec.help.favorites")||"[]"))if(typeof x==="string")helpFavorites.add(x)}catch{}
 let helpContextRequested=false,helpTopicRequested=null;
+extraHelp.ru.push(["Информационная безопасность — журнал аудита","В настройках «Общие» проверьте состояние локального журнала. Установщик создаёт соседний каталог -audit, либо оператор указывает --audit-dir. Записываются категории действий и результаты серверных запросов без значений фильтров, токенов, SQL, голосового текста и реквизитов БД. Идентификация пользователя не подтверждена; журнал кандидата не является промышленным аудитом. Когда лимит 4 МиБ достигнут, оператор должен архивировать журнал в соответствии с правилами ИБ. Не удаляйте записи без разрешения."]);
+extraHelp.en.push(["Information security — audit journal","Check local audit status in General settings. The installer uses a sibling -audit directory or operator-selected --audit-dir. Action categories and server request outcomes are recorded without filters, tokens, SQL, voice text or database credentials. User identity is not verified. This is not production auditing. At the 4 MiB bound the operator must archive records under approved security rules."]);
 function renderHelp(){
  const en=lang==="en",L=(ru,eng)=>en?eng:ru,q=$("helpSearch").value.trim().toLowerCase(),nav=$("helpNav"),content=$("helpContent");
  const rawPages=[...detailedHelp[lang],[licenseExercise[lang][0],licenseExercise[lang][1]],...sqlHelpPages(lang).slice(0,1),...tableHelpPages(lang),...helpLessons[lang],...kpiHelp(lang),...extraHelp[lang],...helpPages[lang]];const pages=[...new Map(rawPages.map(p=>[p[0].trim().toLocaleLowerCase(),p])).values()],charts=catalog.map((c,i)=>[c.label,(en?"Required fields: ":chartHelpRu[i]+". Требуемые поля: ")+c.required_fields.join(", ")+". "+c.status]);
@@ -236,6 +239,7 @@ function validateView(candidate,f){
   return candidate;
 }
 function applyFilters(next){
+ void auditAction("filter_change");
   next=normalizeFilterPreset(next);
   if(![...$("channel").options].some(o=>o.value===next.channel)||dimensionIds.some(id=>!scopeAvailable($(id),next[id])))throw Error("Filter scope unavailable");
   for(const [id,v] of Object.entries(next)){if(dimensionIds.includes(id))selectDimension($(id),v);else $(id).value=v;}
@@ -467,6 +471,11 @@ function renderSettings(){
   }
   const wrap=el("div",undefined,"settings-controls");
   if(settingsTarget==="general"){
+    const a=el("section",undefined,"panel"),status=el("p"),check=el("button",lang==="ru"?"Проверить журнал":"Check audit journal");
+    a.append(el("h3",lang==="ru"?"Информационная безопасность и журнал":"Information security and audit"),el("p",lang==="ru"?"Локальный журнал действий и запросов не содержит значений фильтров, паролей или текста голосовых команд. Личность пользователя не подтверждена. Настройка хранения выполняется оператором при запуске.":"Local action and request log excludes filter values, credentials and voice text. User identity is not verified. Storage is configured by the operator at launch."),status,check);
+    status.setAttribute("role","status");
+    const refresh=async()=>{const r=await auditStatus();status.textContent=r?.enabled&&r.healthy?(lang==="ru"?"Журнал доступен; записано за запуск: ":"Journal available; records this run: ")+String(r.events_written_this_run??0):(lang==="ru"?"Журнал недоступен или не настроен. Обратитесь к оператору.":"Journal unavailable or not configured. Contact the operator.")};check.onclick=refresh;host.append(a);void refresh();
+
     wrap.append(mirrorControl("lang",tr("language")),mirrorControl("theme",tr("theme")),mirrorControl("pageSize",tr("pageSize")));
     host.append(wrap,el("p",lang==="ru"?"Тема и число строк вступают в силу сразу; для сохранения общего профиля используйте Сохранить в разделе конструктора. Настройки серверов, ролей и источников пока недоступны.":"Theme and row count apply immediately; use Save in the designer to persist the shared profile. Server, role and source settings are not connected."));
   }else if(settingsTarget==="filtersTitle"){const visibility=el("section",undefined,"panel dimension-visibility"),mode=el("select"),controls=el("div",undefined,"dimension-visibility");
@@ -490,6 +499,7 @@ function chartFilter(anchor){
 }
 
 function openDialog(id,widget=null){
+ if(id==="settingsDialog")void auditAction("settings_open");if(id==="helpDialog")void auditAction("help_open");
   for(const other of ["settingsDialog","helpDialog","voiceDialog"])if(other!==id&&$(other).open){if(other==="voiceDialog")stopVoice?.();if(other==="settingsDialog")restoreEditorConfig();$(other).close()}
   if(!$(id).open)$(id).showModal();
   if(id==="settingsDialog"){widgetSettingsTarget=widget;settingsTarget=view==="overview"?"general":view;renderSettings();}
@@ -498,6 +508,7 @@ function openDialog(id,widget=null){
   installButtonTips(document,lang);
 }
 function executeVoice(command){
+ void auditAction("voice_command");
   stopVoice?.();$("voiceDialog").close();
   if(reportViews.has(command)||["editor","compare","catalog","sources","utilities","utilityAnalytics","utilitySources","agent"].includes(command))showView(command);
   else if(command==="reset")$("resetFilters").click();
@@ -523,6 +534,8 @@ function executeVoice(command){
   else if(["ru","en"].includes(command)){$("lang").value=command;$("lang").dispatchEvent(new Event("change"))}
 }
 function setupDialogs(){
+  document.addEventListener("change",e=>{const t=e.target;if(t?.closest?.("#settingsDialog"))void auditAction("settings_change");else if(t?.closest?.(".filters"))void auditAction("filter_change")},true);
+  document.addEventListener("click",e=>{const t=e.target?.closest?.("button");if(t&&["csv","exportConfig","helpExport"].includes(t.id))void auditAction("export_request")},true);
   $("openSettings").onclick=()=>openDialog("settingsDialog");$("openHelp").onclick=()=>openDialog("helpDialog");$("openVoice").onclick=()=>openDialog("voiceDialog");
   $("helpSearch").oninput=renderHelp;
   document.addEventListener("dashspec-help-topic",e=>{helpTopicRequested=e.detail;helpMode="contents";$("helpSearch").value="";openDialog("helpDialog")});
@@ -601,6 +614,7 @@ function showView(v){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(token===navigationToken)performShowView(v)}catch(e){error(e)}finally{clearInterval(timer);if(token===navigationToken){status.removeAttribute("aria-busy");if(v!=="overview")status.textContent=(lang==="ru"?"Загрузка раздела: ":"Section load: ")+((performance.now()-started)/1000).toFixed(2)+" s"}}}));
 }
 function performShowView(v){
+ if(view!==v)void auditAction("navigation");
  const previous=view,prior=filters();view=v;
  if(previous==="overview"&&v!=="overview")overviewFilters=prior;
  else if(previous==="editor"&&v!=="editor")editorFilters=prior;

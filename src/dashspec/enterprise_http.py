@@ -8,12 +8,47 @@ import re
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
+from .audit import UI_EVENTS
 
 ASSET=re.compile(r"[A-Za-z0-9_-]+\.(?:html|mjs|js|css|json)\Z")
 MIME={"html":"text/html; charset=utf-8","mjs":"text/javascript; charset=utf-8","js":"text/javascript; charset=utf-8","css":"text/css; charset=utf-8","json":"application/json"}
-def make_handler(adapter=None,web_root=None,*,test_token=None):
+def make_handler(adapter=None,web_root=None,*,test_token=None,audit=None):
     root=Path(web_root or Path(__file__).resolve().parents[2]/"web").resolve()
     class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            # Default BaseHTTPRequestHandler writes raw request targets to stderr.
+            # Never record URLs, queries, headers, tokens or raw error text.
+            return
+        def send_response(self, code, message=None):
+            if audit is not None:
+                route=getattr(self,"path","").split("?",1)[0]
+                event={"/api/v1/enterprise/daily":"report_read","/api/v1/enterprise/catalog":"catalog_read"}.get(route)
+                if event:
+                    audit.record(event,result="success" if code==200 else "denied" if 400<=code<500 else "error")
+                elif code>=400:
+                    audit.record("request_rejected",result="denied" if code<500 else "error")
+            super().send_response(code,message)
+        def do_POST(self):
+            expected=f"127.0.0.1:{self.server.server_port}"
+            if (self.path!="/api/v1/enterprise/audit" or self.headers.get_all("Host",[])!=[expected]
+                or self.headers.get_all("Origin",[])!=["http://"+expected]):
+                self.send_error(403); return
+            lengths=self.headers.get_all("Content-Length",[])
+            if (self.headers.get_all("Content-Type",[])!=["application/json"] or self.headers.get_all("Transfer-Encoding",[])
+                or len(lengths)!=1 or not re.fullmatch(r"[0-9]{1,3}",lengths[0]) or not 1<=int(lengths[0])<=256):
+                self.send_error(400); return
+            if audit is None:
+                self.send_error(503); return
+            try:
+                self.connection.settimeout(3)
+                value=json.loads(self.rfile.read(int(lengths[0])))
+                if not isinstance(value,dict) or set(value)!={"event"} or not isinstance(value["event"],str) or value["event"] not in UI_EVENTS:
+                    raise ValueError("invalid event")
+            except (ValueError,UnicodeError,OSError):
+                self.send_error(400); return
+            if not audit.record(value["event"],origin="client"):
+                self.send_error(503); return
+            self.send_body(b'{"status":"accepted"}',"application/json")
         def send_body(self,body,content_type):
             self.send_response(200)
             self.send_header("Content-Type",content_type)
@@ -25,6 +60,10 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
         def do_GET(self):
             if self.headers.get_all("Host", []) != [f"127.0.0.1:{self.server.server_port}"]:
                 self.send_error(403)
+                return
+            if self.path=="/api/v1/enterprise/audit/status":
+                data=audit.status() if audit is not None else {"enabled":False,"healthy":False,"identity":"unverified_local"}
+                self.send_body(json.dumps(data).encode("utf-8"),"application/json")
                 return
             if self.path=="/api/v1/enterprise/health":
                 data=adapter.health() if adapter else {"sql_server":"not_connected","sources":"not_verified","production_enabled":False}
@@ -111,11 +150,14 @@ def make_handler(adapter=None,web_root=None,*,test_token=None):
             self.send_body(path.read_bytes(),MIME[path.suffix[1:]])
     return Handler
 
-def serve(adapter=None,port=8788,web_root=None,*,test_token=None):
+def serve(adapter=None,port=8788,web_root=None,*,test_token=None,audit=None):
     if type(port) is not int or not 1024<=port<=65535:
         raise ValueError("invalid port")
-    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root,test_token=test_token)) as server:
-        server.serve_forever()
+    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root,test_token=test_token,audit=audit)) as server:
+        if audit is not None: audit.record("server_start")
+        try: server.serve_forever()
+        finally:
+            if audit is not None: audit.record("server_stop")
 
 if __name__=="__main__":
     connection=os.environ.get("DASHSPEC_TEST_ODBC")

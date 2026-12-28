@@ -143,6 +143,7 @@ def main(argv=None):
     i = sub.add_parser("install"); i.add_argument("--target", type=Path, required=True)
     for label in ("check", "run"):
         p = sub.add_parser(label); p.add_argument("--port", type=port_number, default=8766)
+        if label=="run": p.add_argument("--audit-dir", type=Path, default=None)
     p = sub.add_parser("preflight")
     p.add_argument("--mapping", type=Path, required=True); p.add_argument("--approved", action="store_true")
     args = parser.parse_args(argv)
@@ -170,13 +171,20 @@ def main(argv=None):
                 # Explicit adapter=None: even an inherited DASHSPEC_TEST_ODBC
                 # environment variable cannot activate SQL from this launcher.
                 from dashspec.enterprise_http import serve
+                from dashspec.audit import AuditJournal
                 if not local_port_available(args.port):
                     emit(dict(common, status="BLOCKED", stage="port_in_use")); return 2
+                audit_dir=args.audit_dir or ROOT.parent/(ROOT.name+"-audit")
+                if audit_dir.resolve()==ROOT or ROOT in audit_dir.resolve().parents:
+                    raise ValueError("audit directory must be outside verified package")
+                audit=AuditJournal(audit_dir)
                 emit(dict(common, status="STARTING", url=f"http://127.0.0.1:{args.port}", sql_sources="NOT RUN"))
                 try:
-                    serve(adapter=None, port=args.port, web_root=ROOT/"web", test_token=None)
+                    serve(adapter=None, port=args.port, web_root=ROOT/"web", test_token=None,audit=audit)
                 except KeyboardInterrupt:
                     emit(dict(common, status="STOPPED"))
+                finally:
+                    audit.close()
             else:
                 if not args.approved:
                     emit(dict(common, status="BLOCKED", stage="dba_approval_required")); return 2
