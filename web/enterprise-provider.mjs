@@ -10,9 +10,26 @@ function checkResponseRevision(result,expected,window){
  if(!validRevision(result.page_revision)||(expected!==null&&result.page_revision!==expected))throw Error("Invalid page revision");
 }
 
+// Only adjacent, already admitted pages from the same revision may be compared.
+// Keep no provider-global history or credential state; callers own their current page.
+function checkAdjacentPage(current,previous,key){
+ if(previous===null)return;
+ const fail=()=>{throw Error("Page boundary changed; reload from first page")};
+ if(!previous||current.page_revision!==previous.page_revision||current.window_revision!==previous.window_revision||
+    current.dimension!==previous.dimension||current.limit!==previous.limit||
+    Math.abs(current.offset-previous.offset)!==current.limit||!Array.isArray(previous.items))fail();
+ const [left,right]=current.offset<previous.offset?[current,previous]:[previous,current];
+ if(left.has_more!==true||left.items.length!==current.limit||!right.items.length)fail();
+ const a=left.items.at(-1),b=right.items[0];
+ if(!validIdentity(a?.[key])||!validIdentity(b?.[key]))fail();
+ if(key==="id"){if(a.id>=b.id)fail();return}
+ if(typeof a.slot_day!=="string"||typeof b.slot_day!=="string"||
+    a.slot_day>b.slot_day||(a.slot_day===b.slot_day&&(a[key]>=b[key]||a.generation!==b.generation)))fail();
+}
+
 export function createDataProvider({request=fetch,fixtureDaily}={}){
  const validateDate=x=>{if(typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x))throw Error("Invalid date");const d=new Date(x+"T00:00:00Z");if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x)throw Error("Invalid date");return +d};
- return {async catalog({start,end,dimension,offset=0,limit=100,token,signal,page_revision=null,window_revision=null}){
+ return {async catalog({start,end,dimension,offset=0,limit=100,token,signal,page_revision=null,window_revision=null,adjacent_page=null}){
   if(!DIMENSIONS.has(dimension)||!token||!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid catalog request");
   const a=validateDate(start),b=validateDate(end);if(b<=a||b-a>366*86400000)throw Error("Invalid range");
   checkRevision(page_revision,offset);checkWindow(window_revision);
@@ -21,8 +38,8 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
   if(r.status===409)throw Error("Catalog changed; reload from first page (HTTP 409)");
   if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();
   if(d?.data_mode!=="test_database"||d.dimension!==dimension||d.identity_kind!=="observed_sql_id"||d.offset!==offset||d.limit!==limit||typeof d.has_more!=="boolean"||!Array.isArray(d.items)||d.items.length>limit||(d.has_more&&d.items.length!==limit)||d.items.some((x,i)=>!validIdentity(x?.id)||(i>0&&x.id<=d.items[i-1]?.id)))throw Error("Invalid catalog response");
-  checkResponseRevision(d,page_revision,window_revision);return d;
- },async daily({mode,start,end,offset=0,limit=100,token="",signal,dimension="programs",product_id=null,user_id=null,device_id=null,page_revision=null,window_revision=null}){
+  checkResponseRevision(d,page_revision,window_revision);checkAdjacentPage(d,adjacent_page,"id");return d;
+ },async daily({mode,start,end,offset=0,limit=100,token="",signal,dimension="programs",product_id=null,user_id=null,device_id=null,page_revision=null,window_revision=null,adjacent_page=null}){
   if(!["fixture","test_database"].includes(mode))throw Error("Unsupported data mode");
   if(!DIMENSIONS.has(dimension))throw Error("Invalid dimension");
   if(!Number.isInteger(offset)||offset<0||offset>100000||!Number.isInteger(limit)||limit<1||limit>1000)throw Error("Invalid page");
@@ -57,6 +74,7 @@ export function createDataProvider({request=fetch,fixtureDaily}={}){
        (previous&&(day<previous.day||(day===previous.day&&(id<=previous.id||g!==previous.g)))))throw Error("Invalid daily row");
     previous={day,id,g};
    }
+   checkAdjacentPage(d,adjacent_page,only);
   }
   return d;
  }};

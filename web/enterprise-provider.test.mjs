@@ -65,3 +65,55 @@ test("multi-ID filters admit only dense bounded lists and reject unselected resp
  assert.equal(new URLSearchParams(url.split("?")[1]).get("product_id"),"7,9");
  await assert.rejects(provider.daily({...args,product_id:[1,7]}),/Invalid daily row/);
 });
+
+test("catalog adjacent pages reject repeated/reversed IDs, empty next page and invalid backward continuation",async()=>{
+ const base={...catalogResponse,limit:1,items:[{id:17}]};
+ let response=base;
+ const p=createDataProvider({request:async()=>({ok:true,json:async()=>response})});
+ const first=await p.catalog(catalogArgs);
+ const next={...catalogArgs,offset:1,page_revision:catalogRevision,window_revision:windowRevision,adjacent_page:first};
+ for(const items of [[{id:17}],[{id:16}],[]]){
+  response={...base,offset:1,items,has_more:false};
+  await assert.rejects(p.catalog(next),/boundary/);
+ }
+ response={...base,offset:1,items:[{id:19}],has_more:false};
+ const second=await p.catalog(next);
+ response={...base,has_more:false};
+ await assert.rejects(p.catalog({...catalogArgs,page_revision:catalogRevision,adjacent_page:second}),/boundary/);
+ response=base;
+ assert.deepEqual((await p.catalog({...catalogArgs,page_revision:catalogRevision,adjacent_page:second})).items,[{id:17}]);
+});
+
+test("daily adjacent pages validate chronological ID order and same-day generation in both directions",async()=>{
+ for(const [dimension,key,stats] of [
+  ["programs","product_id",{unique_users:5,peak_users:3}],
+  ["users","user_id",{unique_products:5,unique_devices:3}],
+  ["computers","device_id",{unique_users:5,unique_products:3}]
+ ]){
+  const row={slot_day:"2026-01-05",[key]:7,observations:12,generation:2,...stats};
+  const base={data_mode:"test_database",dimension,offset:0,limit:1,has_more:true,page_revision:"a".repeat(64),window_revision:windowRevision,items:[row]};
+  let response=base;
+  const p=createDataProvider({request:async()=>({ok:true,json:async()=>response})});
+  const first=await p.daily({...args,dimension,limit:1});
+  const next={...args,dimension,offset:1,limit:1,page_revision:base.page_revision,adjacent_page:first};
+  for(const items of [[row],[{...row,[key]:6}],[{...row,[key]:8,generation:3}],[{...row,slot_day:"2026-01-04"}],[]]){
+   response={...base,offset:1,has_more:false,items};
+   await assert.rejects(p.daily(next),/boundary/);
+  }
+  response={...base,offset:1,has_more:false,items:[{...row,slot_day:"2026-01-06",[key]:1,generation:9}]};
+  const second=await p.daily(next);
+  response=base;
+  assert.deepEqual((await p.daily({...args,dimension,limit:1,page_revision:base.page_revision,adjacent_page:second})).items,[row]);
+  response={...base,items:[{...row,slot_day:"2026-01-07"}]};
+  await assert.rejects(p.daily({...args,dimension,limit:1,page_revision:base.page_revision,adjacent_page:second}),/boundary/);
+ }
+});
+
+test("adjacent page marker cannot be used across revision, gap or scope changes",async()=>{
+ const first={...catalogResponse,limit:1};
+ const d={...first,offset:1,items:[{id:19}],has_more:false};
+ const p=createDataProvider({request:async()=>({ok:true,json:async()=>d})});
+ for(const prev of [{...first,offset:5},{...first,dimension:"programs"},{...first,page_revision:"b".repeat(64)},{...first,window_revision:"e".repeat(64)}]){
+  await assert.rejects(p.catalog({...catalogArgs,offset:1,page_revision:catalogRevision,adjacent_page:prev}),/boundary/);
+ }
+});

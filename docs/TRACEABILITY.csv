@@ -245,3 +245,5 @@ M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Test transport rejects ma
 M13-FR-001,web/enterprise-native.test.mjs,PASS,Cross-page SQL selection bound and explicit reset; stale credential results rejected; DOM calls only
 M13-FR-001,web/enterprise-provider.test.mjs,PASS,Dense canonical bounded multi-ID request and selected response identity; real API NOT RUN
 M02-FR-001,tests/test_pilot_preflight.py,PASS,Mock metadata preflight rejects elevated and unknown roles and server permissions before projection; actual SQL ACL NOT RUN
+M12-FR-001,web/enterprise-provider.test.mjs,PASS,Adjacent daily and observed-ID catalogue test-page boundary order and same-day generation checked; actual SQL isolation NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Integrated provider and DOM-call fixture rejects duplicate boundary before rendering and recovers by reload; browser NOT RUN

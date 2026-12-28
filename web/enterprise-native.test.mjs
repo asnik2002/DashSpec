@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {mountNativeReport,cancelNativeReport} from "./enterprise-native.mjs";
 
+import {createDataProvider} from "./enterprise-provider.mjs";
 // Minimal DOM-call model, not browser/layout acceptance.
 class El {
  constructor(tag){this.tag=tag;this.children=[];this.attributes={};this.listeners={};this.value="";this.textContent="";}
@@ -69,5 +70,26 @@ test("credential change invalidates unresolved report, even if provider ignores 
   requests[0].resolve(response(1));await oldRequest;
   assert.equal(body.children[0].children[1].textContent,"2");
   assert.equal(load.disabled,false);
+ }finally{cancelNativeReport();globalThis.document=old}
+});
+
+test("native report refuses overlapping page before DOM insertion and reload starts an independent page",async()=>{
+ const old=globalThis.document;globalThis.document={createElement:tag=>new El(tag)};
+ const host=new El("host");let duplicate=true;
+ const makeRow=id=>({slot_day:"2026-01-01",product_id:id,observations:1,unique_users:1,peak_users:1,generation:1});
+ const provider=createDataProvider({request:async url=>{
+  const q=new URLSearchParams(url.split("?")[1]),offset=Number(q.get("offset"));
+  return {ok:true,json:async()=>({data_mode:"test_database",dimension:"programs",offset,limit:100,has_more:offset===0,
+   page_revision:"a".repeat(64),window_revision:"c".repeat(64),
+   items:offset===0?Array.from({length:100},(_,i)=>makeRow(i+1)):[makeRow(duplicate?100:105)]})};
+ }});
+ try{
+  mountNativeReport(host,{scope:{from:"2026-01-01",to:"2026-01-02",channel:"POLL"},lang:"en",dataProvider:provider});
+  const nodes=walk(host),token=nodes.find(x=>x.tag==="input"),load=nodes.find(x=>x.textContent==="Load"),next=nodes.find(x=>x.textContent==="→"),prev=nodes.find(x=>x.textContent==="←"),body=nodes.find(x=>x.tag==="tbody");
+  token.value="fixture";token.listeners.input();await load.onclick();assert.equal(body.children.length,100);
+  await next.onclick();assert.equal(body.children.length,0);assert.equal(next.disabled,true);assert.equal(prev.disabled,true);
+  assert.ok(nodes.some(x=>x.textContent.includes("Page boundary changed")));
+  duplicate=false;await load.onclick();await next.onclick();assert.equal(body.children[0].children[1].textContent,"105");
+  await prev.onclick();assert.equal(body.children.length,100);
  }finally{cancelNativeReport();globalThis.document=old}
 });

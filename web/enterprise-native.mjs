@@ -13,11 +13,11 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
  const load=make("button",T("Загрузить","Load")),prev=make("button","←"),next=make("button","→"),status=make("p"),table=make("table"),head=make("thead"),tr=make("tr"),body=make("tbody");
  for(const label of [T("День UTC","UTC day"),...OPTIONS[dimension].map(k=>({product_id:T("ID ПО","Product ID"),user_id:T("ID пользователя","User ID"),device_id:T("ID компьютера","Computer ID"),observations:T("Наблюдения","Observations"),unique_users:T("Пользователи","Users"),peak_users:T("Пик пользователей","Peak users"),unique_products:T("Программы","Products"),unique_devices:T("Компьютеры","Computers")})[k]),T("Поколение","Generation")])tr.append(make("th",label));
  head.append(tr);table.append(head,body);prev.disabled=next.disabled=true;panel.append(title,note,token,load,status,table,prev,next);host.replaceChildren(panel);
- let offset=0,request=null,seq=0,pageRevision=null;const provider=dataProvider??createDataProvider();
+ let offset=0,request=null,seq=0,pageRevision=null,reportPage=null;const provider=dataProvider??createDataProvider();
  const selectors={},paging={},pages={},selectedIds={},catalog=make("button",T("Загрузить SQL-справочники","Load SQL catalogs")),filterPanel=make("div");
  const dimensions={product_id:"programs",user_id:"users",device_id:"computers"},catalogLimit=1000;
  let catalogRequired=false,catalogWindow=null,catalogToken=null,catalogRequest=null,catalogSeq=0,catalogBusy=false,reportBusy=false;
- function clearReport(){pageRevision=null;offset=0;prev.disabled=next.disabled=true;body.replaceChildren()}
+ function clearReport(){reportPage=null;pageRevision=null;offset=0;prev.disabled=next.disabled=true;body.replaceChildren()}
  function updateCatalogControls(){
   const ready=catalogToken===token.value&&!catalogBusy&&!reportBusy;
   catalog.disabled=catalogBusy||reportBusy;load.disabled=catalogBusy||reportBusy||(catalogRequired&&!ready);
@@ -78,7 +78,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
   try{
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
    const keys=key?[key]:Object.keys(dimensions);
-   const results=await Promise.all(keys.map(async k=>[k,await provider.catalog({dimension:dimensions[k],start:scope.from,end:end.toISOString().slice(0,10),offset:old?old.offset+direction*catalogLimit:0,page_revision:old?old.page_revision:null,window_revision:catalogWindow,limit:catalogLimit,token:credential,signal:current.signal})]));
+   const results=await Promise.all(keys.map(async k=>[k,await provider.catalog({dimension:dimensions[k],start:scope.from,end:end.toISOString().slice(0,10),offset:old?old.offset+direction*catalogLimit:0,page_revision:old?old.page_revision:null,adjacent_page:old,window_revision:catalogWindow,limit:catalogLimit,token:credential,signal:current.signal})]));
    if(controller.signal.aborted||n!==catalogSeq||credential!==token.value)return;
    if(current.signal.aborted)throw Error(T("Время ожидания истекло","Request timed out"));
    const window=results[0][1].window_revision;
@@ -95,7 +95,7 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
 
  function message(s){status.textContent=s;if(statusNode)statusNode.textContent=s}
  async function run(target,reload=false){
-  if(controller.signal.aborted||catalogBusy||reportBusy||(catalogRequired&&catalogToken!==token.value)||target>100000)return;if(reload)pageRevision=null;request?.abort();request=new AbortController();const current=request,n=++seq,credential=token.value;
+  if(controller.signal.aborted||catalogBusy||reportBusy||(catalogRequired&&catalogToken!==token.value)||target>100000)return;if(reload){pageRevision=null;reportPage=null;}request?.abort();request=new AbortController();const current=request,n=++seq,credential=token.value;
   const abort=()=>current.abort();controller.signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,15000);
   reportBusy=true;updateCatalogControls();prev.disabled=next.disabled=true;body.replaceChildren();message(T("Загрузка серверного отчёта…","Loading server report…"));
   try{
@@ -107,12 +107,12 @@ export function mountNativeReport(host,{scope,lang="ru",dimension="programs",sta
    }));
    if(Object.values(filters).some(v=>v!==null)&&catalogToken!==token.value)throw Error(T("Обновите SQL-справочники","Reload SQL catalogs"));
    const end=new Date(scope.to+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+1);
-   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,page_revision:pageRevision,window_revision:catalogWindow,...filters});
+   const result=await provider.daily({mode:"test_database",dimension,start:scope.from,end:end.toISOString().slice(0,10),offset:target,limit:100,token:credential,signal:current.signal,page_revision:pageRevision,adjacent_page:reportPage,window_revision:catalogWindow,...filters});
    if(controller.signal.aborted||n!==seq||credential!==token.value)return;
    if(current.signal.aborted)throw Error(T("Время ожидания истекло","Request timed out"));
    if(catalogWindow!==null&&result.window_revision!==catalogWindow)throw Error("Report window changed; reload");
    const rows=result.items.map(row=>{const r=make("tr");for(const key of ["slot_day",...OPTIONS[dimension],"generation"])r.append(make("td",row[key]==null?"—":String(row[key])));return r});
-   body.replaceChildren(...rows);pageRevision=result.page_revision;offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
+   body.replaceChildren(...rows);pageRevision=result.page_revision;reportPage=result;offset=target;message(T("SQL Server (тест) · строк: ","SQL Server (test) · rows: ")+rows.length+" · "+T("смещение ","offset ")+offset);
    prev.disabled=offset===0;next.disabled=!result.has_more||offset+100>100000;
   }catch(e){if(controller.signal.aborted||n!==seq||credential!==token.value)return;clearReport();clearCatalogs();message(T("Сервер недоступен или фильтр не поддерживается: ","Server unavailable or unsupported filter: ")+e.message)}
   finally{clearTimeout(timer);controller.signal.removeEventListener("abort",abort);if(n===seq&&!controller.signal.aborted){reportBusy=false;updateCatalogControls()}}
