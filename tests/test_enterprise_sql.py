@@ -25,3 +25,30 @@ class EnterpriseSqlTest(unittest.TestCase):
     def test_wrong_database(self):
         a=SqlServerReadAdapter(Connection,approved_test_database="DashSpec_Test_Y")
         self.assertEqual(a.health()["sql_server"],"unavailable")
+
+    def test_health_checks_every_report_projection_and_fact_dependency(self):
+        c=Connection()
+        a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
+        self.assertEqual(a.health()["sql_server"],"connected_test")
+        queries=[q[0] for q in c.cur.calls]
+        for table,fields in (
+            ("daily_product",("observations","unique_users","peak_users","generation")),
+            ("daily_user",("observations","unique_products","unique_devices","generation")),
+            ("daily_device",("observations","unique_users","unique_products","generation")),
+            ("poll_fact",("slot_end_utc","product_id","user_id","device_id")),
+            ("dirty_day",("generation",)),("day_generation",("generation",))
+        ):
+            query=next(q for q in queries if q.endswith("bigdata."+table))
+            self.assertTrue(all(field in query for field in fields))
+
+    def test_health_fails_closed_when_required_projection_is_unavailable(self):
+        for missing in ("poll_fact","dirty_day","daily_device"):
+            c=Connection()
+            execute=c.cur.execute
+            def guarded(*args):
+                if args[0].endswith("bigdata."+missing):
+                    raise RuntimeError("synthetic denied column or missing object")
+                execute(*args)
+            c.cur.execute=guarded
+            a=SqlServerReadAdapter(lambda:c,approved_test_database="DashSpec_Test_X")
+            self.assertEqual(a.health(),{"sql_server":"unavailable","sources":"not_verified","production_enabled":False})

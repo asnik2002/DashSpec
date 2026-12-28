@@ -82,7 +82,7 @@ class PageRevisionTests(unittest.TestCase):
             self.page(user_id=7,page_revision=first["page_revision"],after=[(DAY,2,None),(LATER,5,None)])
 
 class CatalogRevisionTests(unittest.TestCase):
-    def catalog(self,before=BASE,after=None,rows=((7,),(8,)),**kwargs):
+    def catalog(self,before=BASE,after=None,rows=((7,DAY,2),(8,LATER,4)),**kwargs):
         cur=Cursor(before,before if after is None else after,rows)
         adapter=SqlServerReadAdapter(lambda:Conn(cur),approved_test_database="DashSpec_Test_X")
         args=dict(dimension="programs",start=DAY,end=END,limit=1)|kwargs
@@ -96,7 +96,7 @@ class CatalogRevisionTests(unittest.TestCase):
         self.assertIn("EXISTS (SELECT 1 FROM bigdata.day_generation",query)
         self.assertEqual(params,[DAY,END,0,2])
         token=first["page_revision"]
-        following,_=self.catalog(rows=((8,),),offset=1,page_revision=token)
+        following,_=self.catalog(rows=((8,LATER,4),),offset=1,page_revision=token)
         self.assertEqual(following["items"],[{"id":8}])
         self.assertEqual(following["page_revision"],token)
         self.assertFalse(following["has_more"])
@@ -126,7 +126,7 @@ class CatalogRevisionTests(unittest.TestCase):
         self.assertFalse(result["has_more"])
         for manifest in ([],[(DAY,2,2)]):
             with self.subTest(manifest=manifest),self.assertRaises(PageRevisionChanged):
-                self.catalog(before=manifest,rows=((7,),))
+                self.catalog(before=manifest,rows=((7,DAY,2),))
 
     def test_common_window_scope_across_catalogs_and_reports(self):
         first,_=self.catalog()
@@ -152,3 +152,25 @@ class CatalogRevisionTests(unittest.TestCase):
                 self.catalog(window_revision=invalid)
             with self.assertRaises(ValueError):
                 PageRevisionTests().page(window_revision=invalid)
+
+    def test_catalog_witness_is_checked_per_identity_even_on_lookahead(self):
+        # DAY remains clean so the old any-clean-day test would admit this page.
+        for dimension in ("programs","users","computers"):
+            for witness in ((8,LATER,4),(8,END,4),(8,DAY,1)):
+                with self.subTest(dimension=dimension,witness=witness),self.assertRaises(PageRevisionChanged):
+                    self.catalog(dimension=dimension,before=[(DAY,2,None),(LATER,4,4)],
+                                 rows=((7,DAY,2),witness))
+
+    def test_catalog_query_has_deterministic_witness_and_does_not_expose_it(self):
+        for dimension,key in (("programs","product_id"),("users","user_id"),("computers","device_id")):
+            result,cur=self.catalog(dimension=dimension,limit=2)
+            query=cur.calls[-2][0]
+            self.assertIn("MIN(f.slot_day) AS witness_day",query)
+            self.assertIn("GROUP BY f."+key,query)
+            self.assertIn("JOIN bigdata.day_generation g ON g.slot_day=o.witness_day",query)
+            self.assertEqual(result["items"],[{"id":7},{"id":8}])
+
+    def test_catalog_witness_rejects_malformed_types_and_absent_generation(self):
+        for row in ((7,), (7,DAY,None),(7,DAY,True),(7,DAY,2**53),(7,"2026-12-01",2),(7,LATER,4)):
+            with self.subTest(row=row),self.assertRaises(RuntimeError):
+                self.catalog(before=[(DAY,2,None)],rows=(row,))

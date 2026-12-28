@@ -247,3 +247,7 @@ M13-FR-001,web/enterprise-provider.test.mjs,PASS,Dense canonical bounded multi-I
 M02-FR-001,tests/test_pilot_preflight.py,PASS,Mock metadata preflight rejects elevated and unknown roles and server permissions before projection; actual SQL ACL NOT RUN
 M12-FR-001,web/enterprise-provider.test.mjs,PASS,Adjacent daily and observed-ID catalogue test-page boundary order and same-day generation checked; actual SQL isolation NOT RUN
 M13-FR-001,web/enterprise-native.test.mjs,PASS,Integrated provider and DOM-call fixture rejects duplicate boundary before rendering and recovers by reload; browser NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Per-ID clean generation witness including lookahead in synthetic cursors; real SQL NOT RUN
+M13-FR-001,tests/test_enterprise_sql.py,PASS,Test SQL adapter health checks fact and complete report projections; real permissions NOT RUN
+M12-FR-001,tests/test_enterprise_refresh_draft.py,PASS,Static draft safety guards for dirty/persistent generation and legacy refresh; T-SQL execution NOT RUN
+ADS-01-AC-04,tests/test_enterprise_refresh_draft.py,PASS,Static writer raw ownership and exact prior revision replacement guards; external identity and real SQL NOT RUN

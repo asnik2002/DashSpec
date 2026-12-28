@@ -39,11 +39,11 @@ class EnterpriseResultIntegrity(unittest.TestCase):
         self.assertEqual(a["items"],[])
         self.assertFalse(a["has_more"])
     def test_catalog_validation(self):
-        for rows in ([(7,),(7,)],[(8,),(7,)],[(0,)],[(True,)],[(7,8)],[(1,),(2,),(3,)]):
+        for rows in ([(7,DAY,2),(7,DAY,2)],[(8,DAY,2),(7,DAY,2)],[(0,DAY,2)],[(True,DAY,2)],[(7,8)],[(1,DAY,2),(2,DAY,2),(3,DAY,2)]):
             a,_=self.adapter(rows)
             with self.subTest(rows=rows),self.assertRaises(RuntimeError):
                 a.catalog_page(dimension="users",start=DAY,end=END,limit=1)
-        a,_=self.adapter([(7,),(8,)])
+        a,_=self.adapter([(7,DAY,2),(8,DAY,2)])
         result=a.catalog_page(dimension="users",start=DAY,end=END,limit=1)
         self.assertEqual(result["items"],[{"id":7}])
         self.assertTrue(result["has_more"])

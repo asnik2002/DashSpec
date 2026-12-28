@@ -100,15 +100,21 @@ def _daily_items(rows, *, dimension, key, metrics, start, end, limit, expected_i
         items.append(dict(zip(fields,(day.isoformat(),ident,observations,distinct_a,distinct_b,generation))))
     return items[:limit]
 
-def _catalog_items(rows,limit):
+def _catalog_items(rows,limit,manifest):
     if len(rows)>limit+1:
         raise RuntimeError("test SQL catalog exceeds requested bound")
     previous=0
     items=[]
     for row in rows:
-        if len(row)!=1:
+        if len(row)!=3:
             raise RuntimeError("invalid test SQL catalog shape")
         ident=_count(row[0],minimum=1,maximum=2147483647)
+        day,generation=row[1:]
+        _count(generation,minimum=1)
+        # Internal witness from the earliest eligible fact day for this ID.
+        # Do not expose it as an authoritative identity or completeness claim.
+        if type(day) is not date or manifest.get(day)!=(generation,None):
+            raise PageRevisionChanged("test catalog identity generation changed")
         if ident<=previous:
             raise RuntimeError("duplicate or unordered test SQL identity")
         previous=ident
@@ -131,9 +137,13 @@ class SqlServerReadAdapter:
         try:
             with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
                 self._verify(cur)
-                for table,key in DIMENSIONS.values():
-                    cur.execute(f"SELECT TOP (0) slot_day, {key}, generation FROM bigdata.{table}")
-                cur.execute("SELECT TOP (0) slot_day FROM bigdata.dirty_day")
+                for dimension,(table,key) in DIMENSIONS.items():
+                    metrics=("unique_users, peak_users" if dimension=="programs" else
+                             "unique_products, unique_devices" if dimension=="users" else
+                             "unique_users, unique_products")
+                    cur.execute(f"SELECT TOP (0) slot_day, {key}, observations, {metrics}, generation FROM bigdata.{table}")
+                cur.execute("SELECT TOP (0) slot_day, slot_end_utc, product_id, user_id, device_id FROM bigdata.poll_fact")
+                cur.execute("SELECT TOP (0) slot_day, generation FROM bigdata.dirty_day")
                 cur.execute("SELECT TOP (0) slot_day, generation FROM bigdata.day_generation")
             return {"sql_server":"connected_test","sources":"not_verified","production_enabled":False}
         except Exception:
@@ -235,11 +245,16 @@ class SqlServerReadAdapter:
         _, key = DIMENSIONS[dimension]
         # Use the same eligible days as daily reports. Distinct identities
         # are not an authoritative catalogue or evidence of historical absence.
-        query = (f"SELECT DISTINCT f.{key} FROM bigdata.poll_fact f "
+        # Keep one deterministic clean-day witness per observed identity;
+        # validate generation for all returned rows including lookahead.
+        query = (f"WITH observed AS (SELECT f.{key}, MIN(f.slot_day) AS witness_day FROM bigdata.poll_fact f "
                  "WHERE f.slot_day>=? AND f.slot_day<? "
                  "AND EXISTS (SELECT 1 FROM bigdata.day_generation g WHERE g.slot_day=f.slot_day) "
                  "AND NOT EXISTS (SELECT 1 FROM bigdata.dirty_day d WHERE d.slot_day=f.slot_day) "
-                 f"ORDER BY f.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
+                 f"GROUP BY f.{key}) "
+                 f"SELECT o.{key},o.witness_day,g.generation FROM observed o "
+                 "JOIN bigdata.day_generation g ON g.slot_day=o.witness_day "
+                 f"ORDER BY o.{key} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
         with closing(self._connect()) as conn, closing(conn.cursor()) as cur:
             self._verify(cur)
             before=_generation_manifest(cur,start,end)
@@ -252,9 +267,7 @@ class SqlServerReadAdapter:
                 raise PageRevisionChanged("test catalog generation changed")
             cur.execute(query, start, end, offset, limit+1)
             rows = cur.fetchall()
-            items=_catalog_items(rows,limit)
-            if rows and not any(dirty is None for _,dirty in before.values()):
-                raise PageRevisionChanged("test catalog has no clean generation")
+            items=_catalog_items(rows,limit,before)
             after=_generation_manifest(cur,start,end)
             if before!=after:
                 raise PageRevisionChanged("test catalog generation changed during read")
