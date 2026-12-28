@@ -42,3 +42,7 @@ Python 3.12 и утверждённая dev-зависимость requirements-
 Офлайн-проверка запуска, не сервер: Linux `PYTHONPATH=src python -m dashspec --profile test`; Windows CMD: `set PYTHONPATH=src`, затем `python -m dashspec --profile test`. Production запрещён.
 
 Проект схемы SQL Server: [sql/README.md](sql/README.md), `python tools/sql_migration_plan.py` (offline dry plan, SQL не исполняется). Источники и уточнённые поля: [ADR-002](docs/decisions/ADR-002.md).
+
+## Автономный установочный комплект ОПЭ (кандидат)
+
+[Инструкция](deployment/INSTALL_RU.md) · [Подготовка двух SQL Server источников](docs/PILOT_READINESS_RU.md). Собрать из зафиксированного дерева Git: `python tools/build_pilot_kit.py --output artifacts/DashSpec_OPE_candidate.zip` (каталог artifacts предварительно создать). Проверка воспроизводимости, установки и запуска: `python tools/pilot_kit_smoke.py`. Архивы не коммитить. Сервер демонстрации не активирует подключение к SQL; G0–G5 BLOCKED.

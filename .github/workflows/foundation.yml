@@ -23,6 +23,7 @@ jobs:
       - run: python tools/check_sensitive.py
       - run: python -m compileall -q src tests tools
       - run: python -m unittest discover -s tests -v
+      - run: python tools/pilot_kit_smoke.py
       - run: node --version
       - run: node --check web/app.mjs
       - run: node --test tests/*.mjs web/*.test.mjs
