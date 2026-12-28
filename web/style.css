@@ -375,3 +375,9 @@ input[type="checkbox"]{width:13px!important;height:13px!important;min-width:13px
 
 /* Selection is painted without creating/removing a DOM node for each Gantt track. */
 .gantt-grid.gantt-has-selection .gantt-track::after{content:"";position:absolute;top:0;bottom:0;pointer-events:none;left:var(--gantt-selection-left);width:var(--gantt-selection-width);background:rgba(90,150,220,.16);border-inline:1px solid #5790cf}
+
+/* Pilot: dedicated controls beside fullscreen, static report titles. */
+.report-panel h2 .report-heading-text{min-width:0;flex:1 1 auto}
+.report-panel h2 .concurrent-chart-type,.timeline-toolbar .concurrent-chart-type{float:none;position:static;margin:0 4px 0 0;flex:0 0 auto;min-height:28px}
+#licenseForecast{margin:8px 0 12px}#licenseForecast:not(.chart-expanded) .table-wrap{max-height:clamp(110px,25vh,270px)}
+.timeline-toolbar .timeline-title{font-weight:600}

@@ -106,7 +106,7 @@ def main():
             page.locator("#helpDialog").get_by_role("button",name="Закрыть").click()
             page.click("#openVoice")
             assert page.locator("#voiceDialog").is_visible()
-            page.locator("#voiceBody input").fill("по программам")
+            page.locator("#voiceBody input[type=text]").fill("по программам")
             page.locator("#voiceBody").get_by_role("button",name="Проверить и выполнить").click()
             assert page.locator("#title").inner_text()=="По программам"
             page.click("#openSettings");assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="programs"
@@ -120,7 +120,11 @@ def main():
             assert page.input_value("#from")=="2026-12-24"
             page.fill("#from","2026-12-26");assert page.input_value("#to")=="2026-12-26"
             page.click("#resetFilters")
-            page.locator("[data-widget=ranking] .chart-title-filter").click()
+            page.locator("[data-widget=ranking] .report-heading-text").click()
+            assert not page.locator("#product + .dimension-picker").evaluate("(e)=>e.open")
+            assert page.locator("#licenseForecast").count()==1
+            assert page.locator("#licenseForecast").evaluate("(e)=>e.nextElementSibling.classList.contains('report-grid')")
+            assert page.locator(".concurrent-chart-type + .chart-fullscreen").count()>=1
             choose_products("AutoCAD")
             assert page.input_value("#product")=="AutoCAD"
             page.click("#resetFilters")

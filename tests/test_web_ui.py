@@ -25,11 +25,6 @@ class WebFixtureTests(unittest.TestCase):
         for p in (ROOT/"web").glob("*"):
             if p.suffix in (".html",".css",".mjs",".js"):
                 content=p.read_text()
-                if p.name=="app.mjs":
-                    # Explicit user-clicked outbound navigation only, never a loaded asset.
-                    navigation='a.href="https://github.com/asnik2002/AnalyticsDashboard_BI/blob/candidate/original-source-intake/AnalyticsDashboard_BI.html";a.target="_blank";a.rel="noopener noreferrer";'
-                    self.assertIn(navigation,content)
-                    content=content.replace(navigation,"",1)
                 content=content.replace('http://www.w3.org/2000/svg','SVG_NAMESPACE') # namespace identifier, not a fetched asset
                 if p.name=="forecast-export.mjs":
                     # Exact namespace and relationship identifiers in local OOXML,

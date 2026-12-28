@@ -2,14 +2,16 @@ import {dimensionPredicate,validDimension} from "./dimension-filters.mjs";
 // Local fixture-only portfolio summary. Counts describe observations, never license capacity.
 const day=t=>t.slice(0,10);
 const validDay=t=>typeof t==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t)&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString().slice(0,10)===t;
-export function threeMonthRange(now=new Date()){
- if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error("Invalid date");
+export function calendarMonthRange(now=new Date(),months=1){
+ if(!(now instanceof Date)||!Number.isFinite(now.getTime())||!Number.isInteger(months)||months<1||months>12)throw Error("Invalid date");
  const end=now.toISOString().slice(0,10),start=new Date(now);
- start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-3);
+ start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()-months);
  const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
  start.setUTCDate(Math.min(now.getUTCDate(),last));
  return {from:start.toISOString().slice(0,10),to:end};
 }
+export const threeMonthRange=(now=new Date())=>calendarMonthRange(now,3);
+export function recentDaysRange(now=new Date(),days=30){if(!(now instanceof Date)||!Number.isFinite(now.getTime())||!Number.isInteger(days)||days<1||days>366)throw Error("Invalid date range");const start=new Date(now);start.setUTCDate(start.getUTCDate()-days+1);return {from:start.toISOString().slice(0,10),to:now.toISOString().slice(0,10)}}
 export function buildOverview(source,scope){
  if(source?.data_mode!=="fixture"||!Array.isArray(source.products)||!Array.isArray(source.processes)||!Array.isArray(source.utilities))throw Error("Fixture source required");
  if(!scope||!validDay(scope.from)||!validDay(scope.to)||scope.from>scope.to||["product","user","device"].some(k=>!validDimension(scope[k])))throw Error("Invalid overview scope");
