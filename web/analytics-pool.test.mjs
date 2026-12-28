@@ -37,3 +37,13 @@ test("queue has a hard bound independent of active worker",async()=>{
 });
 
 test("late error from cancelled worker cannot remove replacement",async()=>{const workers=[];const pool=createAnalyticsPool({size:1,makeWorker:()=>{const w=fakeWorker();workers.push(w);return w}});const a=pool.run({},"users");pool.cancel();await assert.rejects(a);const b=pool.run({},"computers");workers[0].onerror();assert.equal(pool.stats().workers,1);workers[1].onmessage({data:{id:workers[1].message.id,report:"ok"}});assert.equal((await b).report,"ok");pool.close()});
+test("message deserialization failure rejects active job and recovers queued work",async()=>{
+ const workers=[],pool=createAnalyticsPool({size:1,makeWorker:()=>{const w=fakeWorker();workers.push(w);return w}});
+ const first=pool.run({},"users"),second=pool.run({},"programs");
+ const rejected=assert.rejects(first,/Analytics worker failed/);
+ workers[0].onmessageerror({});await rejected;
+ assert.equal(workers.length,2);assert.equal(pool.stats().active,1);
+ workers[0].onmessageerror({});assert.equal(pool.stats().active,1);
+ workers[1].onmessage({data:{id:2,report:"next"}});assert.equal((await second).report,"next");
+ pool.close();assert.deepEqual(pool.stats(),{active:0,queued:0,workers:0});
+});

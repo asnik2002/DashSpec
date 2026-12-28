@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createGanttSelectionCache,applyGanttSelection} from "./poll-gantt-selection.mjs";
-import {ganttRangeStats,prepareGanttDay} from "./poll-gantt.mjs";
+import {ganttRangeStats,ganttRangeExport,prepareGanttDay} from "./poll-gantt.mjs";
 test("selection cache is keyed by snapshot and bounds; clear releases prior value",()=>{
  let calls=0;const cache=createGanttSelectionCache((m,a,b)=>({m,a,b,n:++calls}));const m={},n={};
  const x=cache.get(m,{from:5,to:10});assert.equal(cache.get(m,{from:5,to:10}),x);
@@ -29,4 +29,23 @@ test("aggregated timestamp peaks match independent minute occupancy for determin
   const expected={from,to,minutes,preliminaryMinutes,intervals,identities,peakConcurrentIdentities:Math.max(...total),productPeaks:[...products].map(([product,arr])=>({product,peak:Math.max(...arr)})).sort((a,b)=>b.peak-a.peak||a.product.localeCompare(b.product))};
   assert.deepEqual(ganttRangeStats(model,from,to),expected);
  }
+});
+
+test("dense and sparse product deltas agree at clipped, touching and empty boundaries",()=>{
+ const date="2026-01-01",base=Date.parse(date+"T00:00:00Z");
+ const rows=Array.from({length:130},(_,i)=>({identity:JSON.stringify(["P"+i,"U"+i,"D"+i]),start:new Date(base).toISOString(),end:new Date(base+300000).toISOString(),minutes:5,preliminary:i%2===0}));
+ rows.push({...rows[0],start:new Date(base+300000).toISOString(),end:new Date(base+600000).toISOString()});
+ const model=prepareGanttDay(rows,date),stats=ganttRangeStats(model,4,6);
+ assert.equal(stats.minutes,131);assert.equal(stats.intervals,131);assert.equal(stats.identities,130);assert.equal(stats.preliminaryMinutes,66);assert.equal(stats.peakConcurrentIdentities,130);
+ assert.equal(stats.productPeaks.length,130);assert.ok(stats.productPeaks.every(x=>x.peak===1));
+ assert.equal(ganttRangeStats(model,10,11).peakConcurrentIdentities,0);
+});
+test("selective exports match combined output, preserve clipping and validate bounds",()=>{
+ const model=prepareGanttDay([{identity:JSON.stringify(["P","=U","D"]),start:"2026-01-01T00:00:00Z",end:"2026-01-01T00:10:00Z",minutes:10,preliminary:true}],"2026-01-01");
+ const both=ganttRangeExport(model,2,7);
+ assert.deepEqual(ganttRangeExport(model,2,7,"csv"),{csv:both.csv});
+ assert.deepEqual(ganttRangeExport(model,2,7,"json"),{summary:both.summary});
+ assert.equal(JSON.parse(both.summary).minutes,5);assert.ok(both.csv.includes("'=U"));
+ for(const format of ["csv","json","both"])assert.throws(()=>ganttRangeExport(model,7,2,format));
+ assert.throws(()=>ganttRangeExport(model,2,7,"bad"));
 });

@@ -69,3 +69,27 @@ Catalogue construction: 6.876 / 35.767 / 351.778 ms, respectively; observed proc
 | 10M | 326.00 | 317.54 | 288000 | 200.27 | 423.77 |
 
 All count assertions PASS. This is not an end-to-end 10M interval display or comparative speedup; warmup/GC effects are uncontrolled, and SQL, browser traces and 100-cycle leak analysis remain NOT RUN.
+
+## Независимый повторный аудит 28.12.2026 — baseline 3aa3f13
+Baseline Git tree 6db5966a41e21eafc0e37b329daaf86e064496de, 320/320 blobs hash-verified. Linux, Node v24.24.0, Python 3.12.16. Synthetic inputs only. No browser or production telemetry. Previous figures are historical, not pooled with this run.
+
+| Operation | Input | Before median / p95 (ms) | After median / p95 (ms) | Median ratio |
+|---|---:|---:|---:|---:|
+| Range statistics, five windows, 10 alternating pairs | 10k | 1.163 / 2.057 | 0.335 / 0.501 | 3.47× |
+| Same | 100k | 6.611 / 11.529 | 1.417 / 2.398 | 4.67× |
+| Same | 1M | 115.166 / 175.833 | 71.457 / 108.201 | 1.61× |
+| Cold wildcard, same indexed catalogue, 3 queries | 10k | 3.003 / 11.064 | 1.211 / 2.710 | 2.48× |
+| Same | 100k | 31.315 / 39.007 | 12.003 / 15.845 | 2.61× |
+| Same | 1M | 347.847 / 442.737 | 125.179 / 138.661 | 2.78× |
+| JSON export, requested output only | 10k | 20.883 / 23.402 | 0.692 / 0.900 | 30.18× |
+| Same | 100k | 460.748 / 608.638 | 12.535 / 37.542 | 36.76× |
+| CSV export, requested output only | 10k | 33.854 / 37.027 | 31.741 / 34.174 | 1.07× |
+| Same | 100k | 358.373 / 397.352 | 240.460 / 247.076 | 1.49× |
+
+Reproduction (baseline is the pinned Git snapshot, not main):
+- node --expose-gc tools/benchmark-gantt-selection.mjs <baseline>/web/poll-gantt.mjs 10000 100000 1000000
+- node --expose-gc tools/benchmark-audit-hotpaths.mjs <baseline>/web
+
+Exact parity asserted for ranges and requested export bytes; wildcard checks same indexed snapshot and alternating cold queries (12 pairs, 6 export pairs). p95 of small samples is the maximum, no claims about UI or SQL timings. The JSON speedup avoids building discarded CSV; it is not a speedup of the entire application. Gantt p95 ≥100 ms on 1M still requires background calculation or a better range index.
+
+Single-run native preparation from 10k/100k/1M/5M/10M inputs: 19.74/56.44/205.86/205.88/307.22 ms, 10M RSS 432.68 MiB, typed arrays 200.27 MiB. Output capped at 288k (one day). Count assertions PASS; these are not paired browser/SQL benchmarks or peak-memory comparisons.

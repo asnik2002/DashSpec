@@ -27,3 +27,18 @@
 5. GitHub Actions на baseline: Foundation / Gantt завершились failure (runs 52176848910, 52176845114); API jobs возвращает steps=null, logs HTTP 404 BlobNotFound. Причина исходного падения не установлена; не ослаблять workflows. Локальная регрессия — отдельно.
 
 См. [Top-20](HOTSPOTS_TOP20.md), [план](OPTIMIZATION_PLAN.md), [ограничения Release Gate](RELEASE_GATE.md).
+
+### Независимая проверка 28.12.2026 (3aa3f13)
+All 320 tracked blobs hash-verified; local tree equals GitHub tree. Reviewed AGENTS, requirements/registry/status, Gantt calculation, UI/Worker/cache, filter matcher, export, analytics pool, report render entry and SQL page queries. Syntax checks cover all 149 JS/MJS files; Python compileall and 299 tests, 548 Node tests after changes. This is not a completed line-by-line manual review of every module and not a real-source/security acceptance.
+
+30-stage plan progress (not release gates):
+- 1 CI failure confirmed; log retrieval previously 404, cause unproven.
+- 2 browser launcher attempted, exit 127; executable absent.
+- 3 independent baseline and test parity completed.
+- 4–5 Worker lifecycle reviewed, messageerror recovery fixed; existing latest-wins cancellation retained, browser verification pending.
+- 6 Gantt CPU optimized, heavy selection still synchronous; 7 multi-day DOM reuse pending; 8 time-indexed search already present and verified by tests; 9 incremental append copies full arrays; 10 memory budget partially implemented, leak proof pending.
+- 11–15 report/app/source UI static inventory and report full-rebuild hotspot; browser profiling, virtual table and all-chart optimization pending.
+- 16 wildcard optimized and measured; 17 multi-filter parity tests PASS; 18 existing sort/pager exercised, no new sort optimization; 19 existing identity indexes reviewed in Gantt, report drill indexing pending; 20 forecast benchmark executed, no new changes.
+- 21–24 SQL page and generation queries reviewed statically, actual plans/indices/aggregates BLOCKED on approved environment.
+- 25 selective export optimized and measured; streaming large CSV remains open.
+- 26 existing monitor reviewed; no browser telemetry; 27 native 10M input processed, one-day output only; 28 100-cycle browser heap NOT RUN; 29 regression suite PASS locally; 30 Release Gate executed, all blocked.

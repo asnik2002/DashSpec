@@ -37,19 +37,41 @@ export function ganttCsv(model){
 export function ganttRangeStats(model,from,to){
  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>1440||from>=to)throw Error("Invalid selection");
  const start=Date.parse(model.date+"T00:00:00Z"),lo=start+from*60000,hi=start+to*60000;
- let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=new Map(),products=new Map();
- // Aggregate equal timestamps first: adjacent intervals contribute a net delta of zero.
- // Non-overlapping intervals within each identity preserve the half-open peak semantics.
- const add=(items,a,b)=>{items.set(a,(items.get(a)??0)+1);items.set(b,(items.get(b)??0)-1)};
- for(const lane of model.lanes){let active=false,productEvents=products.get(lane.product);for(const s of ganttVisibleIntervals(lane,lo,hi)){const a=Math.max(lo,s.startMs??Date.parse(s.start)),b=Math.min(hi,s.endMs??Date.parse(s.end)),overlap=(b-a)/60000;if(overlap<=0)continue;active=true;intervals++;minutes+=overlap;add(events,a,b);if(!productEvents){productEvents=new Map();products.set(lane.product,productEvents)}add(productEvents,a,b);if(s.preliminary)preliminaryMinutes+=overlap}if(active)identities++}
- const peak=items=>{let active=0,max=0;for(const [,delta] of [...items].sort((a,b)=>a[0]-b[0])){active+=delta;max=Math.max(max,active)}return max};
+ let minutes=0,preliminaryMinutes=0,intervals=0,identities=0;const events=new Float64Array(to-from+1),products=new Map();
+ // Prepared POLL intervals have integer-minute UTC endpoints.
+ // Bound dense product storage; high-cardinality catalogues use sparse maps.
+ const makeEvents=()=>products.size<128?new Float64Array(to-from+1):new Map();
+ const add=(items,a,b)=>{if(items instanceof Map){items.set(a,(items.get(a)??0)+1);items.set(b,(items.get(b)??0)-1)}else{items[a]++;items[b]--}};
+ for(const lane of model.lanes){
+  let active=false,productEvents=products.get(lane.product);const rows=lane.intervals;
+  // Avoid allocating a temporary visible-interval array for every lane.
+  let first=0,last=rows.length;
+  if(from!==0)while(first<last){const mid=(first+last)>>>1;if((rows[mid].endMs??Date.parse(rows[mid].end))<=lo)first=mid+1;else last=mid}
+  for(let i=first;i<rows.length;i++){
+   const s=rows[i],rawStart=s.startMs??Date.parse(s.start);if(rawStart>=hi)break;
+   const a=(Math.max(lo,rawStart)-lo)/60000,b=(Math.min(hi,s.endMs??Date.parse(s.end))-lo)/60000,overlap=b-a;
+   if(overlap<=0)continue;
+   active=true;intervals++;minutes+=overlap;if(s.preliminary)preliminaryMinutes+=overlap;
+   events[a]++;events[b]--;if(!productEvents){productEvents=makeEvents();products.set(lane.product,productEvents)}add(productEvents,a,b);
+  }
+  if(active)identities++;
+ }
+ const peak=items=>{let active=0,max=0;if(items instanceof Map){for(const [,delta] of [...items].sort((a,b)=>a[0]-b[0])){active+=delta;if(active>max)max=active}}else for(let i=0;i<items.length;i++){active+=items[i];if(active>max)max=active}return max};
  return {from,to,minutes,preliminaryMinutes,intervals,identities,peakConcurrentIdentities:peak(events),productPeaks:[...products].map(([product,items])=>({product,peak:peak(items)})).sort((a,b)=>b.peak-a.peak||a.product.localeCompare(b.product))};
 }
 
-export function ganttRangeExport(model,from,to){
- const stats=ganttRangeStats(model,from,to),day=Date.parse(model.date+"T00:00:00Z"),lo=day+from*60000,hi=day+to*60000;
+export function ganttRangeExport(model,from,to,format="both"){
+ if(!["both","csv","json"].includes(format))throw Error("Invalid export format");
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>1440||from>=to)throw Error("Invalid selection");
+ const result={};
+ // JSON statistics must not materialize interval rows or build a discarded CSV.
+ if(format!=="csv"){const stats=ganttRangeStats(model,from,to);result.summary=JSON.stringify({date:model.date,source:"estimated POLL identities; not license consumption",...stats},null,2)}
+ if(format!=="json"){
+  const day=Date.parse(model.date+"T00:00:00Z"),lo=day+from*60000,hi=day+to*60000;
  const lanes=model.lanes.map(lane=>({...lane,intervals:ganttVisibleIntervals(lane,lo,hi).flatMap(s=>{const a=Math.max(lo,(s.startMs??Date.parse(s.start))),b=Math.min(hi,(s.endMs??Date.parse(s.end)));return b>a?[{...s,start:new Date(a).toISOString(),end:new Date(b).toISOString(),startMs:a,endMs:b,minutes:(b-a)/60000,left:(a-day)/DAY*100,width:(b-a)/DAY*100,clippedStart:s.clippedStart||a>(s.startMs??Date.parse(s.start)),clippedEnd:s.clippedEnd||b<(s.endMs??Date.parse(s.end))}]:[]})})).filter(lane=>lane.intervals.length);
- return {csv:ganttCsv({lanes}),summary:JSON.stringify({date:model.date,source:"estimated POLL identities; not license consumption",...stats},null,2)};
+  result.csv=ganttCsv({lanes});
+ }
+ return result;
 }
 
 export function ganttCapacityComparison(stats,products=[]){

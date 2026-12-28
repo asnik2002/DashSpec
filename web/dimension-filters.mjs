@@ -23,6 +23,13 @@ function compileNormalizedSearch(q){
  const parts=[...new Set(q.split(/[;|]/).map(v=>v.trim()).filter(Boolean))].map(part=>{
   if(/^\*+$/.test(part))return ()=>true;
   if(!/[*?\[]/.test(part))return v=>v.includes(part);
+  // Common ASCII prefix/suffix glob: no token array, backtracking or per-value allocation.
+  // Keep the Unicode code-point matcher for non-ASCII and complex patterns.
+  if(/^[\x00-\x7f]*$/.test(part)&&!/[?\[]/.test(part)){
+   const star=part.indexOf("*"),last=part.lastIndexOf("*");
+   if(star===last){const prefix=part.slice(0,star),suffix=part.slice(star+1);
+    return v=>v.length>=prefix.length+suffix.length&&v.startsWith(prefix)&&v.endsWith(suffix)}
+  }
   const chars=Array.from(part),tokens=[];
   for(let i=0;i<chars.length;i++){
    const c=chars[i];

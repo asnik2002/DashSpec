@@ -99,3 +99,7 @@ test("multi-user indexed filtering preserves original ties, date order and mixed
  cases.forEach((f,i)=>assert.deepEqual(filterRows(raw,f),expected[i]));
  assert.deepEqual(expected[0].map(r=>r.dimensions.user_id),["Z","A","Z","A"]);
 });
+
+test("single-star fast path preserves whole-string, overlap and Unicode semantics",()=>{
+ for(const [q,value,want] of [["ab*bc","abc",false],["ab*bc","abbc",true],["abc*","ABCD",true],["*abc","xABC",true],["a*b","a😀b",true],["a*b","a😀bc",false],["a*b|c*d","cXd",true],["a**b","a😀b",true],["😀*b","😀xb",true],["a?*b","a😀b",true],["a*[0-9]","ax2",true],["a.b*","a.bZ",true]])assert.equal(compileDimensionSearch(q)(value),want,q);
+});

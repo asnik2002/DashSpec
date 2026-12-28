@@ -18,3 +18,5 @@
 
 В промежуточном общем Node прогоне 507/508: DOM mock не реализовывал стандартный CSSStyleDeclaration.removeProperty. Расширен mock с обычной семантикой удаления (без ослабления assertions); повторный полный прогон 508/508.
 Browser harness расширен проверкой CSS selection, сохранения того же grid при выделении/сбросе и отсутствия дополнительных spans; не может быть исполнен до появления браузера. Переходы между реальными/fixture данными и конкурентность реальных источников требуют отдельной приёмки.
+
+Independent pinned baseline 3aa3f13 → hot-path candidate: 299 Python / 544 Node PASS baseline, 299 Python / 548 Node PASS after (+4 Node); Node final duration 29.32 s (not comparative timing). All 149 JS/MJS syntax checks, Python compileall, repository and sensitive heuristic PASS. Pilot kit smoke at baseline PASS (125 files, test-only temporary output). Native prepared one-day output from up to 10M input PASS. Browser smoke launch attempted: FAIL infrastructure (Chromium launcher cannot find binary, exit 127), browser acceptance NOT RUN. SQL/live/ACL/load/restore/UAT NOT RUN; G0–G5 BLOCKED. No server-side CI PASS claimed.

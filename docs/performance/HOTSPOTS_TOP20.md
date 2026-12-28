@@ -25,3 +25,12 @@ P0: критическая интерактивность/корректност
 | PERF-20 | P2 | web/analytics-pool.mjs:createAnalyticsPool | очередь 32 и worker slots, холодный старт/пересылка | profile queue, cancel, repeated report lifecycle | NOT RUN / требует работы |
 
 PERF-01—05: код реализован, browser acceptance BLOCKED. Для каждого пункта без чисел baseline/after/speedup = NOT RUN, нельзя выдавать ожидаемую оптимизацию за измеренную.
+
+### Independent follow-up on 3aa3f13
+- PERF-01: further optimize minute-boundary deltas, bound dense buckets to 128 products (other products sparse), avoid temporary lane arrays. Exact parity and new boundary/high-cardinality test PASS; 1M median 115.166 → 71.457 ms; P0 responsiveness remains open (p95 108.201 ms before rendering).
+- PERF-06/07: current source already coalesces init, uses latest-wins request IDs, cooperative worker cancellation; actual browser lifecycle still NOT RUN. Do not duplicate existing code.
+- PERF-13: simple ASCII single-star glob now uses anchored prefix/suffix checks; complex Unicode/range patterns retain existing matcher. Indexed cold search 1M median 347.847 → 125.179 ms (three distinct queries); no browser claim.
+- PERF-20: analytics worker messageerror previously left a promise/queue blocked. Now rejects active job, removes failed worker, permits queued job and ignores late failures. New mock test PASS.
+- PERF-21: Gantt export constructed both JSON and CSV even when only one requested. Optional format keeps original combined API default; UI requests one format. 100k JSON exact bytes median 460.748 → 12.535 ms. CSV generation itself remains synchronous; streaming export NOT RUN.
+- PERF-11: current renderReport still calls container.replaceChildren() and constructs many widgets; browser profile prerequisite.
+- PERF-17–19: current SQL uses grouped/distinct counts, OFFSET and before/after generation manifest; retain fail-closed checks. Actual execution plans and indexing recommendations BLOCKED on approved SQL instance.
