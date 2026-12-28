@@ -381,3 +381,5 @@ input[type="checkbox"]{width:13px!important;height:13px!important;min-width:13px
 .report-panel h2 .concurrent-chart-type,.timeline-toolbar .concurrent-chart-type{float:none;position:static;margin:0 4px 0 0;flex:0 0 auto;min-height:28px}
 #licenseForecast{margin:8px 0 12px}#licenseForecast:not(.chart-expanded) .table-wrap{max-height:clamp(110px,25vh,270px)}
 .timeline-toolbar .timeline-title{font-weight:600}
+
+.pilot-mapping fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0;padding:8px;border:1px solid var(--line);min-width:0}.pilot-mapping fieldset label{display:flex;flex-direction:column;gap:3px;min-width:0}.pilot-mapping fieldset input{width:100%;min-width:0;box-sizing:border-box}.pilot-mapping button{margin:4px 5px 4px 0}

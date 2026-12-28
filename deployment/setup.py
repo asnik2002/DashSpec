@@ -29,7 +29,9 @@ def safe_path(name):
 
 def allowed(name):
     p = safe_path(name)
-    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/RELEASE_GATE.json"}:
+    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/RELEASE_GATE.json",
+                "docs/technical/DS_01_Technical_Specification.doc","docs/technical/DS_02_Architecture_and_Security.doc",
+                "docs/technical/DS_03_Operations_Manual.doc","docs/technical/DS_04_Test_Program_and_Methodology.doc"}:
         return True
     if len(p.parts) == 2 and p.parts[0] == "web":
         return p.suffix in {".html", ".mjs", ".js", ".css", ".json"} and ".test." not in p.name
