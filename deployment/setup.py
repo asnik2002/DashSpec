@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 MANIFEST = "MANIFEST.json"
 REQUIRED = {"setup.py", "INSTALL_RU.md", "pilot.example.json", "web/index.html",
-            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py",
+            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py",
             "contracts/modules.json", "docs/RELEASE_GATE.json"}
 
 def safe_path(name):
@@ -29,7 +29,7 @@ def safe_path(name):
 
 def allowed(name):
     p = safe_path(name)
-    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/RELEASE_GATE.json",
+    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/SQL_CONNECTION_AI_RU.md", "docs/RELEASE_GATE.json",
                 "docs/technical/DS_01_Technical_Specification.doc","docs/technical/DS_02_Architecture_and_Security.doc",
                 "docs/technical/DS_03_Operations_Manual.doc","docs/technical/DS_04_Test_Program_and_Methodology.doc"}:
         return True
@@ -148,6 +148,14 @@ def main(argv=None):
         if label=="run": p.add_argument("--audit-dir", type=Path, default=None)
     p = sub.add_parser("preflight")
     p.add_argument("--mapping", type=Path, required=True); p.add_argument("--approved", action="store_true")
+    d = sub.add_parser("sql-diagnose")
+    d.add_argument("--source", choices=("programs","utilities"), required=True)
+    d.add_argument("--database", required=True)
+    d.add_argument("--schema")
+    d.add_argument("--object", dest="object_name")
+    d.add_argument("--local-only",action="store_true")
+    d.add_argument("--approved",action="store_true")
+    d.add_argument("--metadata-out",type=Path)
     args = parser.parse_args(argv)
     if sys.version_info < (3, 12):
         emit({"status": "BLOCKED", "stage": "python_version"}); return 2
@@ -187,6 +195,9 @@ def main(argv=None):
                     emit(dict(common, status="STOPPED"))
                 finally:
                     audit.close()
+            elif args.action == "sql-diagnose":
+                from dashspec.pilot_diagnostics import run_cli
+                return run_cli(args,forbidden_root=ROOT,emit=emit)
             else:
                 if not args.approved:
                     emit(dict(common, status="BLOCKED", stage="dba_approval_required")); return 2

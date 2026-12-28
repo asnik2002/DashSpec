@@ -58,3 +58,8 @@ class KitTests(unittest.TestCase):
         with patch.object(kit,"ROOT",self.root), patch.object(kit,"emit") as emit:
             self.assertEqual(kit.main(["preflight","--mapping","nonexistent.json"]),2)
             self.assertEqual(emit.call_args.args[0]["stage"],"dba_approval_required")
+
+    def test_sql_diagnose_requires_approval_before_connecting(self):
+        with patch.object(kit,"ROOT",self.root), patch.object(kit,"emit") as emit:
+            self.assertEqual(kit.main(["sql-diagnose","--source","programs","--database","ExamplePrograms"]),2)
+            self.assertEqual(emit.call_args.args[0]["stage"],"approval")

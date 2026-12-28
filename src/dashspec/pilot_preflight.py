@@ -37,7 +37,7 @@ def validate_mapping(mapping):
     if mapping["programs"]["database"].casefold() == mapping["utilities"]["database"].casefold():
         raise ValueError("two distinct expected database names required")
 
-def probe(connect, source):
+def probe(connect, source, *, discovery=False, classify_error=None):
     """Return only a bounded categorical result; never emit identifiers or errors."""
     stage = "connection"
     try:
@@ -65,20 +65,43 @@ def probe(connect, source):
             permissions = {r[0] for r in cursor.fetchall()}
             if "CONNECT" not in permissions or not permissions <= SAFE_DB_PERMISSIONS:
                 return {"status": "BLOCKED", "stage": stage}
+            if discovery and "schema" not in source:
+                return {"status": "PASS", "stage": "database_metadata_only"}
             qualified = ident(source["schema"]) + "." + ident(source["object"])
             stage = "object_permissions"
             cursor.execute("SELECT permission_name FROM sys.fn_my_permissions(?, 'OBJECT')", qualified)
             permissions = {r[0] for r in cursor.fetchall()}
             if "SELECT" not in permissions or not permissions <= SAFE_OBJECT_PERMISSIONS:
                 return {"status": "BLOCKED", "stage": stage}
+            if discovery:
+                stage = "column_metadata"
+                cursor.execute(
+                    "SELECT TOP (257) c.name, t.name, c.max_length, c.precision, c.scale, c.is_nullable "
+                    "FROM sys.columns c JOIN sys.types t ON c.user_type_id=t.user_type_id "
+                    "JOIN sys.objects o ON c.object_id=o.object_id "
+                    "JOIN sys.schemas s ON o.schema_id=s.schema_id "
+                    "WHERE s.name=? AND o.name=? AND o.type IN ('U','V') ORDER BY c.column_id",
+                    source["schema"], source["object"])
+                rows = cursor.fetchall()
+                if not rows or len(rows) > 256:
+                    return {"status": "BLOCKED", "stage": stage}
+                columns = []
+                for row in rows:
+                    if len(row) != 6 or any(not isinstance(v, str) or not v or len(v)>128 for v in row[:2]) or any(type(v) is not int for v in row[2:5]) or type(row[5]) not in (bool, int) or row[5] not in (0, 1):
+                        return {"status": "BLOCKED", "stage": stage}
+                    columns.append(dict(zip(("name","sql_type","max_length_bytes","precision","scale","nullable"), (*row[:5], bool(row[5])))))
+                return {"status": "PASS", "stage": "column_metadata_only", "columns": columns}
             stage = "projection"
             projection = ", ".join(ident(v) for v in source["columns"].values())
             cursor.execute("SELECT TOP (0) " + projection + " FROM " + qualified)
             if len(cursor.description or ()) != len(source["columns"]):
                 return {"status": "BLOCKED", "stage": stage}
             return {"status": "PASS", "stage": "metadata_only"}
-    except Exception:
-        return {"status": "BLOCKED", "stage": stage}
+    except Exception as error:
+        result = {"status": "BLOCKED", "stage": stage}
+        if classify_error is not None:
+            result["reason"] = classify_error(error)
+        return result
 
 def preflight(mapping, env, connector=odbc_connector):
     validate_mapping(mapping)
