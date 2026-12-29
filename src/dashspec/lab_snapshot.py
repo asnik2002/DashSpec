@@ -50,26 +50,31 @@ def select_plan(profile, kind, start, end, limit=100000, dialect="sqlite"):
     """Parameterized bounded read. SQL Server output is a plan only, never executed."""
     validate_mapping(profile)
     _bounds(start, end, limit)
-    if kind not in FIELDS or dialect not in ("sqlite", "sqlserver"):
+    if kind not in FIELDS or dialect not in ("sqlite", "sqlserver", "postgresql"):
         raise ContractError("unsupported lab source or dialect")
     m = profile[kind]
     columns = m["columns"]
-    projection = ", ".join(f"{ident(columns[k])} AS {ident(k)}" for k in FIELDS[kind])
-    table = ident(m["table"])
-    if dialect == "sqlserver":
-        table = ident(m["schema"]) + "." + table
+    def quote(name):
+        ident(name)
+        return '"'+name+'"' if dialect=="postgresql" else ident(name)
+    marker = "%s" if dialect=="postgresql" else "?"
+    projection = ", ".join(f"{quote(columns[k])} AS {quote(k)}" for k in FIELDS[kind])
+    table = quote(m["table"])
+    if dialect != "sqlite":
+        table = quote(m["schema"]) + "." + table
     sql = "SELECT " + ("TOP (?) " if dialect == "sqlserver" else "") + projection + " FROM " + table
     params = [limit+1] if dialect == "sqlserver" else []
     if kind != "catalog":
-        stamp = ident(columns["time"])
-        sql += f" WHERE {stamp} >= ? AND {stamp} < ? ORDER BY {stamp}"
-        params.extend((start.isoformat(), end.isoformat()))
+        stamp = quote(columns["time"])
+        sql += f" WHERE {stamp} >= {marker} AND {stamp} < {marker} ORDER BY {stamp}"
+        params.extend((datetime.combine(start,datetime.min.time()),datetime.combine(end,datetime.min.time()))
+                      if dialect=="postgresql" else (start.isoformat(),end.isoformat()))
         if kind == "process":
-            sql += ", " + ident(columns["id"])
+            sql += ", " + quote(columns["id"])
     else:
-        sql += " ORDER BY " + ident(columns["id"])
-    if dialect == "sqlite":
-        sql += " LIMIT ?"
+        sql += " ORDER BY " + quote(columns["id"])
+    if dialect != "sqlserver":
+        sql += " LIMIT " + marker
         params.append(limit+1)
     return sql, tuple(params)
 
@@ -111,7 +116,7 @@ def _marker(value, prefix):
 def _stamp(value, start, end):
     # Explicitly UTC only for synthetic process observations; utility time has no UTC claim.
     try:
-        dt = datetime.fromisoformat(value)
+        dt = value if type(value) is datetime else datetime.fromisoformat(value)
         if dt.tzinfo is not None or not start <= dt.date() < end:
             raise ValueError()
         return dt
@@ -133,6 +138,14 @@ def snapshot(profile, process_file, utility_file, start, end, limit=100000):
         process = _read(db, profile, "process", start, end, limit)
     with closing(_connect(utility_file)) as db:
         utility = _read(db, profile, "utility", start, end, limit)
+    return normalize_snapshot(catalog,process,utility,start,end)
+
+
+def normalize_snapshot(catalog, process, utility, start, end):
+    """Shared normalization for explicitly synthetic, already bounded SQL reads."""
+    _bounds(start,end,100000)
+    if any(len(rows)>100000 for rows in (catalog,process,utility)):
+        raise ContractError("row cap exceeded")
     products = {}
     for row in catalog:
         if type(row["id"]) is not int or row["id"] in products:

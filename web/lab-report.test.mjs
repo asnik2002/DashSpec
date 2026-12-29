@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {loadLabReport,makeLabReport,labCsv,labHeat} from "./lab-report-model.mjs";
+const item=(id,p="DEMO CAD",u="demo_a",d="DEMO-PC1",from="2026-11-01T08:00:00.000Z")=>({
+ metric_id:"observed_process_count",definition_version:"fixture-poll-presence-v2",
+ dimensions:{product_id:p,user_id:u,device_id:d},period:{from,to:new Date(Date.parse(from)+300000).toISOString()},
+ grain:"5m",value:1,unit:"process",quality:"confirmed",coverage:1,
+ source:{source_id:"SRC-POLL",channel_id:"POLL",source_record_refs:["fixture-lab-"+id],mapping_version:"fixture-lab-v1",rule_version:"fixture-poll-presence-v2",resolution_reason:"synthetic-observation-bucket",revision:1},
+ authorization_context:"fixture-only",computed_at:"2026-11-02T00:00:00.000Z",day_status:"closed",comparison_compatible:false});
+const fixture=metrics=>JSON.stringify({data_mode:"fixture",business_day:"2026-11-02",metrics});
+const scope={from:"2026-11-01",to:"2026-11-01",product:"",user:"",device:""};
+test("reports, Gantt, heatmaps and CSV reuse original kernel",()=>{
+ const lab=loadLabReport(fixture([item(1),item(2,"DEMO CAD","demo_a","DEMO-PC1","2026-11-01T08:05:00.000Z"),item(3,"DEMO BIM","demo_b","DEMO-PC2")]));
+ const result=makeLabReport(lab,scope,"programs");
+ assert.equal(result.report.rows,3);
+ assert.equal(result.report.usage.sessionCount,2);
+ assert.equal(result.report.usage.deviceMinutes,15);
+ assert.equal(result.report.matrix.length,2);
+ assert.equal(labHeat(result.report.matrix[0].cells[0],"programs"),1);
+ assert.match(labCsv(lab,result.scope),/fixture-lab-1/);
+ for(const view of ["users","computers"])assert.equal(makeLabReport(lab,scope,view).report.groups.length,2);
+});
+test("wildcard OR and dimension AND, no-match never falls back to all",()=>{
+ const lab=loadLabReport(fixture([item(1),item(2,"DEMO BIM","demo_b","DEMO-PC2")]));
+ assert.equal(makeLabReport(lab,{...scope,product:"*CAD;*BIM",user:"demo_a"},"programs").report.rows,1);
+ assert.equal(makeLabReport(lab,{...scope,product:"Missing"},"programs").scope,null);
+});
+test("reject nonlab and duplicate lineage",()=>{
+ for(const row of [item(1,"Actual"),{...item(1),authorization_context:"production"},{...item(1),value:0}])
+  assert.throws(()=>loadLabReport(fixture([row])));
+ assert.throws(()=>loadLabReport(fixture([item(1),item(1,"DEMO BIM")])));
+});
+test("reject out of range, invalid date span and mixed source",()=>{
+ const lab=loadLabReport(fixture([item(1)]));
+ assert.throws(()=>makeLabReport(lab,{...scope,from:"2026-10-31"},"programs"));
+ const row=item(1);row.source.mapping_version="other";
+ assert.throws(()=>loadLabReport(fixture([row])));
+});

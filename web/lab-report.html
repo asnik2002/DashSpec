@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>DashSpec · Локальная SQL-лаборатория</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui,Segoe UI,sans-serif;background:#101820;color:#edf3f6}body{margin:0}main{max-width:1440px;margin:auto;padding:20px}h1{font-size:23px;margin:0}h2{font-size:17px;margin:14px 0 8px}p{color:#c4d0db;line-height:1.5}section{background:#192632;border:1px solid #344655;border-radius:8px;padding:14px;margin:12px 0}label{display:flex;flex-direction:column;gap:4px;min-width:0}input,select,button{font:inherit;padding:6px;color:#edf3f6;background:#101820;border:1px solid #557080;border-radius:4px;min-width:0}button{cursor:pointer;background:#16686c}button:disabled{opacity:.45;cursor:default}input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #6fe3dd}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row span{color:#bce4e4}#kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#kpis div{background:#101820;padding:8px;border-radius:5px}#kpis strong{display:block;font-size:21px}table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}th,td{padding:4px 8px;border:1px solid #344655;text-align:left;white-space:nowrap}th{background:#263a49;position:sticky;top:0}.scroll{overflow:auto;max-height:460px}.heat td{text-align:center}.bar{height:18px;background:#101820;position:relative;min-width:180px}.bar i{position:absolute;height:100%;background:#44b1af;border-radius:2px}.notice{color:#f6d68b}a{color:#a9dfdd}#status{min-height:20px}.pager{display:flex;gap:12px;justify-content:flex-end;margin-top:8px}
+</style></head><body><main>
+<h1>Локальная SQL-лаборатория / Local SQL lab</h1>
+<p class="notice">Только синтетические C-05 данные. Не промышленное подключение. Расчётное присутствие процесса не равно выдаче лицензии или фактической длительности.</p>
+<section><div class="row"><label>Файл C-05 / Fixture JSON<input id="file" type="file" accept=".json,application/json"></label><button id="clear" type="button">Очистить / Clear</button><span id="status" role="status">Выберите результат lab_snapshot или lab_postgres.</span></div></section>
+<section id="report" hidden>
+<form id="filters">
+<label>С / From<input id="from" type="date" required></label><label>По / To<input id="to" type="date" required></label>
+<label>ПО / Product<input id="product" placeholder="DEMO*;..." maxlength="200"></label><label>Пользователь / User<input id="user" placeholder="demo_?" maxlength="200"></label><label>Компьютер / Device<input id="device" placeholder="DEMO-*" maxlength="200"></label>
+<label>Разрез / View<select id="view"><option value="programs">ПО / Programs</option><option value="users">Пользователи / Users</option><option value="computers">Компьютеры / Computers</option></select></label>
+<button type="submit">Применить / Apply</button><button id="export" type="button" disabled>CSV</button>
+</form><p>Поиск: * ? [A-Z] ; |. ИЛИ внутри фильтра, И между фильтрами. Пусто — все.</p>
+<div id="kpis"></div>
+<h2>Таблица / Summary</h2><div class="scroll"><table id="groups"></table></div><div class="pager" id="groupPages"></div>
+<h2>Тепловая карта / Heatmap</h2><p id="heatLabel"></p><div class="scroll"><table class="heat" id="heat"></table></div>
+<h2>Расчётные сеансы / Estimated sessions</h2><div class="scroll"><table id="sessions"></table></div><div class="pager" id="sessionPages"></div>
+</section>
+</main><script type="module" src="lab-report-ui.mjs"></script></body></html>

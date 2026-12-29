@@ -1,0 +1,64 @@
+import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv} from "./lab-report-model.mjs";
+const $=id=>document.getElementById(id),elm=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);return e};
+let lab=null,current=null,epoch=0,groupPage=0,sessionPage=0;
+const size=100;
+function table(id,head,rows){
+ const target=$(id),thead=elm("thead"),tr=elm("tr");head.forEach(v=>tr.append(elm("th",v)));thead.append(tr);
+ const body=elm("tbody");for(const row of rows){const tr=elm("tr");for(const v of row){const td=elm("td");if(v instanceof Node)td.append(v);else td.textContent=v??"—";tr.append(td)}body.append(tr)}target.replaceChildren(thead,body);
+}
+function pager(id,count,page,callback){
+ const pages=Math.max(1,Math.ceil(count/size)),prev=elm("button","←"),next=elm("button","→");
+ prev.type=next.type="button";prev.disabled=page===0;next.disabled=page+1>=pages;
+ prev.onclick=()=>callback(page-1);next.onclick=()=>callback(page+1);$(id).replaceChildren(prev,elm("span",(page+1)+" / "+pages+" · "+count),next);
+}
+function reset(){
+ epoch++;lab=null;current=null;$("report").hidden=true;$("export").disabled=true;$("file").value="";
+ for(const id of ["groups","heat","sessions","kpis","groupPages","sessionPages"])$(id).replaceChildren();
+}
+$("clear").onclick=()=>{reset();$("status").textContent="Данные очищены / Cleared"};
+$("file").onchange=async e=>{
+ const f=e.target.files[0];reset();const token=epoch;
+ if(!f)return;
+ try{
+  if(f.size>MAX_BYTES)throw Error("file size");
+  const parsed=loadLabReport(await f.text());if(token!==epoch)return;
+  lab=parsed;
+  for(const k of ["product","user","device"])$(k).value="";
+  for(const k of ["from","to"]){$(k).min=lab.min;$(k).max=lab.max;$(k).value=k==="from"?lab.min:lab.max}
+  $("report").hidden=false;render();
+ }catch{if(token===epoch){reset();$("status").textContent="Файл не принят: требуется ограниченный синтетический C-05 / Invalid lab fixture"}}
+};
+function groupRender(r){
+ const rows=r?.groups??[];table("groups",["Группа / Group","Наблюдения / Slots","Пользователи / Users","ПК / Computers","Сеансы / Sessions","Часы ПК / Est. PC h"],
+ rows.slice(groupPage*size,(groupPage+1)*size).map(x=>[x.name,x.positive,x.users,x.computers,x.usage?.sessionCount,x.usage?.deviceMinutes==null?null:(x.usage.deviceMinutes/60).toFixed(2)]));
+ pager("groupPages",rows.length,groupPage,p=>{groupPage=p;groupRender(r)});
+}
+function sessionRender(r,scope){
+ const rows=r?.usage?.sessions??[],start=Date.parse(scope?.from),end=Date.parse(scope?.to)+86400000,span=end-start;
+ table("sessions",["ПО / Product","User","Device","Начало UTC / Start","Конец UTC / End","Мин / Min","Gantt"],rows.slice(sessionPage*size,(sessionPage+1)*size).map(x=>{
+  const bar=elm("div"),fill=elm("i");bar.className="bar";fill.style.left=Math.max(0,(Date.parse(x.start)-start)/span*100)+"%";
+  fill.style.width=Math.max(0,(Date.parse(x.end)-Date.parse(x.start))/span*100)+"%";bar.append(fill);
+  return [...JSON.parse(x.identity),x.start,x.end,x.minutes,bar];
+ }));
+ pager("sessionPages",rows.length,sessionPage,p=>{sessionPage=p;sessionRender(r,scope)});
+}
+function render(){
+ if(!lab)return;
+ try{
+  current=makeLabReport(lab,Object.fromEntries(["from","to","product","user","device"].map(k=>[k,$(k).value])),$("view").value);
+  const r=current.report,view=$("view").value;
+  groupPage=sessionPage=0;$("export").disabled=!current.scope||!r?.rows;
+  $("status").textContent="Синтетический набор / Lab fixture: "+lab.raw+" raw · "+lab.data.metrics.length+" slots";
+  const kpis=[["Наблюдения / Slots",r?.rows??0],["ПО / Products",r?.unique.products??0],["Пользователи / Users",r?.unique.users??0],["Компьютеры / PCs",r?.unique.computers??0],["Сеансы / Sessions",r?.usage?.sessionCount??"—"]];
+  $("kpis").replaceChildren(...kpis.map(([label,value])=>{const el=elm("div");el.append(elm("span",label),elm("strong",value));return el}));
+  groupRender(r);sessionRender(r,current.scope);
+  $("heatLabel").textContent=view==="programs"?"Пиковое одновременное присутствие / Peak concurrent presence; — нет наблюдений":"Количество наблюдений / Observation count; — нет наблюдений";
+  const matrix=r?.matrix??[],values=matrix.map(x=>x.cells.map(c=>labHeat(c,view))),max=Math.max(1,...values.flat().filter(x=>x!==null));
+  table("heat",["Группа / Group",...(r?.days??[])],matrix.map((x,i)=>[x.name,...values[i].map(v=>{const el=elm("span",v??"—");el.style.display="block";el.style.padding="2px";if(v!==null)el.style.backgroundColor="rgba(45,165,160,"+(0.15+0.8*v/max)+")";return el})]));
+ }catch{current=null;$("export").disabled=true;$("status").textContent="Ошибка фильтра / Invalid range or filter";for(const id of ["groups","heat","sessions","kpis","groupPages","sessionPages"])$(id).replaceChildren()}
+}
+$("filters").onsubmit=e=>{e.preventDefault();render()};
+$("export").onclick=()=>{
+ if(!lab||!current?.scope||!current.report?.rows)return;
+ const url=URL.createObjectURL(new Blob([labCsv(lab,current.scope)],{type:"text/csv;charset=utf-8"})),a=elm("a");a.href=url;a.download="dashspec-lab-fixture.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};

@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 MANIFEST = "MANIFEST.json"
 REQUIRED = {"setup.py", "INSTALL_RU.md", "pilot.example.json", "web/index.html",
-            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html",
+            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html", "web/lab-report.html", "web/lab-report-model.mjs", "web/lab-report-ui.mjs", "src/dashspec/lab_snapshot.py", "src/dashspec/lab_postgres.py",
             "contracts/modules.json", "docs/RELEASE_GATE.json"}
 
 def safe_path(name):
@@ -29,7 +29,7 @@ def safe_path(name):
 
 def allowed(name):
     p = safe_path(name)
-    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/SQL_CONNECTION_AI_RU.md", "docs/RELEASE_GATE.json",
+    if name in {"setup.py", "INSTALL_RU.md", "pilot.example.json", "docs/PILOT_READINESS_RU.md", "docs/SQL_CONNECTION_AI_RU.md", "docs/SQL_LAB_SNAPSHOT_RU_EN.md", "docs/RELEASE_GATE.json",
                 "docs/technical/DS_01_Technical_Specification.doc","docs/technical/DS_02_Architecture_and_Security.doc",
                 "docs/technical/DS_03_Operations_Manual.doc","docs/technical/DS_04_Test_Program_and_Methodology.doc"}:
         return True
