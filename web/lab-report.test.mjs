@@ -36,3 +36,13 @@ test("reject out of range, invalid date span and mixed source",()=>{
  const row=item(1);row.source.mapping_version="other";
  assert.throws(()=>loadLabReport(fixture([row])));
 });
+
+test("redacted synchronization status rejects nonfixture and unverified claims",async()=>{
+ const {readLabSyncStatus}=await import("./lab-report-model.mjs");
+ const s={scope:"synthetic-lab",production_ready:false,checkpoint:"2026-11-03",first_day:"2026-11-01",
+  last_success:"2026-11-03T12:00:00.123456Z",last_attempt:"failed",covered_days:2,retained_process_rows:3,retained_utility_rows:4,
+  last_process_event_utc:"2026-11-02T12:00:00.000000Z",source_completeness:"unverified",utility_time_zone:"unconfirmed",source_lag_seconds:null,last_error_category:"temporary_source"};
+ assert.equal(readLabSyncStatus(JSON.stringify({...s,private:"do not display"})).last_attempt,"failed");
+ assert.equal(readLabSyncStatus(JSON.stringify(s)).private,undefined);
+ for(const v of [{...s,production_ready:true},{...s,covered_days:3},{...s,source_lag_seconds:0}])assert.throws(()=>readLabSyncStatus(JSON.stringify(v)));
+});

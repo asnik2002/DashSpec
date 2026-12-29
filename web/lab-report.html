@@ -7,6 +7,7 @@
 <h1>Локальная SQL-лаборатория / Local SQL lab</h1>
 <p class="notice">Только синтетические C-05 данные. Не промышленное подключение. Расчётное присутствие процесса не равно выдаче лицензии или фактической длительности.</p>
 <section><div class="row"><label>Файл C-05 / Fixture JSON<input id="file" type="file" accept=".json,application/json"></label><button id="clear" type="button">Очистить / Clear</button><span id="status" role="status">Выберите результат lab_snapshot или lab_postgres.</span></div></section>
+<section><h2>Состояние обновления / Refresh status</h2><div class="row"><label>Локальный статус JSON / Local status<input id="syncFile" type="file" accept=".json,application/json"></label><button id="syncClear" type="button">Очистить / Clear</button><span id="syncStatus" role="status">Импорт результата lab_sync status; не live-мониторинг.</span></div><div class="scroll"><table id="syncTable"></table></div></section>
 <section id="report" hidden>
 <form id="filters">
 <label>С / From<input id="from" type="date" required></label><label>По / To<input id="to" type="date" required></label>

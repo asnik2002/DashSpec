@@ -136,3 +136,79 @@ Three reports and CSV tested; browser runtime/visual acceptance NOT RUN
 SQL PostgreSQL/SQL Server, actual incremental cursor, late amendments,
 real license/utility semantic verification, BI/ACL/load/UAT NOT RUN.
 No changes to contracts, source schemas or gate.
+
+## Повторное чтение изменяемого окна / Bounded overlap synchronization
+
+M05/M06/M24. `dashspec.lab_sync` — **отдельная синтетическая репетиция**, не
+промышленное хранилище и не новый контракт. Использует те же чтения SQLite /
+опционального локального PostgreSQL и нормализацию C-05, что и предыдущие
+этапы. Исходные базы не изменяются. Локальная SQLite-копия кеша с отдельным
+application_id и версией формата хранится вне Git, не подменяет БД источников.
+
+Из корня исходников (CMD, подставить свои приватные пути):
+
+    set PYTHONPATH=src
+    python -m dashspec.lab_sync sync --profile PATH_TO_PROFILE.json --cache PATH_TO_NEW_CACHE.sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --start 2026-11-01 --end 2026-11-29 --approved-local-lab
+    python -m dashspec.lab_sync sync --profile PATH_TO_PROFILE.json --cache PATH_TO_CACHE.sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --start 2026-11-01 --end 2026-12-01 --overlap 2 --approved-local-lab
+    python -m dashspec.lab_sync status --profile PATH_TO_PROFILE.json --cache PATH_TO_CACHE.sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite
+    python -m dashspec.lab_sync export --profile PATH_TO_PROFILE.json --cache PATH_TO_CACHE.sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --fixture-out PATH_TO_NEW_FIXTURE.json --summary-out PATH_TO_NEW_SUMMARY.json
+
+PostgreSQL: вместо двух --*-file задайте `--backend postgresql
+--process-database LAB_DB1 --utility-database LAB_DB2 --user lab_reader
+--port 5432`. Ограничения loopback, префикса БД и запрета production прежние
+(драйвер psycopg не является обязательным). Операция sync требует
+--approved-local-lab; status/export не подключаются к источникам.
+
+- Контрольная точка — **конец успешно прочитанного полуоткрытого окна**,
+  не watermark изменения строк. В пределах сохранённого интервала 1–31 день
+  повторно читаются последние N дней (по умолчанию 7, максимум 31), плюс
+  новые дни. Ранее сохранённые дни остаются. Запрещены разрыв окна и обратный
+  ход контрольной точки. Явное смещение начала вперёд исключает старые дни.
+- Внутри окна строки процессов сравниваются по стабильному локальному PK и
+  хешу нормализованного исходного содержимого. Изменение версии, позднее
+  событие, исчезновение из повторного снимка различаются. Отсутствие в
+  снимке **не является доказательством удаления в исходной системе**.
+  Перемещение ключа за пределы перечитывания, приводящее к дубликату,
+  блокирует коммит; расширьте overlap для согласованной повторной проверки.
+  Поздние события вне перечитываемого окна иначе не обнаруживаются.
+- Утилиты без ключа перечитываются как мультимножество: одинаковые строки
+  сохраняют кратность, нельзя установить идентичность или индивидуальную
+  редакцию. Не выводится длительность или часовой пояс.
+- Кеш ограничен 100 000 строками на набор и 64 MiB JSON. Нормализация всей
+  сохранённой выборки выполняется после каждого чтения. Текущий каталог
+  применяется ко всему кешу; исторические редакции каталога не моделируются.
+  При сбое/лимите/ошибке проверки транзакция откатывается, предыдущий снимок
+  и контрольная точка остаются. Хеш локального профиля/источников препятствует
+  случайному повторному использованию чужого кеша. Это не защита от
+  намеренной локальной модификации; оператор отвечает за доступ к кешу.
+- По умолчанию нет автоповтора. Только для явно временной ошибки
+  локальной лаборатории разрешается --retries 1 или 2 (паузы 1/2 с).
+  Недопустимые данные, неизвестные ошибки, права и конфликт ключей не
+  повторяются автоматически. SQLite-блокировки ограничены таймаутом
+  подключения; гарантии общего времени SQL-запроса нет.
+- Журнал последних 100 попыток хранит время, категорию ошибки и агрегаты
+  изменения, но не адреса, пароли или сырые ошибки. Полный журнал версий
+  строк, реальные права, резервное восстановление и юридически значимый
+  аудит пользователя позже. Импорт status JSON в страницу локальной
+  лаборатории отображает контрольную точку, время успешной загрузки,
+  последнее событие ПО и состояние попытки; это не live-monitoring.
+  Полнота источника и фактическая задержка явно неизвестны.
+
+EN: a bounded local cache replaces the reread interval atomically, compares
+stable process IDs and utility multisets, saves a redacted attempt journal,
+and keeps the old checkpoint on failure. It is not a true modification
+watermark or complete history; old late data outside the overlap cannot be
+detected. Export remains existing C-05; PostgreSQL live tests NOT RUN.
+
+### Handoff
+
+Baseline `e818829a4195bd37d77b853ab9daa232abaec61e`, PR #2.
+ADS-01-FR-001–008 / AC-01–06,09,10,12; M24/C-11: local rehearsal only.
+335 Python tests PASS, 5 lab Node tests PASS, 7 new persistent-cache tests
+and 1 status model test. Fresh local SQLite trial: initial 28 days, 2-day
+overlap + 2 new days, 1 late row, 1 changed row, 1 extra utility occurrence.
+Final 36 361 process / 1 801 utility / 36 001 presence observations; export
+exactly equals full reread; repeat idempotent in data content.
+Real PostgreSQL/SQL Server, browser runtime, authenticated audit, live
+watermark/ACL/BI/load/UAT NOT RUN. No archive, production, contract or gate
+change.

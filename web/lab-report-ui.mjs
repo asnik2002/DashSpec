@@ -1,4 +1,4 @@
-import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv} from "./lab-report-model.mjs";
+import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus} from "./lab-report-model.mjs";
 const $=id=>document.getElementById(id),elm=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);return e};
 let lab=null,current=null,epoch=0,groupPage=0,sessionPage=0;
 const size=100;
@@ -61,4 +61,23 @@ $("filters").onsubmit=e=>{e.preventDefault();render()};
 $("export").onclick=()=>{
  if(!lab||!current?.scope||!current.report?.rows)return;
  const url=URL.createObjectURL(new Blob([labCsv(lab,current.scope)],{type:"text/csv;charset=utf-8"})),a=elm("a");a.href=url;a.download="dashspec-lab-fixture.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+
+// Local status import is independent of the selected report data.
+let statusEpoch=0;
+$("syncClear").onclick=()=>{statusEpoch++;$("syncFile").value="";$("syncTable").replaceChildren();$("syncStatus").textContent="Статус очищен / Cleared"};
+$("syncFile").onchange=async e=>{
+ const file=e.target.files[0],token=++statusEpoch;
+ $("syncTable").replaceChildren();
+ try{
+  if(!file||file.size>16384)throw Error("invalid");
+  const x=readLabSyncStatus(await file.text());if(token!==statusEpoch)return;
+  const labels={checkpoint:"Контрольная точка (не включая) / End exclusive",first_day:"Первый день / First day",
+   last_success:"Последнее успешное чтение / Last success UTC",last_attempt:"Последняя попытка / Last attempt",
+   covered_days:"Дней прочитано / Days read",retained_process_rows:"События ПО / Process rows",retained_utility_rows:"Записи утилит / Utility rows",
+   last_process_event_utc:"Последнее наблюдение ПО / Last process UTC",last_error_category:"Категория ошибки / Error category"};
+  table("syncTable",["Показатель / Item","Значение / Value"],Object.entries(x).map(([k,v])=>[labels[k],v]));
+  $("syncStatus").textContent=x.last_attempt==="failed"?"Сбой — сохранена прежняя контрольная точка / Failed; previous checkpoint retained":"Локальный снимок; полнота источника не доказана / Local snapshot; completeness unverified";
+ }catch{if(token===statusEpoch)$("syncStatus").textContent="Некорректный файл статуса / Invalid status file"}
 };

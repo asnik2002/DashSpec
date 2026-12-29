@@ -128,17 +128,22 @@ def _iso(dt):
     return dt.isoformat(timespec="milliseconds")+"Z"
 
 
-def snapshot(profile, process_file, utility_file, start, end, limit=100000):
+def read_sqlite_rows(profile, process_file, utility_file, start, end, limit=100000):
+    """Read bounded raw synthetic lab rows under independent source transactions."""
     validate_mapping(profile)
     _bounds(start, end, limit)
-    if Path(process_file).resolve() == Path(utility_file).resolve():
+    if Path(process_file).resolve() == Path(utility_file).resolve() or Path(process_file).samefile(utility_file):
         raise ContractError("independent source files required")
     with closing(_connect(process_file)) as db:
         catalog = _read(db, profile, "catalog", start, end, limit)
         process = _read(db, profile, "process", start, end, limit)
     with closing(_connect(utility_file)) as db:
         utility = _read(db, profile, "utility", start, end, limit)
-    return normalize_snapshot(catalog,process,utility,start,end)
+    return catalog,process,utility
+
+
+def snapshot(profile, process_file, utility_file, start, end, limit=100000):
+    return normalize_snapshot(*read_sqlite_rows(profile,process_file,utility_file,start,end,limit),start,end)
 
 
 def normalize_snapshot(catalog, process, utility, start, end):

@@ -83,8 +83,8 @@ def _identity(conn, expected):
         raise ContractError("lab database identity or transaction policy mismatch")
 
 
-def snapshot_postgres(profile, process_database, utility_database, user, port, start, end, limit=100000,
-                      connector=open_lab):
+def read_postgres_rows(profile, process_database, utility_database, user, port, start, end, limit=100000,
+                       connector=open_lab):
     validate_mapping(profile)
     _bounds(start,end,limit)
     for db in (process_database,utility_database): validate_target(db,user,port)
@@ -97,7 +97,12 @@ def snapshot_postgres(profile, process_database, utility_database, user, port, s
     with connector(utility_database,user,port) as conn:
         _identity(conn,utility_database)
         utility=_read(conn,profile,"utility",start,end,limit)
-    return normalize_snapshot(catalog,process,utility,start,end)
+    return catalog,process,utility
+
+
+def snapshot_postgres(profile, process_database, utility_database, user, port, start, end, limit=100000,
+                      connector=open_lab):
+    return normalize_snapshot(*read_postgres_rows(profile,process_database,utility_database,user,port,start,end,limit,connector),start,end)
 
 
 def main():

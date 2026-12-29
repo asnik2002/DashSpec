@@ -57,3 +57,20 @@ export function makeLabReport(lab,filters,view){
 }
 export function labHeat(cell,view){return heatMeasure(cell,true,view==="programs"?"concurrent":"positive")}
 export function labCsv(lab,scope){if(!scope)throw Error("No matched rows");return exportFixtureCsv(lab.data,scope,1)}
+
+// Imported redacted local cache status, never a live source-health claim.
+export function readLabSyncStatus(text){
+ if(typeof text!=="string"||text.length>16384)throw Error("Status file too large");
+ const x=JSON.parse(text),day=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ const stamp=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(v)&&Number.isFinite(Date.parse(v));
+ if(x?.scope!=="synthetic-lab"||x.production_ready!==false||![null,"completed","failed"].includes(x.last_attempt))throw Error("Invalid local cache status");
+ if(x.checkpoint===null&&x.last_success===null)return {checkpoint:null,last_success:null,last_attempt:x.last_attempt};
+ if(!day(x.checkpoint)||!day(x.first_day)||!stamp(x.last_success)||!Number.isInteger(x.covered_days)||
+    x.covered_days<1||x.covered_days>31||dayspan(x.first_day,x.checkpoint)!==x.covered_days||
+    ![x.retained_process_rows,x.retained_utility_rows].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100000)||
+    !(x.last_process_event_utc===null||stamp(x.last_process_event_utc))||
+    x.source_completeness!=="unverified"||x.utility_time_zone!=="unconfirmed"||x.source_lag_seconds!==null||
+    ![null,"temporary_source","read_or_validation_failed"].includes(x.last_error_category))throw Error("Invalid local cache status");
+ return Object.fromEntries(["checkpoint","first_day","last_success","last_attempt","covered_days","retained_process_rows",
+ "retained_utility_rows","last_process_event_utc","last_error_category"].map(k=>[k,x[k]]));
+}
