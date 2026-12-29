@@ -74,3 +74,40 @@ export function readLabSyncStatus(text){
  return Object.fromEntries(["checkpoint","first_day","last_success","last_attempt","covered_days","retained_process_rows",
  "retained_utility_rows","last_process_event_utc","last_error_category"].map(k=>[k,x[k]]));
 }
+
+// Redacted synthetic license report, calculated by the existing Python kernels.
+// Allowlist only display fields; never derive actual licenses from POLL data.
+export function readLabLicenseReport(text){
+ if(typeof text!=="string"||text.length>4*1024*1024)throw Error("License report too large");
+ const x=JSON.parse(text),day=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ if(x?.scope!=="synthetic-lab-license-report"||x.data_mode!=="fixture"||x.production_ready!==false||!day(x.as_of)||
+    ![null,"SESS-FLEX"].includes(x.seat_source)||!Array.isArray(x.rows)||x.rows.length>500)throw Error("Invalid synthetic license report");
+ const seen=new Set(),counts=["catalog_purchased","effective_capacity","days_to_expiry","observed_peak","annual_peak","half_year_peak",
+  "saturation_days","baseline_peak_30","baseline_upper_30","scenario_required","gap_annual","gap_scenario","headroom_annual"],
+  decimals=["mean_daily_peak_load_pct","forecast_mae","forecast_rmse","trend_ratio_30_183"];
+ const rows=x.rows.map(r=>{
+  if(!r||!Number.isSafeInteger(r.product_id)||seen.has(r.product_id)||!marker(r.name,"DEMO ")||
+    !["known","unknown","ambiguous","not_confirmed"].includes(r.entitlement_status)||
+    !["synthetic_scenario","baseline_only","insufficient_evidence","scenario_bound_exceeded"].includes(r.forecast_status)||
+    (r.valid_to!==null&&(!day(r.valid_to)||r.valid_to<=x.as_of))||
+    ((r.valid_to===null)!==(r.days_to_expiry===null))||
+    (r.valid_to!==null&&dayspan(x.as_of,r.valid_to)!==r.days_to_expiry)||
+    typeof r.catalog_mismatch!=="boolean"||typeof r.buffer_5pct!=="boolean"||r.support_due!==null||
+    !Number.isInteger(r.days_known_365)||r.days_known_365<0||r.days_known_365>365||
+    !Number.isInteger(r.days_known_183)||r.days_known_183<0||r.days_known_183>183||r.days_known_183>r.days_known_365||
+    counts.some(k=>r[k]!==null&&(!Number.isSafeInteger(r[k])||r[k]<0||r[k]>(k==="baseline_upper_30"?2000000000:1000000000)))||
+    decimals.some(k=>r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))||
+    (r.entitlement_status==="known")!==(r.effective_capacity!==null)||
+    (r.annual_peak!==null&&r.days_known_365!==365)||(r.half_year_peak!==null&&r.days_known_183!==183)||
+    (r.saturation_days!==null&&(r.days_known_365!==365||r.saturation_days>365))||
+    (r.scenario_required!==null&&(r.annual_peak===null||r.saturation_days===null||r.baseline_peak_30===null))||
+    (r.gap_annual!==null&&(r.effective_capacity===null||r.annual_peak===null||r.gap_annual!==Math.max(0,r.annual_peak-r.effective_capacity)))||
+    (r.gap_scenario!==null&&(r.effective_capacity===null||r.scenario_required===null||r.gap_scenario!==Math.max(0,r.scenario_required-r.effective_capacity)))||
+    (x.seat_source===null&&(r.days_known_365!==0||r.days_known_183!==0||r.observed_peak!==null||r.annual_peak!==null||r.half_year_peak!==null||
+      r.baseline_peak_30!==null||r.scenario_required!==null||r.gap_annual!==null||r.gap_scenario!==null)))throw Error("Invalid product license evidence");
+  seen.add(r.product_id);
+  return Object.fromEntries(["product_id","name","entitlement_status","forecast_status","valid_to","catalog_mismatch","buffer_5pct","support_due",
+   "days_known_365","days_known_183",...counts,...decimals].map(k=>[k,r[k]]));
+ });
+ return {as_of:x.as_of,seat_source:x.seat_source,rows};
+}

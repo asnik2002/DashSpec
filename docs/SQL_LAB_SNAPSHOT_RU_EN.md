@@ -212,3 +212,81 @@ exactly equals full reread; repeat idempotent in data content.
 Real PostgreSQL/SQL Server, browser runtime, authenticated audit, live
 watermark/ACL/BI/load/UAT NOT RUN. No archive, production, contract or gate
 change.
+
+## Учёт прав и прогноз потребности / Entitlement and demand rehearsal
+
+M08/M17/M18, synthetic lab only. Новый отчёт `dashspec.lab_license`
+считывает каталог ПО и отдельную таблицу прав в режиме чтения. Все программы
+из каталога остаются в таблице, даже если нет наблюдений. Закупленный объём
+в каталоге, действующие права и пиковый спрос не являются одним показателем.
+
+Дополнительное локальное сопоставление (только пример условных имён):
+```json
+{"scope":"synthetic-lab-license",
+ "semantics":"synthetic-per-app-concurrent-total-half-open-null-open",
+ "table":"entitlement",
+ "columns":{"id":"id","product":"product","capacity":"capacity",
+            "valid_from":"valid_from","valid_to":"valid_to"}}
+```
+
+Точные регистр и имена проверяются по метаданным, ID — одиночный PK.
+Семантика примера: одна действующая строка на приложение, общий объём
+одновременных мест, даты [начало, конец), NULL конца — открытый срок.
+Пересечения не суммируются: права неизвестны. Схема PostgreSQL берётся из
+сопоставления каталога; допускается только локальная лабораторная БД
+`dashspec_lab_*`, транзакция read-only / repeatable read. Не используйте
+пример как подтверждение физической схемы или лицензионных условий production.
+
+    python -m dashspec.lab_license --profile PATH_TO_PROFILE.json --license-mapping PATH_TO_MAPPING.json --process-file PATH_TO_PROCESS.sqlite --as-of 2026-12-01 --report-out PATH_TO_NEW_REPORT.json --approved-local-lab
+
+Для PostgreSQL замените --process-file на
+`--backend postgresql --database dashspec_lab_programs --user lab_reader`.
+Целевая промышленная СУБД остаётся SQL Server.
+
+Опциональный --seat-daily PATH_TO_FIXTURE.json принимает исключительно
+отдельный синтетический набор:
+```json
+{"scope":"synthetic-lab-seat-daily","data_mode":"fixture",
+ "source_id":"SRC-SESS","channel_id":"SESS-FLEX","unit":"concurrent_seat",
+ "rows":[{"product_id":1,"day":"2026-11-30","recorded_day":"2026-12-01",
+          "revision":1,"peak":8,"coverage":1,"day_status":"closed"}]}
+```
+- POLL и присутствие процессов не считаются выдачей мест. История 31-дневного
+  POLL-кеша не является годовой историей лицензий.
+- Год = 365 предыдущих закрытых календарных дней, полугодие = 183.
+  Максимумы публикуются только при полной истории соответствующего окна.
+  Отдельно показывается наблюдавшийся максимум неполной истории.
+  Для расчёта насыщения нужен известный положительный исторический объём прав.
+  Среднее отношение дневного пика к правам не является долей занятого времени.
+- Сценарий: максимум годового пика и 30-дневного сезонного baseline,
+  усиленного положительной тенденцией (последние/первые 30 дней полугодия).
+  При двух и более днях с дневным пиком >= 100% применяется +5% с округлением
+  вверх; это выбранное лабораторное правило, не договорная норма.
+  Дефицит = max(0, потребность - действующие права); свободный резерв отдельно.
+  При неполной истории или неизвестных необходимых правах докупка неизвестна.
+  Оплата технической поддержки не выводится из числа мест.
+- Импорт JSON в `web/lab-report.html` добавляет самостоятельную компактную
+  таблицу, без изменения существующего POLL/Gantt и промышленного API.
+  Ограничения: 500 приложений, 100 000 строк прав, 200 000 строк дневных пиков;
+  общий доступ к пулам, действительные договоры и выдача/возврат не подтверждены.
+
+EN: read-only mapped local catalogue and entitlement data; unknown or
+overlapping rights stay unknown. An independent synthetic daily concurrent-seat
+fixture supplies closed-day peaks. Complete trailing 365/183-day windows are
+required for their respective peaks. The seasonal 30-day forecast with half-year
+trend and a rounded-up 5% uplift after at least two saturated days is a scenario,
+not procurement authorization. Support renewal, shared pools, and real checkout
+evidence remain unconfirmed. Import the resulting JSON into the lab report page;
+no production API or schema changes.
+
+### Handoff — license rehearsal
+Baseline `e3163dcdc0c28abe667bd51929aa92951452405d`, PR #2.
+ADS-01-FR-001–008 / M08, M17, M18: local fixture only.
+345 Python tests PASS (10 new), 6 lab Node tests PASS (1 new incl. license model).
+Real SQLite CLI trial: six apps, five entitlement rows, 730 daily seat rows;
+both report variants accepted by JS model. Source SHA-256 unchanged.
+Known 10 seats, annual peak 10, two saturation days -> scenario 11, gap 1;
+20 seats / peak 12 -> scenario 12, gap 0. Without seat data: unknown demand.
+PostgreSQL adapter test uses mocked driver, not live PostgreSQL. SQL Server,
+browser runtime, contract confirmation, production data and Release Gate NOT RUN.
+No archive or changes to public contracts.

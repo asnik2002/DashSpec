@@ -46,3 +46,21 @@ test("redacted synchronization status rejects nonfixture and unverified claims",
  assert.equal(readLabSyncStatus(JSON.stringify(s)).private,undefined);
  for(const v of [{...s,production_ready:true},{...s,covered_days:3},{...s,source_lag_seconds:0}])assert.throws(()=>readLabSyncStatus(JSON.stringify(v)));
 });
+
+test("license report only displays separate synthetic seats and preserves unknowns",async()=>{
+ const {readLabLicenseReport}=await import("./lab-report-model.mjs");
+ const row={product_id:1,name:"DEMO CAD",catalog_purchased:12,effective_capacity:10,entitlement_status:"known",
+ forecast_status:"synthetic_scenario",valid_to:"2027-01-01",days_to_expiry:31,catalog_mismatch:true,support_due:null,
+ days_known_365:365,days_known_183:183,observed_peak:10,annual_peak:10,half_year_peak:8,saturation_days:2,
+ baseline_peak_30:8,baseline_upper_30:8,scenario_required:11,gap_annual:0,gap_scenario:1,headroom_annual:0,
+ mean_daily_peak_load_pct:80.11,forecast_mae:0,forecast_rmse:0,trend_ratio_30_183:1,buffer_5pct:true};
+ const report={scope:"synthetic-lab-license-report",data_mode:"fixture",production_ready:false,as_of:"2026-12-01",seat_source:"SESS-FLEX",rows:[row]};
+ assert.equal(readLabLicenseReport(JSON.stringify(report)).rows[0].gap_scenario,1);
+ assert.throws(()=>readLabLicenseReport(JSON.stringify({...report,seat_source:null})));
+ assert.throws(()=>readLabLicenseReport(JSON.stringify({...report,rows:[{...row,gap_scenario:99}]})));
+ assert.throws(()=>readLabLicenseReport(JSON.stringify({...report,rows:[{...row,days_known_365:364}]})));
+ const unknown={...row,days_known_365:0,days_known_183:0,observed_peak:null,annual_peak:null,half_year_peak:null,saturation_days:null,
+ baseline_peak_30:null,baseline_upper_30:null,scenario_required:null,gap_annual:null,gap_scenario:null,headroom_annual:null,
+ mean_daily_peak_load_pct:null,forecast_mae:null,forecast_rmse:null,trend_ratio_30_183:null,buffer_5pct:false,forecast_status:"insufficient_evidence"};
+ assert.equal(readLabLicenseReport(JSON.stringify({...report,seat_source:null,rows:[unknown]})).rows[0].gap_scenario,null);
+});

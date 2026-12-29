@@ -1,4 +1,4 @@
-import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus} from "./lab-report-model.mjs";
+import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus,readLabLicenseReport} from "./lab-report-model.mjs";
 const $=id=>document.getElementById(id),elm=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);return e};
 let lab=null,current=null,epoch=0,groupPage=0,sessionPage=0;
 const size=100;
@@ -80,4 +80,29 @@ $("syncFile").onchange=async e=>{
   table("syncTable",["Показатель / Item","Значение / Value"],Object.entries(x).map(([k,v])=>[labels[k],v]));
   $("syncStatus").textContent=x.last_attempt==="failed"?"Сбой — сохранена прежняя контрольная точка / Failed; previous checkpoint retained":"Локальный снимок; полнота источника не доказана / Local snapshot; completeness unverified";
  }catch{if(token===statusEpoch)$("syncStatus").textContent="Некорректный файл статуса / Invalid status file"}
+};
+
+
+// License report is an independent local evidence file; no cross-channel join.
+let licenseEpoch=0,licenseData=null,licensePage=0;
+function renderLicense(){
+ const rows=licenseData?.rows??[];
+ table("licenseTable",["ПО / Product","Каталог / Bought","Права / Capacity","До / Expires","Дней / Days","365 known","183 known",
+ "Max 365","Max 183","Пик нагрузки % / Mean daily peak","Дней ≥100%","Baseline 30","MAE","RMSE","Trend","Сценарий / Scenario","Докупить (max)","Докупить (scenario)","ТП / Support","Статус / Status"],
+ rows.slice(licensePage*size,(licensePage+1)*size).map(r=>[r.name,r.catalog_purchased,r.effective_capacity,r.valid_to,r.days_to_expiry,r.days_known_365,r.days_known_183,
+  r.annual_peak,r.half_year_peak,r.mean_daily_peak_load_pct,r.saturation_days,r.baseline_peak_30,r.forecast_mae,r.forecast_rmse,r.trend_ratio_30_183,
+  r.scenario_required===null?null:r.scenario_required+(r.buffer_5pct?" (+5%)":""),r.gap_annual,r.gap_scenario,r.support_due,
+  r.entitlement_status+" · "+r.forecast_status+(r.catalog_mismatch?" · catalog mismatch":"")]));
+ pager("licensePages",rows.length,licensePage,p=>{licensePage=p;renderLicense()});
+}
+$("licenseClear").onclick=()=>{licenseEpoch++;licenseData=null;$("licenseFile").value="";$("licenseTable").replaceChildren();$("licensePages").replaceChildren();$("licenseStatus").textContent="Отчёт очищен / Cleared"};
+$("licenseFile").onchange=async e=>{
+ const f=e.target.files[0],token=++licenseEpoch;
+ licenseData=null;$("licenseTable").replaceChildren();$("licensePages").replaceChildren();
+ try{
+  if(!f||f.size>4*1024*1024)throw Error("invalid");
+  const data=readLabLicenseReport(await f.text());if(token!==licenseEpoch)return;
+  licenseData=data;licensePage=0;renderLicense();
+  $("licenseStatus").textContent="Синтетический отчёт / Synthetic report · "+data.as_of+" · "+(data.seat_source??"seat evidence missing");
+ }catch{if(token===licenseEpoch)$("licenseStatus").textContent="Некорректный файл лицензий / Invalid license report"}
 };

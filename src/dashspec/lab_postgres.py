@@ -45,8 +45,8 @@ def open_lab(database, user, port):
         raise
 
 
-def _read(conn, profile, kind, start, end, limit):
-    m=profile[kind]
+def validate_table_mapping(conn,m,stable_key=None):
+    """Validate exact local lab table/column metadata and optionally a primary key."""
     # Exact names are bound as values, not interpolated into metadata queries.
     obj=conn.execute(
         "SELECT table_type FROM information_schema.tables WHERE table_schema=%s AND table_name=%s",
@@ -58,7 +58,7 @@ def _read(conn, profile, kind, start, end, limit):
         (m["schema"],m["table"])).fetchall()
     if not set(m["columns"].values()) <= {x["column_name"] for x in info}:
         raise ContractError("exact physical column missing")
-    if kind!="utility":
+    if stable_key is not None:
         keys=conn.execute(
             "SELECT a.attname AS column_name FROM pg_catalog.pg_index i "
             "JOIN pg_catalog.pg_class c ON c.oid=i.indrelid "
@@ -67,8 +67,13 @@ def _read(conn, profile, kind, start, end, limit):
             "JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum=k.attnum "
             "WHERE n.nspname=%s AND c.relname=%s AND i.indisprimary AND i.indisvalid "
             "ORDER BY k.ord",(m["schema"],m["table"])).fetchall()
-        if keys!=[{"column_name":m["columns"]["id"]}]:
+        if keys!=[{"column_name":stable_key}]:
             raise ContractError("single stable key required in local lab")
+
+
+def _read(conn, profile, kind, start, end, limit):
+    m=profile[kind]
+    validate_table_mapping(conn,m,m["columns"]["id"] if kind!="utility" else None)
     sql,params=select_plan(profile,kind,start,end,limit,"postgresql")
     rows=conn.execute(sql,params).fetchall()
     if len(rows)>limit:
