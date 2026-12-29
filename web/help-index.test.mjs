@@ -65,4 +65,11 @@ test("compact footer keeps the production disconnect warning and maturity toolti
  assert.ok(app.includes('snapshot:"день примера"'));
  assert.ok(app.includes('$("maturity").title=tr("provisional")'));
  assert.ok(app.includes('test?label:(lang==="en"?"synthetic data":"синтетические данные")'));
+ const start=html.indexOf('<span id="footerSourceLine">');
+ assert.ok(start>=0);
+ const end=html.indexOf('</span></div>',start);
+ const line=html.slice(start,end).replace(/<[^>]*>/g,"");
+ assert.equal(line,"синтетические данные день примера: 2026-12-26 · Промышленная БД не подключена");
+ assert.ok(app.includes('data.business_day)+" · ";$("maturity").title=tr("provisional")'));
+
 });

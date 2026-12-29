@@ -235,7 +235,7 @@ function setLanguage(){installFilterSearch();applyDimensionVisibility();refreshD
 
   document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));sourceModeNotice();
   $("title").textContent=tr(view==="overview"?"title":view);$("subtitle").textContent=tr(view==="editor"?"editorSubtitle":"reportSubtitle");
-  $("maturity").textContent=tr("snapshot")+": "+(view==="overview"?"2026-12-26":data.business_day)+" ·";$("maturity").title=tr("provisional");
+  $("maturity").textContent=tr("snapshot")+": "+(view==="overview"?"2026-12-26":data.business_day)+" · ";$("maturity").title=tr("provisional");
   for(const id of ["product","user","device"])if($(id).options.length)$(id).options[0].textContent=tr("all");
  $("channel").title=view==="overview"?(lang==="ru"?"Обзор показывает POLL и вызовы утилит раздельно":"Overview shows POLL and utility calls separately"):"";
 }
