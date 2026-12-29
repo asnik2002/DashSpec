@@ -278,7 +278,7 @@ def main():
     p.add_argument("--process-database");p.add_argument("--utility-database");p.add_argument("--user");p.add_argument("--port",type=int,default=5432)
     p.add_argument("--start");p.add_argument("--end");p.add_argument("--scan-limit",type=int,default=100000)
     p.add_argument("--batch-cap",type=int,default=10000);p.add_argument("--retained-limit",type=int,default=100000)
-    p.add_argument("--max-batches",type=int,default=1);p.add_argument("--retry-failed",action="store_true")
+    p.add_argument("--process-page-size",type=int,help="SQLite process keyset page size, default 2048; retained limits unchanged");p.add_argument("--max-batches",type=int,default=1);p.add_argument("--retry-failed",action="store_true")
     p.add_argument("--fixture-out",type=Path);p.add_argument("--summary-out",type=Path);p.add_argument("--overlap-cache",type=Path)
     p.add_argument("--approved-local-lab",action="store_true")
     a=p.parse_args()
@@ -296,9 +296,11 @@ def main():
             if len(set(protected))!=4 or any(queue.exists() and f.exists() and queue.samefile(f) for f in protected[1:]):raise ContractError("queue must be separate")
             kwargs=dict(process_file=files[0],utility_file=files[1])
             identity=binding(profile,["sqlite",*map(str,files)])
-            reader=lambda lo,hi,cap:read_sqlite_rows(profile,*files,lo,hi,cap)
+            page_size=2048 if a.process_page_size is None else a.process_page_size
+            if not _number(page_size,1,10000):raise ContractError("invalid process page size")
+            reader=lambda lo,hi,cap:read_sqlite_rows(profile,*files,lo,hi,cap,process_page_size=page_size)
         else:
-            if a.process_file or a.utility_file:raise ContractError("mixed backends")
+            if a.process_file or a.utility_file or a.process_page_size is not None:raise ContractError("mixed backends or SQLite-only process page size")
             from .lab_postgres import validate_target,read_postgres_rows
             for db in (a.process_database,a.utility_database):validate_target(db,a.user,a.port)
             if a.process_database==a.utility_database:raise ContractError("independent local sources")

@@ -86,6 +86,30 @@ class LabSnapshotTests(unittest.TestCase):
         self.assertTrue(plan.endswith("ORDER BY [time]"))
         self.assertNotIn("rowid",plan.lower())
 
+    def test_keyset_pages_with_tied_timestamps_and_overflow(self):
+        from dashspec.lab_snapshot import read_sqlite_rows
+        with sqlite3.connect(self.p) as db:
+            db.execute("UPDATE process SET time='2026-11-01 08:00:00' WHERE id=2")
+        before=[hashlib.sha256(p.read_bytes()).digest() for p in (self.p,self.u)]
+        result=read_sqlite_rows(self.profile,self.p,self.u,self.start,self.end,2)
+        self.assertEqual([r["id"] for r in result[1]],[1,2])
+        for size in (1,2,10):
+            self.assertEqual(result,read_sqlite_rows(self.profile,self.p,self.u,self.start,self.end,2,process_page_size=size))
+        with self.assertRaisesRegex(ContractError,"row cap"):
+            read_sqlite_rows(self.profile,self.p,self.u,self.start,self.end,1,process_page_size=1)
+        self.assertEqual(before,[hashlib.sha256(p.read_bytes()).digest() for p in (self.p,self.u)])
+
+    def test_keyset_plan_parameterized_for_three_dialects(self):
+        from datetime import datetime
+        cursor="2026-11-01 08:00:00"
+        for dialect,stamp in (("sqlite",cursor),("sqlserver",cursor),("postgresql",datetime.fromisoformat(cursor))):
+            sql,params=select_plan(self.profile,"process",self.start,self.end,3,dialect,after=(stamp,1))
+            self.assertIn(" OR ",sql)
+            self.assertNotIn(cursor,sql)
+            self.assertEqual(params[-3:] if dialect=="sqlserver" else params[-4:-1],(stamp,stamp,1))
+        with self.assertRaises(ContractError):
+            select_plan(self.profile,"utility",self.start,self.end,3,after=(cursor,1))
+
     def test_window_and_scope(self):
         with self.assertRaises(ContractError):
             snapshot(self.profile,self.p,self.u,self.end,self.start)

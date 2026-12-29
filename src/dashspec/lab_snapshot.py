@@ -46,12 +46,19 @@ def _bounds(start, end, limit):
         raise ContractError("explicit half-open date window (1..31 days)")
 
 
-def select_plan(profile, kind, start, end, limit=100000, dialect="sqlite"):
+def select_plan(profile, kind, start, end, limit=100000, dialect="sqlite", *, after=None):
     """Parameterized bounded read. SQL Server output is a plan only, never executed."""
     validate_mapping(profile)
     _bounds(start, end, limit)
     if kind not in FIELDS or dialect not in ("sqlite", "sqlserver", "postgresql"):
         raise ContractError("unsupported lab source or dialect")
+    if after is not None:
+        if kind != "process" or not isinstance(after, tuple) or len(after)!=2 or type(after[1]) is not int:
+            raise ContractError("process cursor requires timestamp and integer stable key")
+        if dialect=="postgresql":
+            if type(after[0]) is not datetime:raise ContractError("native PostgreSQL timestamp cursor required")
+        elif not isinstance(after[0],str):raise ContractError("text timestamp cursor required")
+        _stamp(after[0], start, end)
     m = profile[kind]
     columns = m["columns"]
     def quote(name):
@@ -66,9 +73,14 @@ def select_plan(profile, kind, start, end, limit=100000, dialect="sqlite"):
     params = [limit+1] if dialect == "sqlserver" else []
     if kind != "catalog":
         stamp = quote(columns["time"])
-        sql += f" WHERE {stamp} >= {marker} AND {stamp} < {marker} ORDER BY {stamp}"
+        sql += f" WHERE {stamp} >= {marker} AND {stamp} < {marker}"
         params.extend((datetime.combine(start,datetime.min.time()),datetime.combine(end,datetime.min.time()))
                       if dialect=="postgresql" else (start.isoformat(),end.isoformat()))
+        if after is not None:
+            key=quote(columns["id"])
+            sql += f" AND ({stamp} > {marker} OR ({stamp} = {marker} AND {key} > {marker}))"
+            params.extend((after[0],after[0],after[1]))
+        sql += f" ORDER BY {stamp}"
         if kind == "process":
             sql += ", " + quote(columns["id"])
     else:
@@ -90,7 +102,7 @@ def _connect(path):
     return db
 
 
-def _read(db, profile, kind, start, end, limit):
+def _read(db, profile, kind, start, end, limit, *, process_page_size=None):
     m = profile[kind]
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=? COLLATE BINARY", (m["table"],)).fetchone()
     if not exists:
@@ -100,6 +112,28 @@ def _read(db, profile, kind, start, end, limit):
         raise ContractError("exact physical column missing")
     if kind != "utility" and [r["name"] for r in info if r["pk"]] != [m["columns"]["id"]]:
         raise ContractError("single stable key required in local lab")
+    if kind=="process" and process_page_size is not None:
+        if type(process_page_size) is not int or not 1<=process_page_size<=10000:
+            raise ContractError("bounded process page size required (1..10000)")
+        rows=[];after=None
+        # Same read-only transaction. The extra row is a sentinel, not a
+        # silent truncation; timestamp+stable id handles equal timestamps.
+        while True:
+            size=min(process_page_size,limit-len(rows)+1)
+            sql,params=select_plan(profile,kind,start,end,size,after=after)
+            # select_plan normally asks for one extra row; here the page
+            # budget already includes the global overflow sentinel.
+            page=[dict(row) for row in db.execute(sql,(*params[:-1],size))]
+            if len(rows)+len(page)>limit:
+                raise ContractError("row cap exceeded: narrow the date window")
+            if page:
+                cursor=(page[-1]["time"],page[-1]["id"])
+                if type(cursor[0]) is not str or type(cursor[1]) is not int:
+                    raise ContractError("stable integer process cursor required")
+                _stamp(cursor[0],start,end)
+                if cursor==after:raise ContractError("nonadvancing process cursor")
+                rows.extend(page);after=cursor
+            if len(page)<size:return rows
     sql, params = select_plan(profile, kind, start, end, limit)
     rows = [dict(row) for row in db.execute(sql, params)]
     if len(rows) > limit:
@@ -128,7 +162,7 @@ def _iso(dt):
     return dt.isoformat(timespec="milliseconds")+"Z"
 
 
-def read_sqlite_rows(profile, process_file, utility_file, start, end, limit=100000):
+def read_sqlite_rows(profile, process_file, utility_file, start, end, limit=100000, *, process_page_size=None):
     """Read bounded raw synthetic lab rows under independent source transactions."""
     validate_mapping(profile)
     _bounds(start, end, limit)
@@ -136,7 +170,7 @@ def read_sqlite_rows(profile, process_file, utility_file, start, end, limit=1000
         raise ContractError("independent source files required")
     with closing(_connect(process_file)) as db:
         catalog = _read(db, profile, "catalog", start, end, limit)
-        process = _read(db, profile, "process", start, end, limit)
+        process = _read(db, profile, "process", start, end, limit,process_page_size=process_page_size)
     with closing(_connect(utility_file)) as db:
         utility = _read(db, profile, "utility", start, end, limit)
     return catalog,process,utility

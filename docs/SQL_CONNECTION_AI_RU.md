@@ -324,3 +324,39 @@ metadata-only результатом SQL wizard и явно согласован
 границы описаны в docs/SQL_LAB_SNAPSHOT_RU_EN.md. Не направлять эти команды
 на корпоративный сервер или реальные записи; REVIEW не является
 допуском ни к SQL Server, ни к загрузке. Промышленные права/схема не изменены.
+
+## Встроенная справка — предметный указатель и подключение (RU/EN)
+
+В Справке вкладка «А–Я» / «A–Z» теперь показывает предметный индекс
+из отдельных терминов, а не повторяет названия разделов. Поиск в этой
+вкладке фильтрует термины; повторно использованные термины объединяют
+ссылки на подходящие статьи справа. Поиск по тексту в «Содержании»
+и избранное остаются отдельными режимами; экспорт автономной HTML-справки
+имеет алфавитные термины с переходами к статьям. Примеры SQL остаются
+внутри статьи SQL-консоли, не образуют десятки строк в указателе.
+
+Новая группа «Подключение к БД» содержит десять статей RU/EN:
+порядок работы; исходные реквизиты; ODBC/TLS; локальная проверка;
+связь и метаданные; сопоставление полей; сохранение профиля и ревизий;
+preflight и проверка дрейфа; диагностика ошибок с ответственными;
+локальная лаборатория и условия согласования production-чтения.
+Команды в справке относятся к установленному проверенному кандидату,
+примеры реквизитов условные. Справка не выполняет их, не запрашивает
+секреты, не выдаёт разрешений и не открывает соединение.
+Статусная строка компактнее: источник синтетических данных, день
+примера, предупреждение об отсутствии промышленной БД; предварительность
+дня сохранена в подсказке и самих данных.
+
+EN: a curated, localized one-word subject index links to existing articles,
+with distinct full-text search and bookmarks. The offline HTML export has
+working article anchors. Ten bilingual database-connection articles document
+the two-source workflow, diagnostics, mapping, revisions and safe preflight.
+Help never runs a command or grants access.
+
+Handoff M26/M13/M24/M05/M06: baseline
+884f49b6ba70eecff515c9059fb2489c6d21297d, draft PR #2.
+ADS-01-FR-001/008, ADS-02-FR-010, MS-01-AC-11/15.
+392 Python tests PASS (+2), 82 available targeted Node tests PASS
+(including eight new subject-index/guide checks and SQL help tests).
+Chromium executable missing (launcher exit 127): browser rendering NOT RUN.
+Real corporate SQL, PostgreSQL, Windows ACL and production integration NOT RUN.

@@ -479,3 +479,27 @@ sensitive-content checks PASS for the nine candidate paths. Next: bounded
 keyset streaming within a day, persistent multi-window retention,
 quarantine evidence, actual approved PostgreSQL/SQL Server rehearsal and
 browser acceptance. No production readiness or Release Gate change.
+
+### Keyset pages within a batch — 29.12.2026
+
+The existing SQLite lab batch CLI now reads process events using
+(time, integer stable ID) as a composite keyset in a single read-only source
+transaction. Default page size 2048, optional `--process-page-size 1..10000`
+on `lab_batch` SQLite commands. No OFFSET, no fake utility ID; utility
+and catalogue reads remain bounded as before. The global overflow sentinel
+still blocks rows beyond the existing batch limit. No per-page persistent
+checkpoint: an incomplete batch restarts as one unit. Retained rows still
+accumulate within the bounded snapshot; this is not constant-memory or
+multi-year streaming. SQL Server and PostgreSQL keyset query plans are
+parameterized and tested, not enabled for live execution by this change.
+
+Actual synthetic SQLite rehearsal: 36,360 process rows, 1,800 utility rows,
+6 catalogue rows; direct read equality with 2048-row pages, unchanged
+SHA-256 for both sources. One measured direct-read run 0.069 s full-window
+versus 0.106 s paged; this is not a speed improvement or production
+benchmark. Index on source time/key, data distribution, and query planner
+affect page cost; no source indexes created or edited. Four separate
+batches completed through existing queue CLI, 1,612 ms committed time,
+checkpoint 2026-12-01; exported fixture and summary exactly equal the
+prior direct-verified result. Same timestamp at page boundary and global
+overflow tests PASS. Real SQL Server/PostgreSQL execution remains NOT RUN.

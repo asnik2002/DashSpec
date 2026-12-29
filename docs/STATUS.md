@@ -288,3 +288,18 @@ Final integrated pilot kit Linux/Python loopback smoke PASS (125 files; temporar
 
 ### 28.12.2026 — M12/M13/M25 независимый аудит и оптимизация
 Baseline 3aa3f13, all 320 blobs and tree verified. Four focused changes: bounded Gantt minute deltas, ASCII single-star wildcard fast path, selective JSON/CSV export, worker messageerror handling. 299 Python + 548 Node PASS (+4 Node from baseline), 149 JS/MJS syntax and repository/sensitive checks PASS. Paired timings and limitations in docs/performance/BENCHMARK_BEFORE_AFTER.md; browser/SQL acceptance NOT RUN, G0–G5 BLOCKED. No task or visualization promoted to VERIFIED/accepted.
+
+## Кандидат M26/M13/M05/M06/M24 — предметный указатель, подключение и keyset (29.12.2026)
+
+Продолжение draft PR #2 от 884f49b6ba70eecff515c9059fb2489c6d21297d.
+Справка: отдельный однословный предметный индекс RU/EN, переходы к
+статьям, полнотекстовый поиск отдельно, индекс в HTML-экспорте;
+10 новых статей подключения двух БД, компактный footer с сохранённым
+предупреждением. SQLite lab_batch: составной курсор (time, stable ID)
+внутри существующего пакета, лимит сохранён; параметризованные планы
+PG/T-SQL без исполнения. 392 Python и 82 доступных целевых Node tests
+PASS. Фактический локальный цикл 38 160 событий, четыре пакета,
+экспорт идентичен прямой выборке; SHA-256 источников неизменны.
+Browser/реальный SQL Server/PG/ACL/CI/UAT NOT RUN; G0–G5 BLOCKED.
+Следующий технический этап: многомесячное сохранение/возобновление
+с ограниченной памятью и согласованные real-DB испытания.
