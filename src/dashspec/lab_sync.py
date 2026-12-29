@@ -105,11 +105,11 @@ def _reconcile(old,catalog,process,utility,start,end,refresh,limit,stamp):
     return state,fixture,summary,stats
 
 
-def _open(path):
+def _open(path,*,new_only=False):
     path=Path(path)
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ContractError("local cache must be a regular file")
-    if not path.exists():
+    if new_only or not path.exists():
         fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
         os.close(fd)
         db=sqlite3.connect(path,timeout=5)

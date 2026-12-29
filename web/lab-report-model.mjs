@@ -211,3 +211,36 @@ export function readLabCompatReport(text){
  if(x.status!==status)throw Error("Invalid overall state");
  return {status,backend:x.backend,sources};
 }
+
+// Local batch queue checkpoint; never a live server monitor or coverage claim.
+export function readLabBatchStatus(text){
+ if(typeof text!=="string"||text.length>128*1024)throw Error("Batch status too large");
+ const x=JSON.parse(text),states=["READY","PAUSED","BLOCKED","COMPLETE"];
+ if(x?.scope!=="synthetic-lab-batch"||x.production_ready!==false||x.source_completeness!=="unverified"||!states.includes(x.status)||
+    !validDay(x.start)||!validDay(x.end_exclusive)||dayspan(x.start,x.end_exclusive)<1||dayspan(x.start,x.end_exclusive)>31||
+    !boundedCount(x.batches_total,31)||x.batches_total<1||!boundedCount(x.batches_completed,x.batches_total)||
+    !boundedCount(x.read_limit,100000)||x.read_limit<1||!boundedCount(x.retained_limit,100000)||x.retained_limit<1||
+    !Array.isArray(x.tasks)||x.tasks.length!==x.batches_total||!boundedCount(x.elapsed_committed_ms,31*86400000))throw Error("Invalid batch status");
+ let previous=x.start,p=0,u=0,expectedP=0,expectedU=0;
+ const tasks=x.tasks.map((t,i)=>{
+  if(t?.start!==previous||!validDay(t.end_exclusive)||dayspan(t.start,t.end_exclusive)<1||t.end_exclusive>x.end_exclusive||
+     !boundedCount(t.process_rows,x.read_limit)||!boundedCount(t.utility_rows,x.read_limit)||!boundedCount(t.attempts,3)||
+     (i<x.batches_completed?t.status!=="done"||t.attempts===0:
+       i===x.batches_completed?!["pending","failed"].includes(t.status)||(t.status==="pending")!==(t.attempts===0):t.status!=="pending"||t.attempts!==0))throw Error("Invalid task");
+  previous=t.end_exclusive;expectedP+=t.process_rows;expectedU+=t.utility_rows;
+  if(i<x.batches_completed){p+=t.process_rows;u+=t.utility_rows}
+  return Object.fromEntries(["start","end_exclusive","process_rows","utility_rows","attempts","status"].map(k=>[k,t[k]]));
+ });
+ const state=x.batches_completed===tasks.length?"COMPLETE":tasks[x.batches_completed].status==="failed"?"BLOCKED":x.batches_completed?"PAUSED":"READY";
+ const checkpoint=x.batches_completed?tasks[x.batches_completed-1].end_exclusive:null;
+ const errorCodes=["temporary_source","source_read_failed","plan_count_changed","catalog_changed","validation_failed","cache_byte_cap"];
+ const rate=x.elapsed_committed_ms?Math.round((p+u)*100000/x.elapsed_committed_ms)/100:null;
+ if(previous!==x.end_exclusive||x.checkpoint!==checkpoint||x.status!==state||x.process_rows!==p||x.utility_rows!==u||
+    x.expected_process_rows!==expectedP||x.expected_utility_rows!==expectedU||Math.max(expectedP,expectedU)>x.retained_limit||
+    (rate===null?x.committed_rows_per_second!==null:!Number.isFinite(x.committed_rows_per_second)||Math.abs(x.committed_rows_per_second-rate)>0.011)||
+    (state==="BLOCKED"?x.last_attempt!=="failed"||!errorCodes.includes(x.last_error_category):
+      x.last_error_category!==null||x.last_attempt!==(state==="READY"?null:"done")))throw Error("Invalid checkpoint");
+ return {status:state,start:x.start,end_exclusive:x.end_exclusive,checkpoint,batches_total:tasks.length,batches_completed:x.batches_completed,
+  process_rows:p,utility_rows:u,expected_process_rows:expectedP,expected_utility_rows:expectedU,
+  elapsed_committed_ms:x.elapsed_committed_ms,committed_rows_per_second:x.committed_rows_per_second,last_error_category:x.last_error_category,tasks};
+}

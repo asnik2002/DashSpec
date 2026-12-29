@@ -399,3 +399,83 @@ table has a stable key and one declared FK. Both CLI JSON results accepted
 by JS models. PostgreSQL tests use mock driver; real PostgreSQL/SQL Server,
 production metadata/rows, browser execution, actual large history load,
 integrated ACL/Release Gate NOT RUN. No archive or production changes.
+
+## Исполнение пакетного плана / Durable batch execution
+
+Новый CLI `python -m dashspec.lab_batch` исполняет допустимый план
+`lab_quality` в отдельной локальной SQLite-очереди. Используются тот же
+профиль, синтетические источники и аналитическое ядро, что и у `lab_sync`.
+Обязательные общие параметры для каждой команды (SQLite):
+
+    --profile PATH_TO_LAB_PROFILE.json --queue PATH_TO_NEW_QUEUE.sqlite --backend sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --approved-local-lab
+
+Для loopback PostgreSQL вместо файлов указываются
+`--backend postgresql --process-database NAME --utility-database NAME --user USER --port 5432`.
+К общим параметрам добавьте действие и соответствующие параметры:
+
+| Действие | Параметры | Результат |
+| --- | --- | --- |
+| init | --start 2026-11-01 --end 2026-12-01 --batch-cap 10000 | Свежая проверка качества и новая очередь |
+| run | --max-batches 1 | Следующий пакет, сохранение контрольной точки |
+| run | --max-batches 4 | До четырёх следующих пакетов |
+| status | | Обезличенное состояние без чтения источников |
+| run | --retry-failed | Явная повторная попытка первого заблокированного пакета, до трёх попыток всего |
+| export | --fixture-out NEW_FIXTURE.json --summary-out NEW_SUMMARY.json | Только COMPLETE; новые файлы |
+| handoff | --overlap-cache NEW_OVERLAP.sqlite | Только COMPLETE; новый кэш lab_sync, без повторного чтения |
+
+Каждый успешный пакет атомарно фиксирует данные и checkpoint (верхняя
+исключительная дата). После остановки следующий вызов продолжает с первого
+незавершённого пакета. При ошибке прежний checkpoint сохраняется, а очередь
+BLOCKED до явного retry. При изменении наблюдавшегося количества, каталога
+после первого пакета или обнаружении повторного ключа процесс останавливается.
+Не менять профиль/источники между вызовами; существующую очередь или
+overlap-кэш не перезаписывать. После handoff использовать обычный
+`lab_sync sync` с теми же профилем, источниками и новым кэшем, задавая
+перекрытие и следующий допустимый интервал. Исходная очередь сохраняется без изменений.
+Импорт JSON от init/run/status в новый блок страницы `web/lab-report.html`
+показывает процент, checkpoint, попытки, количества и безопасную категорию
+ошибки. Локальная страница не запускает сервер, не меняет подключение или C-05.
+
+Ограничения: до 31 дня/31 пакета, до 100 000 накопленных строк каждой
+таблицы, до 64 MiB сериализованного снимка. Каждое действие читает
+ограниченный снимок; это не потоковая многолетняя загрузка. Скорость
+считает строки успешных пакетов на их суммарное измеренное время
+(без init/export, междузапусковых пауз и неудачных попыток). Изменение
+данных без изменения количества не всегда выявляется; независимые БД
+не образуют единого транзакционного снимка, completeness остаётся
+unverified, production_ready=false. Контрольная сумма кэша выявляет
+случайное повреждение, но не заменяет криптографическую аутентификацию.
+
+EN: initialize a fresh quality-approved, bounded synthetic lab queue;
+run one or more contiguous batches, inspect redacted status, and explicitly
+retry a blocked batch (three attempts total). A successful transaction
+commits snapshot and checkpoint together. Resume after interruption without
+discarding completed batches. Export only a complete queue or hand it off
+to a new existing-engine overlap cache, without rereading the sources.
+Import status JSON into the lab report UI. No source writes, no global
+cross-database consistency proof, no production connector or readiness claim.
+Limits: 31 days/batches, 100,000 retained rows per table, 64 MiB snapshot.
+
+### Verification — 29.12.2026
+
+Actual local SQLite rehearsal, four separate CLI run invocations:
+9,696 + 9,696 + 9,696 + 7,272 process rows and
+480 + 480 + 480 + 360 utility rows. Final checkpoint 2026-12-01.
+All 38,160 source records reconciled; exported fixture and summary exactly
+equal the direct full-window snapshot (36,000 C-05 presence slots).
+Both source SHA-256 hashes unchanged; all five status reports accepted by
+the JS model. Handoff created a separate overlap cache with no source reread.
+Measured successful batch time 1,755 ms (21,744 rows/s), excluding initial
+quality scan, export and inter-command pauses; not a production benchmark.
+Live PostgreSQL/SQL Server, corporate source metadata, browser acceptance
+and production-scale loading remain NOT RUN.
+
+Handoff: M05/M06/M24, ADS-01-FR-001–003/008, MS-01-AC-11/15.
+Baseline 64e46f9d71ce8356b07fce8f57f523382504b731, draft PR #2.
+390 Python tests PASS (+11), 13 targeted Node tests PASS (+1);
+atomic rollback on progress write failure, explicit retry cap, two worker
+serialization, exact incremental overlap handoff checked. Repository and
+sensitive-content checks PASS for the nine candidate paths. Next: bounded
+keyset streaming within a day, persistent multi-window retention,
+quarantine evidence, actual approved PostgreSQL/SQL Server rehearsal and
+browser acceptance. No production readiness or Release Gate change.

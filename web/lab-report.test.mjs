@@ -95,3 +95,20 @@ test("compatibility import exposes logical fields not raw source metadata",async
  assert.throws(()=>readLabCompatReport(JSON.stringify({...report,sources:{...report.sources,programs:{...source,local_stable_key_declared:false}}})));
  assert.throws(()=>readLabCompatReport(JSON.stringify({...report,sources:{...report.sources,programs:{...source,fields:{}}}})));
 });
+
+test("batch status only admits contiguous committed checkpoint and redacted progress",async()=>{
+ const {readLabBatchStatus}=await import("./lab-report-model.mjs");
+ const s={scope:"synthetic-lab-batch",production_ready:false,source_completeness:"unverified",status:"PAUSED",
+  start:"2026-11-01",end_exclusive:"2026-11-03",checkpoint:"2026-11-02",batches_total:2,batches_completed:1,
+  read_limit:10,retained_limit:100,process_rows:9,utility_rows:1,expected_process_rows:12,expected_utility_rows:3,
+  elapsed_committed_ms:1000,committed_rows_per_second:10,last_attempt:"done",last_error_category:null,
+  tasks:[{start:"2026-11-01",end_exclusive:"2026-11-02",process_rows:9,utility_rows:1,status:"done",attempts:1,private:"secret"},
+         {start:"2026-11-02",end_exclusive:"2026-11-03",process_rows:3,utility_rows:2,status:"pending",attempts:0}]};
+ const r=readLabBatchStatus(JSON.stringify(s));
+ assert.equal(r.batches_completed,1);assert.equal(r.tasks[0].private,undefined);
+ for(const change of [{checkpoint:"2026-11-03"},{status:"COMPLETE"},{process_rows:12},{committed_rows_per_second:99},{production_ready:true}]){
+  assert.throws(()=>readLabBatchStatus(JSON.stringify({...s,...change})));
+ }
+ const blocked={...s,status:"BLOCKED",last_attempt:"failed",last_error_category:"plan_count_changed",tasks:[s.tasks[0],{...s.tasks[1],status:"failed",attempts:1}]};
+ assert.equal(readLabBatchStatus(JSON.stringify(blocked)).last_error_category,"plan_count_changed");
+});

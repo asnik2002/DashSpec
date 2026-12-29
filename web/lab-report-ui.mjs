@@ -1,4 +1,4 @@
-import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus,readLabLicenseReport,readLabQualityReport,readLabCompatReport} from "./lab-report-model.mjs";
+import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus,readLabLicenseReport,readLabQualityReport,readLabCompatReport,readLabBatchStatus} from "./lab-report-model.mjs";
 const $=id=>document.getElementById(id),elm=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);return e};
 let lab=null,current=null,epoch=0,groupPage=0,sessionPage=0;
 const size=100;
@@ -109,14 +109,14 @@ $("licenseFile").onchange=async e=>{
 
 function diagnosticImport(prefix,read,draw,ids){
  let serial=0;
- const clear=()=>{for(const id of ids)$(id).replaceChildren()};
+ const clear=()=>{for(const id of ids)$(id).replaceChildren();if(prefix==="batch")$("batchProgress").hidden=true};
  $(prefix+"Clear").onclick=()=>{serial++;clear();$(prefix+"File").value="";$(prefix+"Status").textContent="Очищено / Cleared"};
  $(prefix+"File").onchange=async e=>{
   const token=++serial,f=e.target.files?.[0];clear();
   try{
    if(!f||f.size>128*1024)throw Error("invalid");
    const r=read(await f.text());if(token!==serial)return;
-   draw(r);$(prefix+"Status").textContent=r.backend+" · "+r.status+" · synthetic / production NOT RUN";
+   draw(r);$(prefix+"Status").textContent=(r.backend?r.backend+" · ":"")+r.status+" · synthetic / production NOT RUN";
   }catch{if(token===serial){clear();$(prefix+"Status").textContent="Некорректный отчёт / Invalid report"}}
  };
 }
@@ -131,3 +131,11 @@ diagnosticImport("quality",readLabQualityReport,r=>{
 diagnosticImport("compat",readLabCompatReport,r=>{
  table("compatTable",["Источник / Source","Поле / Field","Статус / Status","Причина / Reason"],Object.entries(r.sources).flatMap(([d,s])=>[[d,"Ключ / Key",s.status,s.reason??("stable key: "+s.local_stable_key_declared+" · declared FK: "+s.local_declared_foreign_keys)],...Object.entries(s.fields??{}).map(([k,v])=>[d,k,v.status,v.reason])]));
 },["compatTable"]);
+
+diagnosticImport("batch",readLabBatchStatus,r=>{
+ const progress=$("batchProgress");progress.max=r.batches_total;progress.value=r.batches_completed;progress.hidden=false;
+ table("batchSummary",["Пакеты / Batches","Контрольная точка / Checkpoint","Процессы / Processes","Утилиты / Utilities","Строк/с / Rows/s","Ошибка / Error"],
+  [[r.batches_completed+" / "+r.batches_total,r.checkpoint,r.process_rows+" / "+r.expected_process_rows,r.utility_rows+" / "+r.expected_utility_rows,r.committed_rows_per_second,r.last_error_category]]);
+ table("batchTable",["Начало / Start","До / End exclusive","План процессов / Process","План утилиты / Utility","Попытки / Attempts","Статус / Status"],
+  r.tasks.map(t=>[t.start,t.end_exclusive,t.process_rows,t.utility_rows,t.attempts,t.status]));
+},["batchSummary","batchTable"]);
