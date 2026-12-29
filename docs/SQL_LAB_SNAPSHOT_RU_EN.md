@@ -290,3 +290,112 @@ Known 10 seats, annual peak 10, two saturation days -> scenario 11, gap 1;
 PostgreSQL adapter test uses mocked driver, not live PostgreSQL. SQL Server,
 browser runtime, contract confirmation, production data and Release Gate NOT RUN.
 No archive or changes to public contracts.
+
+## Сравнение физических схем и контроль качества / Schema and data rehearsal
+
+M05/M06/M24: только явно согласованная локальная синтетическая лаборатория.
+Источники production не опрашиваются. MS SQL Server остаётся целевой СУБД.
+
+### 1. Сопоставление SQL Server с локальной копией
+
+Вход: существующий локальный приватный `--private-out` из sql-wizard
+(metadata_only, обе БД), а также отдельный профиль, указывающий только
+согласованные локальные таблицы. Пример условных имён:
+
+```json
+{"scope":"synthetic-lab-compat",
+ "programs":{"schema":"demo","table":"programs"},
+ "utilities":{"schema":"demo","table":"utilities"}}
+```
+
+    python -m dashspec.lab_compat --sql-review PATH_TO_PRIVATE_REVIEW.json --local-profile PATH_TO_LOCAL_PROFILE.json --backend sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --approved-local-lab
+
+Для PostgreSQL вместо файлов:
+`--backend postgresql --process-database dashspec_lab_programs --utility-database dashspec_lab_utilities --user lab_reader`.
+Используются существующие ограничения loopback/read-only/repeatable-read,
+явное имя dashspec_lab_* и таймауты. Две отдельные БД или файла обязательны.
+SQLite не имеет схем в данном режиме, имя таблицы проверяется буквально.
+SQL Server не соединяется: сравнение выполняется с уже сохранёнными метаданными.
+
+Проверки для каждого логического поля: точное физическое имя (без нечёткого
+поиска), NULL, диапазон целого, ёмкость текста, precision/scale десятичного,
+тип/точность временного поля. Смещение времени, исходная часовая зона,
+коллация, кодировки, округление, бизнес-значения и ограничения требуют
+отдельного подтверждения. Даже совместимые типы имеют REVIEW, а не PASS.
+SQLite динамическая типизация; её affinity не является доказательством
+совместимости. Проверяется объявленный одиночный непустой уникальный ключ,
+без частичного/функционального индекса. Для локальных таблиц считаются
+объявленные внешние ключи и количество маппированных полей, участвующих в них.
+Для SQL Server FK не были записаны в предыдущем wizard snapshot: NOT RUN.
+FK не выводятся из совпадения названий. Фактическое соблюдение FK не доказано.
+Каждый источник имеет отдельное состояние, отсутствующая локальная БД не
+мешает проверке доступной второй. В итоговый отчёт попадают только логические
+алиасы и категории; физические имена, данные и реквизиты не выводятся.
+Лимит метаданных 256 строк каждого набора, превышение блокирует проверку.
+
+### 2. Полная ограниченная проверка локальных таблиц
+
+    python -m dashspec.lab_quality --profile PATH_TO_EXISTING_LAB_PROFILE.json --backend sqlite --process-file PATH_TO_PROCESS.sqlite --utility-file PATH_TO_UTILITY.sqlite --start 2026-11-01 --end 2026-12-01 --limit 100000 --batch-cap 10000 --approved-local-lab
+
+Для PostgreSQL применяются те же параметры БД и пользователя, что выше.
+Используется существующий профиль synthetic-lab с catalog/process/utility.
+В отличие от обычного импорта проверка считывает ограниченные полные таблицы,
+поэтому замечает NULL/невалидную дату, которая не попала бы в SQL-фильтр.
+Если хотя бы одна таблица превышает лимит, её результат BLOCKED и количество
+не выдаётся как полное. Другая доступная таблица проверяется независимо.
+Граничный интервал 1–31 день, даты явно half-open. Проверяются:
+- каталог: тип и уникальность ID, маркеры DEMO, недопустимый объём закупки,
+  повторяющиеся имена, NULL;
+- процессы: дубли ID, нарушенные ссылки на каталог, маркеры/семантика событий,
+  некорректные timestamp, timestamp со смещением, вне окна, точные повторы и
+  повторы 5-минутного присутствия;
+- утилиты: маркеры, время, NULL, нечисловой delta, одинаковые записи (не
+  обязательно дубликаты), совпадение имени с каталогом только как подсказка.
+  Никакой выдуманной идентичности, часовой зоны, длительности или выдачи мест.
+  Если каталог не прошёл проверку, проверка ссылок/имён неизвестна.
+- наблюдения по календарным дням, включая дни с нулём наблюдений. Это не
+  подтверждение отсутствия использования, полноты или периода закрытия.
+  Coverage всегда unknown, независимые снимки не атомарны между БД.
+
+Проверка формирует предварительный пакетный план из смежных целых дней
+для существующего lab_sync, с лимитом на каждую таблицу. Если день или
+каталог превышает заданный batch-cap, либо качество не допущено, план
+не формируется. Уменьшить интервал, выбрать допустимый cap или согласовать
+более мелкий курсор; не делить/пропускать строки автоматически.
+План не выполняет загрузку, не проверяет изменение данных после снимка и
+не подтверждает полноту. Ограничение количества строк не является гарантией
+процессорного, сетевого или байтового лимита: этот режим не предназначен
+для больших production-таблиц. Потоковое чтение с составным курсором —
+отдельный следующий этап.
+
+Оба CLI выводят redacted JSON в stdout. Импортируйте его в соответствующий
+новый раздел страницы `web/lab-report.html`. Там отображаются только
+прошедшие проверку формата логические поля/статусы, количества, дни и план;
+не происходит изменения отчёта C-05 или состояния соединения.
+
+EN: compare captured SQL Server private metadata against explicit local
+SQLite or loopback PostgreSQL metadata. Require exact names, inspect nullability,
+integer/text/decimal/timestamp capacities, declared non-null unique key and
+local declared foreign keys. No actual source access or semantic equivalence
+claim. Full bounded local synthetic scans count invalid timestamps even outside
+the date predicate, invalid IDs, orphan references, repeated observations,
+NULL and identical utility occurrences. Missing evidence remains unknown.
+Contiguous whole-day advisory batch plans are based on observed counts only;
+oversized days, oversized catalogue or blocked quality prevent planning.
+Import the two redacted JSON reports in the lab UI. SQL Server/PG live tests
+and browser acceptance remain NOT RUN.
+
+### Handoff — 29.12.2026
+
+Baseline 1512d5500e74f20ad3b12c90ad6b2abfae020fd2, DRAFT PR #2.
+M05/M06/M24, ADS-01-FR-001–003/008, MS-01-AC-11/15.
+379 Python tests PASS (+17), 12 targeted Node tests PASS (+2).
+Actual SQLite full scan: 6 catalogue rows, 36 360 process rows,
+1 800 utility rows, 360 repeated presence buckets, 1 770 identical utility
+occurrences (not proven duplicates), 4 proposed batches with <=10 000 rows
+per source. SHA-256 of both sources unchanged. Separate real SQLite
+compatibility rehearsal using synthetic SQL Server metadata: each local
+table has a stable key and one declared FK. Both CLI JSON results accepted
+by JS models. PostgreSQL tests use mock driver; real PostgreSQL/SQL Server,
+production metadata/rows, browser execution, actual large history load,
+integrated ACL/Release Gate NOT RUN. No archive or production changes.

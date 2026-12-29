@@ -64,3 +64,34 @@ test("license report only displays separate synthetic seats and preserves unknow
  mean_daily_peak_load_pct:null,forecast_mae:null,forecast_rmse:null,trend_ratio_30_183:null,buffer_5pct:false,forecast_status:"insufficient_evidence"};
  assert.equal(readLabLicenseReport(JSON.stringify({...report,seat_source:null,rows:[unknown]})).rows[0].gap_scenario,null);
 });
+
+test("bounded quality report keeps unknowns and rejects coverage or false status",async()=>{
+ const {readLabQualityReport}=await import("./lab-report-model.mjs");
+ const failed={status:"BLOCKED",rows:null,coverage:null,reason:"row_cap_exceeded"};
+ const utility={status:"REVIEW",rows:2,coverage:null,declared_complete_source:false,stable_identity_declared:null,
+  nulls:Object.fromEntries(["time","product","user","device","form","function","project","role","location","version","delta"].map(k=>[k,0])),
+  checks:{invalid_markers:0,invalid_timestamp:0,offset_timestamp:0,outside_window:0,identical_utility_occurrences:1,delta_nonnumeric:0,utility_name_unmatched:null,utility_name_ambiguous:null},
+  duration:null,identity:"unconfirmed",exact_repeat_is_duplicate:false,window_rows:2,days_without_observations:1,
+  observed_day_counts:[{day:"2026-11-01",rows:2},{day:"2026-11-02",rows:0}],private:"not displayed"};
+ const report={scope:"synthetic-lab-quality",production_ready:false,scan:"full_table_bounded",backend:"sqlite",
+  start:"2026-11-01",end_exclusive:"2026-11-03",row_cap_per_table:100,status:"BLOCKED",sources:{catalog:failed,process:failed,utility},batch_plan:{status:"NOT RUN",row_cap_per_source:10,batches:[],oversized_days:[],source_completeness:"unverified"}};
+ const r=readLabQualityReport(JSON.stringify(report));
+ assert.equal(r.sources.utility.checks.identical_utility_occurrences,1);
+ assert.equal(r.sources.utility.checks.utility_name_unmatched,null);
+ assert.equal(r.sources.utility.private,undefined);
+ for(const change of [{coverage:1},{exact_repeat_is_duplicate:true},{window_rows:1},{days_without_observations:0}]){
+  assert.throws(()=>readLabQualityReport(JSON.stringify({...report,sources:{...report.sources,utility:{...utility,...change}}})));
+ }
+});
+test("compatibility import exposes logical fields not raw source metadata",async()=>{
+ const {readLabCompatReport}=await import("./lab-report-model.mjs");
+ const source={status:"REVIEW",local_stable_key_declared:true,source_mapping_complete:true,local_declared_foreign_keys:1,local_mapped_fk_columns:1,
+  source_foreign_keys:"NOT RUN",data_compatibility:"NOT RUN",fields:Object.fromEntries(["record_id","event_time","product","user","device"].map(k=>[k,{status:"REVIEW",reason:"value_domain_review",physical:"Secret"}]))};
+ const report={scope:"synthetic-lab-compatibility",backend:"postgresql",production_ready:false,status:"NOT RUN",
+  sources:{programs:source,utilities:{status:"NOT RUN",reason:"source_metadata_missing"}}};
+ const r=readLabCompatReport(JSON.stringify(report));
+ assert.equal(r.sources.programs.fields.user.physical,undefined);
+ assert.throws(()=>readLabCompatReport(JSON.stringify({...report,production_ready:true})));
+ assert.throws(()=>readLabCompatReport(JSON.stringify({...report,sources:{...report.sources,programs:{...source,local_stable_key_declared:false}}})));
+ assert.throws(()=>readLabCompatReport(JSON.stringify({...report,sources:{...report.sources,programs:{...source,fields:{}}}})));
+});

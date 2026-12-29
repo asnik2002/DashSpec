@@ -1,4 +1,4 @@
-import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus,readLabLicenseReport} from "./lab-report-model.mjs";
+import {MAX_BYTES,loadLabReport,makeLabReport,labHeat,labCsv,readLabSyncStatus,readLabLicenseReport,readLabQualityReport,readLabCompatReport} from "./lab-report-model.mjs";
 const $=id=>document.getElementById(id),elm=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);return e};
 let lab=null,current=null,epoch=0,groupPage=0,sessionPage=0;
 const size=100;
@@ -106,3 +106,28 @@ $("licenseFile").onchange=async e=>{
   $("licenseStatus").textContent="Синтетический отчёт / Synthetic report · "+data.as_of+" · "+(data.seat_source??"seat evidence missing");
  }catch{if(token===licenseEpoch)$("licenseStatus").textContent="Некорректный файл лицензий / Invalid license report"}
 };
+
+function diagnosticImport(prefix,read,draw,ids){
+ let serial=0;
+ const clear=()=>{for(const id of ids)$(id).replaceChildren()};
+ $(prefix+"Clear").onclick=()=>{serial++;clear();$(prefix+"File").value="";$(prefix+"Status").textContent="Очищено / Cleared"};
+ $(prefix+"File").onchange=async e=>{
+  const token=++serial,f=e.target.files?.[0];clear();
+  try{
+   if(!f||f.size>128*1024)throw Error("invalid");
+   const r=read(await f.text());if(token!==serial)return;
+   draw(r);$(prefix+"Status").textContent=r.backend+" · "+r.status+" · synthetic / production NOT RUN";
+  }catch{if(token===serial){clear();$(prefix+"Status").textContent="Некорректный отчёт / Invalid report"}}
+ };
+}
+diagnosticImport("quality",readLabQualityReport,r=>{
+ const rows=Object.entries(r.sources);
+ table("qualityTable",["Источник / Source","Статус / Status","Строк / Rows","В окне / In window","Дней без наблюдений / Days without observations","Ключ / Key"],rows.map(([d,s])=>[d,s.status+(s.reason?" · "+s.reason:""),s.rows,s.window_rows,s.days_without_observations,s.stable_identity_declared===null||s.stable_identity_declared===undefined?"—":s.stable_identity_declared?"Да / Yes":"Нет / No"]));
+ table("qualityChecks",["Источник / Source","Проверка / Check","Количество / Count"],rows.flatMap(([d,s])=>[...Object.entries(s.checks??{}).map(([k,v])=>[d,k,v]),...Object.entries(s.nulls??{}).map(([k,v])=>[d,"NULL · "+k,v])]));
+ table("qualityDays",["Источник / Source","Дата / Day","Наблюдения / Observations"],rows.flatMap(([d,s])=>(s.observed_day_counts??[]).map(x=>[d,x.day,x.rows])));
+ const plan=r.batch_plan;
+ table("qualityPlan",["Статус / Status","Начало / Start","До / End exclusive","Процессы / Process","Утилиты / Utility","Лимит / Cap"],plan.batches.length?plan.batches.map(b=>[plan.status,b.start,b.end_exclusive,b.process_rows,b.utility_rows,plan.row_cap_per_source]):[[plan.status,plan.oversized_days.join(", "),null,null,null,plan.row_cap_per_source]]);
+},["qualityTable","qualityChecks","qualityDays","qualityPlan"]);
+diagnosticImport("compat",readLabCompatReport,r=>{
+ table("compatTable",["Источник / Source","Поле / Field","Статус / Status","Причина / Reason"],Object.entries(r.sources).flatMap(([d,s])=>[[d,"Ключ / Key",s.status,s.reason??("stable key: "+s.local_stable_key_declared+" · declared FK: "+s.local_declared_foreign_keys)],...Object.entries(s.fields??{}).map(([k,v])=>[d,k,v.status,v.reason])]));
+},["compatTable"]);

@@ -314,3 +314,13 @@ source and UNCHANGED for the other. No archive; temporary fixture removed.
 Actual local HTTP test shows dynamic saved profile status without disclosure
 or production activation. Windows ACL, live PostgreSQL/SQL Server, browser
 acceptance, production security and Release Gate NOT RUN.
+
+### Офлайн сравнение локальной структуры и предварительная проверка качества
+Использовать `dashspec.lab_compat` с ранее сохранённым приватным
+metadata-only результатом SQL wizard и явно согласованной локальной
+синтетической SQLite/PostgreSQL копией. Использовать `dashspec.lab_quality`
+для ограниченной проверки полных локальных таблиц; даты, ключи, ссылки,
+повторы, NULL и предварительное разбиение нагрузки по дням. Команды и
+границы описаны в docs/SQL_LAB_SNAPSHOT_RU_EN.md. Не направлять эти команды
+на корпоративный сервер или реальные записи; REVIEW не является
+допуском ни к SQL Server, ни к загрузке. Промышленные права/схема не изменены.
