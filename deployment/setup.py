@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 MANIFEST = "MANIFEST.json"
 REQUIRED = {"setup.py", "INSTALL_RU.md", "pilot.example.json", "web/index.html",
-            "web/app.mjs", "web/help-index.mjs", "web/help-database.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html", "web/lab-report.html", "web/lab-report-model.mjs", "web/lab-report-ui.mjs", "src/dashspec/lab_snapshot.py", "src/dashspec/lab_postgres.py", "src/dashspec/lab_sync.py", "src/dashspec/lab_license.py", "src/dashspec/pilot_profile.py", "src/dashspec/pilot_metadata.py", "src/dashspec/lab_compat.py", "src/dashspec/lab_quality.py", "src/dashspec/lab_batch.py",
+            "web/app.mjs", "web/cooperative-work.mjs", "web/activity-status.mjs", "web/compare-report.mjs", "web/help-index.mjs", "web/help-database.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html", "web/lab-report.html", "web/lab-report-model.mjs", "web/lab-report-ui.mjs", "src/dashspec/lab_snapshot.py", "src/dashspec/lab_postgres.py", "src/dashspec/lab_sync.py", "src/dashspec/lab_license.py", "src/dashspec/pilot_profile.py", "src/dashspec/pilot_metadata.py", "src/dashspec/lab_compat.py", "src/dashspec/lab_quality.py", "src/dashspec/lab_batch.py",
             "contracts/modules.json", "docs/RELEASE_GATE.json"}
 
 def safe_path(name):

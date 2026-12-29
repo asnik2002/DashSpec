@@ -1,6 +1,7 @@
+import {drainSteps,runSteps} from "./cooperative-work.mjs";
 import {dimensionPredicate,dimensionValues} from "./dimension-filters.mjs";
 // UI projections of synthetic observations. These are NOT SQL column names or source contracts.
-import {createAgentFixture,demoProducts,demoDeviceName} from "./report-model.mjs";
+import {agentFixtureRows,demoProducts,demoDeviceName} from "./report-model.mjs";
 import {filterRows,isIndexedFixtureData} from "./model.mjs";
 import {estimatePollUsage} from "./poll-usage.mjs";
 const iso=t=>new Date(t).toISOString(),day=t=>t.slice(0,10),pad=n=>String(n).padStart(2,"0");
@@ -45,21 +46,21 @@ export function classifyDevice(device,patterns=defaultDevicePatterns()){const na
 const canonicalSources=new WeakSet(),immutableSelections=new WeakSet(),selectionCache=new WeakMap();
 const eventIndexes=new WeakMap();
 const indexedFields=["product","user","device","utility","location","project","hour"];
-function buildEventIndex(rows){
+function* eventIndexSteps(rows){
  const fields=new Map(indexedFields.map(k=>[k,new Map()])),days=new Map();
  for(let i=0;i<rows.length;i++){const r=rows[i],date=day(r.time);let dayIds=days.get(date);if(!dayIds)days.set(date,dayIds=[]);dayIds.push(i);const values={product:r.product,user:r.user,device:r.device,utility:r.utility,location:r.location,project:r.project,hour:r.time.slice(11,13)};
-  for(const key of indexedFields){const value=values[key];if(value===undefined)continue;const map=fields.get(key);let ids=map.get(value);if(!ids)map.set(value,ids=[]);ids.push(i)}
+  for(const key of indexedFields){const value=values[key];if(value===undefined)continue;const map=fields.get(key);let ids=map.get(value);if(!ids)map.set(value,ids=[]);ids.push(i)}yield "source-index";
  }
- for(const map of fields.values())for(const [key,ids] of map)map.set(key,Uint32Array.from(ids));
- const times=Uint32Array.from(rows.map((_,i)=>i));for(const [date,ids] of days)days.set(date,Uint32Array.from(ids));return {fields,days,times};
+ for(const map of fields.values())for(const [key,ids] of map){map.set(key,Uint32Array.from(ids));yield "source-index"}
+ const times=new Uint32Array(rows.length);for(let i=0;i<times.length;i++){times[i]=i;yield "source-index"}for(const [date,ids] of days){days.set(date,Uint32Array.from(ids));yield "source-index"}return {fields,days,times};
 }
 export function createSourceCatalog(){const catalog=products.map((product,i)=>Object.freeze({product,productId:"DEMO-P"+pad(i+1),version:"DEMO-1",group:groupFor(product),vendor:vendorNames[i],color:["#4ca8a5","#6b91d3","#d1a253","#a58bd4"][i%4],purchased:i===0?60:i===1?48:i===2?45:i===3?5:i===4?5:20+(i*7)%41,effective:"2025-12-27",status:"fixture-synthetic-entitlement",rules:i<exe.length?1:0}));return Object.freeze(catalog)}
-export function createSourceFixture(){
+function* sourceFixtureSteps(){
  const catalog=createSourceCatalog();
  const byExe=new Map(exe.map((e,i)=>[e,catalog[i]]));
- const processes=createAgentFixture().map((r,i)=>{
-  const p=byExe.get(r.executable_name);return {time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)};
- });
+ const processes=[];let i=0;for(const r of agentFixtureRows()){
+  const p=byExe.get(r.executable_name);processes.push({time:r.sample_time,product:p.product,group:p.group,version:p.version,event:"ProcessSeen",activity:null,foreground:null,cpu:r.cpu_percent,user:r.user_name,account:"DEMO\\"+r.user_name,device:r.computer_name,process:r.executable_name,path:"C:\\DemoSoftware\\"+r.executable_name,window:null,source:"POLL / fixture",productId:p.productId,eventId:"fixture-agent-"+i++,batch:"DEMO-BATCH-"+day(r.sample_time),received:iso(Date.parse(r.sample_time)+600000),date:day(r.sample_time)});yield "source-process";
+ }
  // Independent examples of utility launch events. Never infer from process polling.
  const utilityNames=["Экспорт PDF","Проверка модели","Экспорт Excel","Проверка чертежа","Обновление спецификации","Отчёт по трубопроводам","Проверка коллизий","Экспорт Word","Проверка атрибутов","Сверка спецификаций","Экспорт IFC","Проверка координат","Пакетная печать","Проверка ссылок","Аудит модели","Обновление штампов"];
  const utilities=[];const start=Date.UTC(2025,11,27);
@@ -67,17 +68,19 @@ export function createSourceFixture(){
   const t=start+d*86400000+(7+((j*j+d*3)%13))*3600000+((d*13+j*7)%60)*60000;
   if(d===364&&new Date(t).getUTCHours()>=10)continue;
   const i=(d*3+j*5+Math.floor(j/7))%products.length;
-  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j+Math.floor(j/3))%utilityNames.length],device:demoDeviceName(1+(d*11+j)%48),version:"DEMO-1"});
+  utilities.push({time:iso(t),product:products[i],location:"DEMO-LOC-"+pad(1+(d+j)%4),project:"DEMO-PROJECT-"+pad(1+(d*2+j)%6),user:"DEMO-U"+pad(1+(d*7+j*3)%36),utility:utilityNames[(d*5+j+Math.floor(j/3))%utilityNames.length],device:demoDeviceName(1+(d*11+j)%48),version:"DEMO-1"});yield "source-utilities";
  }
  const rules=exe.map((e,i)=>({product:products[i],type:"executable-example",value:e,comment:"fixture-only",status:"fixture"}));
  const vendors=[...new Set(vendorNames)].sort().map((vendor,i)=>({code:"DEMO-V"+pad(i+1),vendor,status:"fixture",products:catalog.filter(p=>p.vendor===vendor).length}));
  const directory=Array.from({length:36},(_,i)=>({user:"DEMO-U"+pad(i+1),department:"DEMO-DEPT-"+pad(1+i%4),location:"DEMO-LOC-"+pad(1+i%4)}));
  const licenseSamples=[];
- for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const rental=i===1,lowUse=i===0||i===2,insideRental=d>=249&&d<=270;const used=rental&&!insideRental?0:Math.floor(p.purchased*((d*13+h*7+i*11)%(lowUse?20:rental?35:96))/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"})}}
- for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list)Object.freeze(row);Object.freeze(list)}
+ for(let d=0;d<365;d++)for(let h=8;h<18;h++){if(d===364&&h>=10)continue;for(const [i,p] of catalog.entries()){const rental=i===1,lowUse=i===0||i===2,insideRental=d>=249&&d<=270;const used=rental&&!insideRental?0:Math.floor(p.purchased*((d*13+h*7+i*11)%(lowUse?20:rental?35:96))/100);licenseSamples.push({time:iso(start+d*86400000+h*3600000),product:p.product,used,capacity:p.purchased,source:"DEMO synthetic license sample"});yield "source-licenses"}}
+ for(const list of [processes,utilities,catalog,rules,vendors,directory,licenseSamples]){for(const row of list){Object.freeze(row);yield "source-freeze"}Object.freeze(list)}
  const result=Object.freeze({data_mode:"fixture",processes,utilities,products:catalog,rules,vendors,directory,licenseSamples});
- canonicalSources.add(result);eventIndexes.set(processes,buildEventIndex(processes));eventIndexes.set(utilities,buildEventIndex(utilities));return result;
+ eventIndexes.set(processes,yield* eventIndexSteps(processes));eventIndexes.set(utilities,yield* eventIndexSteps(utilities));canonicalSources.add(result);return result;
 }
+export function createSourceFixture(){return drainSteps(sourceFixtureSteps())}
+export function createSourceFixtureAsync(options){return runSteps(sourceFixtureSteps(),options)}
 export function filterEvents(rows,f,local={}){
  if(!Array.isArray(rows)||!validDay(f.from)||!validDay(f.to)||f.from>f.to)throw Error("Invalid event filter");
  const global=[["product",f.product],["user",f.user],["device",f.device]].filter(([,v])=>v),extra=["utility","location","project","hour","product","user","device"].map(k=>[k,local[k]]).filter(([,v])=>v);

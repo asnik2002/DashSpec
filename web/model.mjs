@@ -1,3 +1,4 @@
+import {drainSteps,runSteps} from "./cooperative-work.mjs";
 import {dimensionValues,dimensionPredicate,validDimension} from "./dimension-filters.mjs";
 // Offline fixture-only dashboard configuration. No server identity, SQL, or live data.
 export const channels = Object.freeze({
@@ -46,7 +47,7 @@ const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 function validDay(v){return typeof v==="string"&&dayPattern.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v}
 function validUtc(v){return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)&&validDay(v.slice(0,10))&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,19)===v.slice(0,19)}
 const nonblank=v=>typeof v==="string"&&v.trim().length>0;
-export function parseFixtures(data){
+function* validateFixtureSteps(data){
   if(!data||data.data_mode!=="fixture"||!validDay(data.business_day)||!Array.isArray(data.metrics))throw Error("Fixture only");
   const seen=new Set();
   for(const r of data.metrics){
@@ -65,10 +66,11 @@ export function parseFixtures(data){
       !Number.isInteger(r.source.revision)||r.source.revision<0||
       !(r.value===null||(typeof r.value==="number"&&Number.isFinite(r.value)&&r.value>=0))||
       (date===data.business_day&&r.day_status!=="provisional"))throw Error("Invalid fixture metric");
-    seen.add(k);
+    seen.add(k);yield "validate";
   }
   return data;
 }
+export function parseFixtures(data){return drainSteps(validateFixtureSteps(data))}
 const fixtureIndexes=new WeakMap(),dimensionIndexes=new WeakMap();
 const compareObservation=(a,b)=>a.period.from.localeCompare(b.period.from)||a.dimensions.product_id.localeCompare(b.dimensions.product_id);
 // Explicit opt-in: validated, recursively frozen fixture snapshot; no stale cache for mutable callers.
@@ -82,6 +84,27 @@ export function indexFixtureData(data){
  for(const values of byChannel.values())values.sort(compareObservation);
  fixtureIndexes.set(data,byChannel);return data;
 }
+// First navigation can validate/index the full fixture without monopolizing the UI.
+function* indexFixtureSteps(data){
+ if(fixtureIndexes.has(data))return data;
+ yield* validateFixtureSteps(data);
+ const freeze=x=>{if(x&&typeof x==="object"){for(const value of Object.values(x))freeze(value);Object.freeze(x)}};
+ const byDay=new Map(Object.keys(channels).map(c=>[c,new Map()]));
+ for(const r of data.metrics){
+  freeze(r);const days=byDay.get(r.source.channel_id),day=r.period.from.slice(0,10);
+  if(!days.has(day))days.set(day,[]);days.get(day).push(r);yield "index";
+ }
+ const byChannel=new Map();
+ for(const [channel,days] of byDay){
+  const values=[];for(const day of [...days.keys()].sort()){
+   const batch=days.get(day);batch.sort(compareObservation);
+   for(const r of batch){values.push(r);yield "sort-index"}
+  }byChannel.set(channel,values);
+ }
+ Object.freeze(data.metrics);for(const [key,value] of Object.entries(data))if(key!=="metrics")freeze(value);
+ Object.freeze(data);fixtureIndexes.set(data,byChannel);return data
+}
+export function indexFixtureDataAsync(data,options){return runSteps(indexFixtureSteps(data),options)}
 export function filterRows(data,{channel,product,user,device,from,to}){
   if(typeof channel!=="string"||!Object.hasOwn(channels,channel)||[product,user,device].some(v=>!validDimension(v))||!validDay(from)||!validDay(to)||from>to)throw Error("Invalid filters");
   const predicates=[dimensionPredicate(product),dimensionPredicate(user),dimensionPredicate(device,true)];
@@ -130,7 +153,7 @@ export function compare(data,filters,a,b){
   const key=r=>JSON.stringify([r.period.from,r.period.to,r.dimensions.product_id,r.dimensions.user_id,r.dimensions.device_id,r.definition_version]);
   const byKey=new Map(right.map(r=>[key(r),r]));const pairs=[];
   for(const x of left){
-    const y=byKey.get(key(x));byKey.delete(key(x));
+    const identity=key(x),y=byKey.get(identity);byKey.delete(identity);
     const compatible=Boolean(y&&a!==b&&x.comparison_compatible&&y.comparison_compatible&&x.metric_id===y.metric_id&&x.unit===y.unit&&x.grain===y.grain&&x.source.source_id===channels[a].source&&y.source.source_id===channels[b].source&&x.source.mapping_version===y.source.mapping_version&&x.source.rule_version===y.source.rule_version&&x.authorization_context==="fixture-only"&&y.authorization_context==="fixture-only"&&typeof x.coverage==="number"&&x.coverage>0&&x.coverage<=1&&x.coverage===y.coverage&&["confirmed","provisional"].includes(x.quality)&&["confirmed","provisional"].includes(y.quality));
     pairs.push({left:x,right:y??null,compatible,delta:compatible&&x.value!==null&&y.value!==null?y.value-x.value:null});
   }

@@ -1,3 +1,4 @@
+import {drainSteps,runSteps} from "./cooperative-work.mjs";
 import {normalizeFilterPreset} from "./dimension-filters.mjs";
 import {createDailySelectionCache} from "./daily-selection-cache.mjs";
 // Deterministic, local synthetic C-05 observations. No real computer, person or license system.
@@ -9,8 +10,8 @@ export const demoProducts=Object.freeze(["AutoCAD","Revit","Civil 3D","Inventor"
 export function demoDeviceName(n,kind="PC"){const tag=n%5===0?"SPI":n%7===0?(n%2?"SPPID":"SPID"):"CAD";return "DEMO-"+tag+"-"+kind+String(n).padStart(2,"0")}
 const executableNames=["acad.exe","revit.exe","civil3d.exe","inventor.exe","sldworks.exe","ugraf.exe","cnext.exe","k3d.exe","e3d.exe","roamer.exe","tekla.exe","ansys.exe"];
 // Synthetic rows of the existing agent's five logical fields. No actual database or PC access.
-export function createAgentFixture(){
-  const last=Date.UTC(2026,11,26),rows=[];
+export function* agentFixtureRows(){
+  const last=Date.UTC(2026,11,26);
   for(let d=0;d<365;d++){
     const date=last-(364-d)*DAY,weekday=new Date(date).getUTCDay();
     for(let p=0;p<demoProducts.length;p++)for(let u=0;u<6;u++){
@@ -22,23 +23,23 @@ export function createAgentFixture(){
       for(const [start,len] of blocks)for(let i=0;i<len;i++){
         const slot=start+i;if(d===364&&slot>120)continue; // explicit fixture as-of 10:00 UTC
         const common={user_name:"DEMO-U"+String(person+1).padStart(2,"0"),executable_name:executableNames[p],sample_time:iso(date+slot*POLL_STEP),cpu_percent:(seed+i*7)%101};
-        rows.push({...common,computer_name:demoDeviceName(device+1)});
-        if(person%6===0&&i<3)rows.push({...common,computer_name:demoDeviceName(person/6+1,"VDI")});
+        yield {...common,computer_name:demoDeviceName(device+1)};
+        if(person%6===0&&i<3)yield {...common,computer_name:demoDeviceName(person/6+1,"VDI")};
       }
     }
   }
-  return rows;
 }
-export function createReportFixture(){
+export function createAgentFixture(){return [...agentFixtureRows()]}
+function* reportFixtureSteps(){
   const last=Date.UTC(2026,11,26),metrics=[];
   const row=(channel,c,dims,t,value,ref,definition="fixture-v1")=>{const provisional=day(t)===day(last);return {metric_id:c.metric,definition_version:definition,dimensions:dims,
     period:{from:iso(t),to:iso(t+POLL_STEP)},grain:"5m",value,unit:c.unit,quality:value===null?"unknown":provisional?"provisional":"confirmed",coverage:value===null?null:1,
     source:{source_id:c.source,channel_id:channel,source_record_refs:[ref],mapping_version:"fixture-v1",rule_version:definition,resolution_reason:"explicit-fixture-channel",revision:1},
     authorization_context:"fixture-only",computed_at:iso(last+10*3600000),day_status:provisional?"provisional":"closed",comparison_compatible:channel==="GUARD"||channel==="SESS-COUNT"}};
   // Presence, not PID or process count: even CPU = 0 means the executable was listed.
-  for(const [i,r] of createAgentFixture().entries()){
+  let i=0;for(const r of agentFixtureRows()){
     const p=executableNames.indexOf(r.executable_name),t=Date.parse(r.sample_time)-POLL_STEP;
-    metrics.push(row("POLL",channels.POLL,{product_id:demoProducts[p],user_id:r.user_name,device_id:r.computer_name},t,1,"fixture-agent-"+i,"fixture-poll-presence-v2"));
+    metrics.push(row("POLL",channels.POLL,{product_id:demoProducts[p],user_id:r.user_name,device_id:r.computer_name},t,1,"fixture-agent-"+i++,"fixture-poll-presence-v2"));yield "report-process";
   }
   // Other channels retain independent examples. Never infer their runtime from POLL.
   for(let d=0;d<365;d++){
@@ -48,12 +49,15 @@ export function createReportFixture(){
       for(const [k,[channel,c]] of Object.entries(channels).entries()){
         if(channel==="POLL")continue;
         const seed=(d*17+p*23+u*11+k*7)%97,value=seed%19===0?null:Math.max(0,Math.round(3+2*Math.sin(d/4+p/2)+p%4+u%3+(seed%7-3)*.7)+(k===1?1:k===2?(seed%3)-1:seed%2));
-        metrics.push(row(channel,c,{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:demoDeviceName(device+1)},t,value,"fixture-report-"+d+"-"+p+"-"+u+"-"+k));
+        metrics.push(row(channel,c,{product_id:demoProducts[p],user_id:"DEMO-U"+String(person+1).padStart(2,"0"),device_id:demoDeviceName(device+1)},t,value,"fixture-report-"+d+"-"+p+"-"+u+"-"+k));yield "report-licenses";
       }
     }
   }
-  return parseFixtures({data_mode:"fixture",business_day:day(last),metrics});
+  return {data_mode:"fixture",business_day:day(last),metrics};
 }
+export function createReportFixture(){return parseFixtures(drainSteps(reportFixtureSteps()))}
+// Validated and frozen by indexFixtureDataAsync before publication to UI.
+export function createReportFixtureAsync(options){return runSteps(reportFixtureSteps(),options)}
 const dimensions={overview:"product_id",programs:"product_id",users:"user_id",computers:"device_id",analytics:"product_id"};
 // Read-only bounded cache for indexed, frozen fixture evidence. Mutable test input bypasses cache.
 const reportCache=new WeakMap(),sharedPollSessions=new WeakMap();
@@ -89,19 +93,21 @@ function selectReportRows(data,filters){
  let cache=dailySelections.get(data);if(!cache){cache=createDailySelectionCache();dailySelections.set(data,cache)}
  const rows=[];for(let t=start;t<=end;t+=DAY){const date=day(t),key=JSON.stringify([filters.channel,filters.product,filters.user,filters.device,date]);const part=cache.select(key,()=>filterRows(data,{...filters,from:date,to:date}));for(const row of part)rows.push(row)}return rows;
 }
-export function buildReport(data,filters,view){
+export function buildReport(data,filters,view,onProgress=()=>{}){
   if(data.data_mode!=="fixture"||!Object.hasOwn(dimensions,view))throw Error("Fixture report view required");
   // Validate before any cache lookup; canonical OR scopes share one cache entry.
   filters=normalizeFilterPreset(filters);
   const bucket=cacheBucket(data),cacheKey=bucket?JSON.stringify([view,filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
-  if(bucket?.has(cacheKey)){const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}
+  if(bucket?.has(cacheKey)){onProgress("cache");const hit=bucket.get(cacheKey);bucket.delete(cacheKey);bucket.set(cacheKey,hit);diagnostics(data).hits++;return hit}
   diagnostics(data).misses++;const started=typeof performance!=="undefined"?performance.now():Date.now();
-  const rows=selectReportRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
+  onProgress("filter");const rows=selectReportRows(data,filters),dimension=dimensions[view],daily=new Map(),group=new Map(),heat=new Map(),profiles=new Map(),cross=new Map(),crossCounts=new Map(),total=acc();
   const crossDimension=view==="programs"?"user_id":["users","computers"].includes(view)?"product_id":null;
   const unique={products:new Set(),users:new Set(),computers:new Set()};
   let knownClosed=0,knownPrelim=0,unknown=0,values=[],signature=null;
   const concurrent=new Map(),crossConcurrent=new Map();const identities=new Set();const poll=filters.channel==="POLL"&&rows.every(r=>r.definition_version==="fixture-poll-presence-v2");
+  onProgress("aggregate",0,rows.length);let processed=0;
   for(const r of rows){
+    if(++processed%8192===0)onProgress("aggregate",processed,rows.length);
     const date=r.period.from.slice(0,10),name=r.dimensions[dimension];
     if(r.source.channel_id!==filters.channel||r.source.source_id!==channels[filters.channel].source||r.metric_id!==channels[filters.channel].metric||r.unit!==channels[filters.channel].unit||r.authorization_context!=="fixture-only")throw Error("Incompatible report observation");
     const endpoint=Date.parse(r.period.to),semantics=[r.definition_version,r.grain,r.source.mapping_version,r.source.rule_version,endpoint-Date.parse(r.period.from)];
@@ -131,7 +137,7 @@ export function buildReport(data,filters,view){
   const trend=days.map(date=>({date,...result(daily.get(date)??acc(),poll)}));
   // The session estimator is independent of the report group dimension. Share only for immutable evidence.
   let usage=null;
-  if(poll){
+  if(poll){onProgress("sessions");
     const sessionKey=bucket?JSON.stringify([filters.channel,filters.product,filters.user,filters.device,filters.from,filters.to]):null;
     let sessionBucket=bucket?sharedPollSessions.get(data):null;
     usage=sessionBucket?.get(sessionKey)??null;if(usage)diagnostics(data).sessionCacheHits++;
@@ -145,7 +151,7 @@ export function buildReport(data,filters,view){
     }
   }
   // Consume the existing session estimator once. Avoid retaining duplicate per-group session arrays.
-  const byGroup=new Map(),sessionByDay=new Map(),sessionByCross=new Map();
+  onProgress("matrices");const byGroup=new Map(),sessionByDay=new Map(),sessionByCross=new Map();
   if(usage)for(const s of usage.sessions){
     const [product,user,device]=JSON.parse(s.identity),dims={product_id:product,user_id:user,device_id:device},name=dims[dimension],date=s.start.slice(0,10),key=JSON.stringify([name,date]);
     byGroup.set(name,(byGroup.get(name)??0)+1);

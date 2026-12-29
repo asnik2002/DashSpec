@@ -33,6 +33,7 @@ const columnState=new Map();
 export function resetColumnFilters(){for(const state of columnState.values())state.clear()}
 export function resetTableColumnFilterScope(view,scope){columnState.delete(view+":"+scope)}
 export function hasTableRecordFilter(view,index){return (columnState.get(view+":"+index)?.size??0)>0}
+export function tableRecordFilters(view,index){return [...(columnState.get(view+":"+index)??[])]}
 export function tableRecordMatches(view,index,values){return ![...(columnState.get(view+":"+index)??[])].some(([i,q])=>!matchesColumn(values[i],q))}
 export function installTableFilters(root,lang,view,onChange=null){
   const tables=[...root.querySelectorAll("table")].filter(t=>!t.closest("[hidden]")&&t.dataset.sourceTable!=="true");
