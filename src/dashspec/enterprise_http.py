@@ -12,7 +12,28 @@ from .audit import UI_EVENTS
 
 ASSET=re.compile(r"[A-Za-z0-9_-]+\.(?:html|mjs|js|css|json)\Z")
 MIME={"html":"text/html; charset=utf-8","mjs":"text/javascript; charset=utf-8","js":"text/javascript; charset=utf-8","css":"text/css; charset=utf-8","json":"application/json"}
-def make_handler(adapter=None,web_root=None,*,test_token=None,audit=None):
+def _public_local_profile(get_status):
+    """Allowlist the optional local candidate health annotation, never map values."""
+    blocked={"status":"BLOCKED","revision":0,"sources":{
+        d:{"mapping_configured":False,"odbc_configured":False} for d in ("programs","utilities")}}
+    try:
+        raw=get_status()
+        status,revision=raw["status"],raw["revision"]
+        if (status not in ("PASS","NOT RUN","BLOCKED") or type(revision) is not int
+            or not (1<=revision<=100 if status=="PASS" else revision==0)):
+            return blocked
+        sources={}
+        for d in ("programs","utilities"):
+            item=raw["sources"][d]
+            if (type(item["mapping_configured"]) is not bool or type(item["odbc_configured"]) is not bool
+                or item["mapping_configured"]!=(status=="PASS")):
+                return blocked
+            sources[d]={"mapping_configured":item["mapping_configured"],"odbc_configured":item["odbc_configured"]}
+        return {"status":status,"revision":revision,"sources":sources}
+    except Exception:
+        return blocked
+
+def make_handler(adapter=None,web_root=None,*,test_token=None,audit=None,local_profile_status=None):
     root=Path(web_root or Path(__file__).resolve().parents[2]/"web").resolve()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -67,6 +88,8 @@ def make_handler(adapter=None,web_root=None,*,test_token=None,audit=None):
                 return
             if self.path=="/api/v1/enterprise/health":
                 data=adapter.health() if adapter else {"sql_server":"not_connected","sources":"not_verified","production_enabled":False}
+                if local_profile_status is not None:
+                    data={**data,"local_mapping":_public_local_profile(local_profile_status)}
                 self.send_body(json.dumps(data).encode("utf-8"),"application/json")
                 return
             try:
@@ -150,10 +173,10 @@ def make_handler(adapter=None,web_root=None,*,test_token=None,audit=None):
             self.send_body(path.read_bytes(),MIME[path.suffix[1:]])
     return Handler
 
-def serve(adapter=None,port=8788,web_root=None,*,test_token=None,audit=None):
+def serve(adapter=None,port=8788,web_root=None,*,test_token=None,audit=None,local_profile_status=None):
     if type(port) is not int or not 1024<=port<=65535:
         raise ValueError("invalid port")
-    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root,test_token=test_token,audit=audit)) as server:
+    with ThreadingHTTPServer(("127.0.0.1",port),make_handler(adapter,web_root,test_token=test_token,audit=audit,local_profile_status=local_profile_status)) as server:
         if audit is not None: audit.record("server_start")
         try: server.serve_forever()
         finally:

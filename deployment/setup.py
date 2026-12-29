@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 MANIFEST = "MANIFEST.json"
 REQUIRED = {"setup.py", "INSTALL_RU.md", "pilot.example.json", "web/index.html",
-            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html", "web/lab-report.html", "web/lab-report-model.mjs", "web/lab-report-ui.mjs", "src/dashspec/lab_snapshot.py", "src/dashspec/lab_postgres.py", "src/dashspec/lab_sync.py", "src/dashspec/lab_license.py",
+            "web/app.mjs", "src/dashspec/enterprise_http.py", "src/dashspec/pilot_preflight.py", "src/dashspec/pilot_diagnostics.py", "src/dashspec/pilot_wizard.py", "web/pilot-wizard.html", "web/lab-report.html", "web/lab-report-model.mjs", "web/lab-report-ui.mjs", "src/dashspec/lab_snapshot.py", "src/dashspec/lab_postgres.py", "src/dashspec/lab_sync.py", "src/dashspec/lab_license.py", "src/dashspec/pilot_profile.py", "src/dashspec/pilot_metadata.py",
             "contracts/modules.json", "docs/RELEASE_GATE.json"}
 
 def safe_path(name):
@@ -146,8 +146,11 @@ def main(argv=None):
     for label in ("check", "run"):
         p = sub.add_parser(label); p.add_argument("--port", type=port_number, default=8766)
         if label=="run": p.add_argument("--audit-dir", type=Path, default=None)
+        p.add_argument("--profile-store", type=Path)
     p = sub.add_parser("preflight")
-    p.add_argument("--mapping", type=Path, required=True); p.add_argument("--approved", action="store_true")
+    mapping_source=p.add_mutually_exclusive_group(required=True)
+    mapping_source.add_argument("--mapping", type=Path); mapping_source.add_argument("--saved-profile",action="store_true")
+    p.add_argument("--profile-store",type=Path); p.add_argument("--approved", action="store_true")
     d = sub.add_parser("sql-diagnose")
     d.add_argument("--source", choices=("programs","utilities"), required=True)
     d.add_argument("--database", required=True)
@@ -157,8 +160,17 @@ def main(argv=None):
     d.add_argument("--approved",action="store_true")
     d.add_argument("--metadata-out",type=Path)
     w = sub.add_parser("sql-wizard")
-    w.add_argument("profile",type=Path); w.add_argument("--approved",action="store_true"); w.add_argument("--private-out",type=Path)
+    w.add_argument("profile",type=Path,nargs="?"); w.add_argument("--saved-profile",action="store_true")
+    w.add_argument("--profile-store",type=Path); w.add_argument("--approved",action="store_true"); w.add_argument("--private-out",type=Path)
+    for action in ("profile-save","profile-status","profile-check","profile-restore"):
+        p=sub.add_parser(action); p.add_argument("--profile-store",type=Path)
+        if action=="profile-save":p.add_argument("--mapping",type=Path,required=True)
+        if action in ("profile-save","profile-restore"):p.add_argument("--expected-revision",type=int,required=True)
+        if action=="profile-restore":p.add_argument("--revision",type=int,required=True)
+    drift=sub.add_parser("profile-drift");drift.add_argument("--before",type=Path,required=True);drift.add_argument("--after",type=Path,required=True)
     args = parser.parse_args(argv)
+    if args.action=="sql-wizard" and bool(args.profile)==args.saved_profile:
+        parser.error("choose a profile file or --saved-profile")
     if sys.version_info < (3, 12):
         emit({"status": "BLOCKED", "stage": "python_version"}); return 2
     try:
@@ -170,12 +182,18 @@ def main(argv=None):
             install(ROOT, args.target)
             emit(dict(common, status="PASS", stage="new_installation"))
         elif args.action == "check":
+            # No network or profile mutation. Keep source configuration separate from access.
+            sys.dont_write_bytecode=True
+            sys.path.insert(0,str(ROOT/"src"))
+            from dashspec.pilot_profile import profile_status
+            store=args.profile_store or ROOT.parent/(ROOT.name+"-profile.sqlite")
+            saved=profile_status(store,ROOT)
             port_ok = local_port_available(args.port)
-            emit(dict(common, status="PASS" if port_ok else "BLOCKED", port=args.port, port_available=port_ok,
+            emit(dict(common, status="PASS" if port_ok and saved["status"]!="BLOCKED" else "BLOCKED", port=args.port, port_available=port_ok,
                       python=".".join(map(str, sys.version_info[:3])), pyodbc_available=importlib.util.find_spec("pyodbc") is not None,
-                      sql_sources="NOT RUN", gate="BLOCKED",
+                      sql_sources="NOT RUN", gate="BLOCKED", saved_mapping=saved,
                       source_configuration={d:bool(os.environ.get("DASHSPEC_"+d.upper()+"_ODBC")) for d in ("programs","utilities")}))
-            return 0 if port_ok else 2
+            return 0 if port_ok and saved["status"]!="BLOCKED" else 2
         else:
             sys.dont_write_bytecode = True
             sys.path.insert(0, str(ROOT/"src"))
@@ -184,6 +202,8 @@ def main(argv=None):
                 # environment variable cannot activate SQL from this launcher.
                 from dashspec.enterprise_http import serve
                 from dashspec.audit import AuditJournal
+                from dashspec.pilot_profile import profile_status
+                store=args.profile_store or ROOT.parent/(ROOT.name+"-profile.sqlite")
                 if not local_port_available(args.port):
                     emit(dict(common, status="BLOCKED", stage="port_in_use")); return 2
                 audit_dir=args.audit_dir or ROOT.parent/(ROOT.name+"-audit")
@@ -192,7 +212,8 @@ def main(argv=None):
                 audit=AuditJournal(audit_dir)
                 emit(dict(common, status="STARTING", url=f"http://127.0.0.1:{args.port}", sql_sources="NOT RUN"))
                 try:
-                    serve(adapter=None, port=args.port, web_root=ROOT/"web", test_token=None,audit=audit)
+                    serve(adapter=None, port=args.port, web_root=ROOT/"web", test_token=None,audit=audit,
+                          local_profile_status=lambda:profile_status(store,ROOT))
                 except KeyboardInterrupt:
                     emit(dict(common, status="STOPPED"))
                 finally:
@@ -202,14 +223,47 @@ def main(argv=None):
                 return run_cli(args,forbidden_root=ROOT,emit=emit)
             elif args.action == "sql-wizard":
                 from dashspec.pilot_wizard import run_cli
-                return run_cli(args,forbidden_root=ROOT,emit=emit)
+                mapping=None
+                if args.saved_profile:
+                    from dashspec.pilot_profile import load_profile
+                    _,mapping=load_profile(args.profile_store or ROOT.parent/(ROOT.name+"-profile.sqlite"),ROOT)
+                return run_cli(args,forbidden_root=ROOT,emit=emit,profile_data=mapping)
+            elif args.action=="profile-drift":
+                from dashspec.pilot_metadata import read_review,compare_reviews
+                result=compare_reviews(read_review(args.before,ROOT),read_review(args.after,ROOT))
+                emit(result);return 0 if result["status"]=="REVIEW" else 2
+            elif args.action.startswith("profile-"):
+                from dashspec.pilot_profile import (save_profile,restore_profile,profile_status,read_mapping,load_profile,ProfileRevisionConflict)
+                store=args.profile_store or ROOT.parent/(ROOT.name+"-profile.sqlite")
+                if args.action in ("profile-save","profile-restore"):
+                    try:
+                        if args.action=="profile-save":
+                            revision,changed=save_profile(store,read_mapping(args.mapping,ROOT),expected_revision=args.expected_revision,forbidden_root=ROOT)
+                        else:
+                            revision,changed=restore_profile(store,args.revision,expected_revision=args.expected_revision,forbidden_root=ROOT)
+                    except ProfileRevisionConflict as error:
+                        emit(dict(common,status="BLOCKED",stage=args.action,reason="revision_conflict",
+                                  current_revision=error.current_revision,automatic_retry_allowed=False,
+                                  next_step_ru="Сверить текущую версию с оператором; не перезаписывать автоматически.",sql_access="NOT RUN"));return 2
+                    emit(dict(common,status="PASS",revision=revision,changed=changed,sql_access="NOT RUN"));return 0
+                if args.action=="profile-status":
+                    result=profile_status(store,ROOT);emit(result);return 2 if result["status"]=="BLOCKED" else 0
+                # Check both ODBC profiles locally, without connecting to SQL.
+                from dashspec.pilot_wizard import run
+                revision,mapping=load_profile(store,ROOT)
+                result,_=run(mapping,approved=False)
+                result.update(revision=revision,sql_access="NOT RUN")
+                emit(result);return 0 if result["status"]=="PASS" else 2
             else:
                 if not args.approved:
                     emit(dict(common, status="BLOCKED", stage="dba_approval_required")); return 2
                 from dashspec.pilot_preflight import preflight
-                if args.mapping.stat().st_size > 65536:
-                    raise ValueError("mapping too large")
-                result = preflight(json.loads(args.mapping.read_text(encoding="utf-8")), os.environ)
+                from dashspec.pilot_profile import load_profile,read_mapping
+                if args.saved_profile:
+                    _,mapping=load_profile(args.profile_store or ROOT.parent/(ROOT.name+"-profile.sqlite"),ROOT)
+                else:
+                    mapping=read_mapping(args.mapping,ROOT)
+                result = preflight(mapping, os.environ)
                 emit(result)
                 return 0 if all(r["status"]=="PASS" for r in result["sources"].values()) else 2
         return 0

@@ -216,3 +216,101 @@ Browser smoke extended for visibility and draft navigation; Chromium executable
 absent locally (NOT RUN). Real authentication/SQL Server PostgreSQL,
 production data, rights and Release Gate NOT RUN. No production API/schema
 changes, private data, archive or main changes.
+
+## Локальная версионируемая карта двух источников / Saved source mapping
+
+M24/M02, кандидат, локальное хранение конфигурации. После экспорта
+`pilot.local.json` из раздела **Настройки → Подключения к БД**, оператор
+один раз сохраняет карту:
+
+    python setup.py profile-save --mapping PATH_TO_PRIVATE_MAP.json --expected-revision 0
+    python setup.py profile-status
+    python setup.py profile-check
+
+По умолчанию хранится в соседнем с установкой файле
+`<имя_каталога_установки>-profile.sqlite`. Это локальная конфигурация,
+не БД аналитических данных и не портирование production на SQLite.
+Для сохранения одного профиля между разными версиями установки выберите
+один утверждённый локальный путь вне Git и пакета, передавая
+`--profile-store PATH_TO_PRIVATE_PROFILE.sqlite` во всех перечисленных
+командах и в `setup.py check`, `setup.py run`, `preflight`, `sql-wizard`.
+На Windows владелец/ИТ должен проверить ACL файла и каталога; POSIX
+проверяет отсутствие доступа группы/прочих к файлу.
+Не использовать общую папку с неизвестными ACL или сетевой диск
+с неподтверждённой поддержкой блокировок SQLite.
+
+- Сохраняются только физическая карта двух источников и история до 100
+  ревизий. Пароли, строки ODBC, токены и разрешение на сетевую проверку
+  не сохраняются. Реквизиты/ODBC задаёт оператор в окружении.
+- `profile-status` проверяет локальную целостность и наличие профиля,
+  отдельно показывает наличие переменных ODBC для программ и утилит.
+  `profile-check` проверяет оба ODBC профиля и драйверы локально, без сети.
+- При изменении карты сначала проверьте текущий номер ревизии. Например,
+  `profile-save --mapping PATH_TO_UPDATED_MAP.json --expected-revision 1`.
+  Совпадающая карта не создаёт дубль. При конфликте выводится
+  `revision_conflict` и текущий номер; не повторять автоматически.
+- Возврат к карте версии 1 из текущей версии 2:
+  `profile-restore --revision 1 --expected-revision 2`. Создаётся
+  новая версия 3, история не удаляется.
+- При повреждении файла, неизвестном формате, нарушении ACL или
+  исчерпании лимита операция блокируется. Не удалять историю и не
+  исправлять файл автоматически. SHA-256 контролирует случайную
+  порчу, не подлинность и не намеренную локальную модификацию.
+  Новые файлы создаются исключительно; при аварии на первом создании
+  незавершённый файл оставляется для проверки оператором.
+- В Настройках → Подключения к БД кнопка «Проверить API» показывает
+  номер сохранённой карты и отдельно наличие ODBC-конфигурации по каждому
+  источнику. Не выводит имена БД/схем/полей, путь и секреты.
+  Это необязательное локальное дополнение существующего health-ответа
+  кандидата; production-контракты не меняются. HTTP не получает
+  полномочий сохранять/редактировать/возвращать физическую карту.
+- Сохранённую карту можно использовать, только после отдельного DBA
+  разрешения на каждый сетевой эксперимент:
+
+      python setup.py sql-wizard --saved-profile --approved --private-out PATH_TO_NEW_PRIVATE_REVIEW.json
+      python setup.py preflight --saved-profile --approved
+
+  Без `--approved` preflight не стартует; локальный sql-wizard не
+  соединяется с сервером. Профиль не включает допуск к production.
+  `setup.py run` всегда запускает демо, независимо от профиля.
+
+### Контроль изменения физической структуры
+
+Два локальных файла, ранее полученных командой sql-wizard с
+`--private-out`, проверяются без SQL соединения:
+
+    python setup.py profile-drift --before PATH_TO_OLD_PRIVATE_REVIEW.json --after PATH_TO_NEW_PRIVATE_REVIEW.json
+
+Для каждого источника отдельно сравниваются точная карта/объект, наличие
+столбцов, регистр имён, тип, длина, precision/scale, nullable и определения
+объявленных уникальных ключей (включая порядок полей).
+Структурная совместимость пересчитывается из снимков; сохранённому
+флагу review не доверяем. Изменение маппированных полей, ключей либо
+неполное сопоставление блокирует повторное применение карты; изменения
+немаппированных полей требуют REVIEW. Если нет двух снимков — NOT RUN.
+Только агрегаты и категории выходят в отчёт, без физических имён.
+UNCHANGED означает отсутствие наблюдаемого структурного дрейфа, а не
+проверку данных, временной семантики, прав или доступа.
+Не сравнивает содержимое БД и не доказывает переносимость T-SQL на PostgreSQL.
+
+EN: a private installer-managed local SQLite configuration store persists
+complete two-source mappings, with bounded immutable revision history,
+transactional compare-and-swap updates and restore-as-new-revision.
+The browser only receives a redacted health annotation; no mapping values
+or credentials and no HTTP writes. Saved profiles never preserve DBA approval
+or enable SQL access. Compare two private metadata snapshots offline to detect
+changed mapped columns/types/nullability and unique keys, independently for
+each source. Structural agreement remains REVIEW, never production admission.
+
+### Handoff — 29.12.2026
+Baseline 0c5b4013ceac20482746435d899834e38d47e506, DRAFT PR #2.
+M24/M02, MS-01-AC-11/15, ADS-01-FR-001/008: local profile revision
+control, safe reuse, separate readiness and offline metadata drift.
+362 Python tests PASS (+14); 10 targeted Node tests PASS (+1).
+Local CLI smoke with a minimal temporary test manifest: save 1, update 2,
+stale update BLOCKED, restore 3, independent missing-ODBC diagnostics,
+unapproved preflight BLOCKED, mapped nullability change BLOCKED for one
+source and UNCHANGED for the other. No archive; temporary fixture removed.
+Actual local HTTP test shows dynamic saved profile status without disclosure
+or production activation. Windows ACL, live PostgreSQL/SQL Server, browser
+acceptance, production security and Release Gate NOT RUN.

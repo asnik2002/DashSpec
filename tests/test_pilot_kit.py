@@ -63,3 +63,25 @@ class KitTests(unittest.TestCase):
         with patch.object(kit,"ROOT",self.root), patch.object(kit,"emit") as emit:
             self.assertEqual(kit.main(["sql-diagnose","--source","programs","--database","ExamplePrograms"]),2)
             self.assertEqual(emit.call_args.args[0]["stage"],"approval")
+
+    def test_saved_profile_workflow(self):
+        import os
+        private=self.root.parent/"mapping.json"
+        source=Path(__file__).resolve().parents[1]/"deployment/pilot.example.json"
+        private.write_bytes(source.read_bytes())
+        store=self.root.parent/"profile.sqlite"
+        with patch.object(kit,"ROOT",self.root),patch.object(kit,"emit") as emit,patch.dict(os.environ,{},clear=True):
+            self.assertEqual(kit.main(["profile-save","--mapping",str(private),"--expected-revision","0","--profile-store",str(store)]),0)
+            self.assertEqual(emit.call_args.args[0]["revision"],1)
+            self.assertEqual(kit.main(["profile-save","--mapping",str(private),"--expected-revision","0","--profile-store",str(store)]),2)
+            self.assertEqual(emit.call_args.args[0]["reason"],"revision_conflict")
+            self.assertEqual(emit.call_args.args[0]["current_revision"],1)
+            self.assertFalse(emit.call_args.args[0]["automatic_retry_allowed"])
+            self.assertEqual(kit.main(["profile-status","--profile-store",str(store)]),0)
+            self.assertEqual(emit.call_args.args[0]["revision"],1)
+            self.assertEqual(kit.main(["profile-check","--profile-store",str(store)]),2)
+            self.assertEqual(emit.call_args.args[0]["sql_access"],"NOT RUN")
+            self.assertEqual(kit.main(["sql-wizard","--saved-profile","--profile-store",str(store)]),2)
+            self.assertEqual(emit.call_args.args[0]["scope"],"metadata_only")
+            self.assertEqual(kit.main(["preflight","--saved-profile","--profile-store",str(store)]),2)
+            self.assertEqual(emit.call_args.args[0]["stage"],"dba_approval_required")

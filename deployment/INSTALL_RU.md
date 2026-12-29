@@ -64,3 +64,17 @@ python setup.py preflight --mapping "N:\ПО\II\pilot.local.json" --approved
 `--approved --private-out PATH_TO_NEW_PRIVATE_RESULT.json` проверяет метаданные.
 Импортируйте приватный результат в мастер для ручного сопоставления.
 Подробнее: `docs/SQL_CONNECTION_AI_RU.md`. REVIEW не включает реальную аналитику.
+
+### Повторное использование локальной карты источников
+
+После экспорта карты из Настройки → Подключения к БД, сохранить её один раз
+командой `python setup.py profile-save --mapping PATH_TO_PRIVATE_MAP.json --expected-revision 0`.
+`profile-status` выводит текущую ревизию, `profile-check` проверяет
+наличие и допустимость локальной ODBC-конфигурации каждого источника
+без сети. Сохранённая карта используется через `--saved-profile` в
+`sql-wizard` и `preflight`; DBA approval обязателен для сетевой проверки.
+Для общего пути конфигурации между версиями используйте один
+`--profile-store PATH_TO_PRIVATE_PROFILE.sqlite` вне Git и пакета,
+включая команды check/run. Восстановление через profile-restore создаёт
+новую ревизию. Запуск демо не активирует SQL. Пароли и допуски не хранятся.
+Подробнее в docs/SQL_CONNECTION_AI_RU.md (включая сравнение метаданных).

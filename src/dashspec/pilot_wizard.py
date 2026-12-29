@@ -208,18 +208,18 @@ def _outside(path,root):
     return p!=root and root not in p.parents
 
 
-def run_cli(args, *, forbidden_root, emit=None):
+def run_cli(args, *, forbidden_root, emit=None, profile_data=None):
     emit=emit or (lambda value: print(json.dumps(value,ensure_ascii=True,sort_keys=True)))
     root=forbidden_root.resolve()
     try:
-        if not _outside(args.profile,root) or args.profile.stat().st_size>65536:
+        if profile_data is None and (args.profile is None or not _outside(args.profile,root) or args.profile.stat().st_size>65536):
             raise ValueError()
         if args.approved and args.private_out is None:
             raise ValueError("approved metadata requires a private destination")
         if args.private_out is not None:
             if not args.approved or not _outside(args.private_out,root) or args.private_out.exists() or args.private_out.is_symlink() or not args.private_out.parent.is_dir():
                 raise ValueError()
-        profile=json.loads(args.profile.read_text(encoding="utf-8"))
+        profile=profile_data if profile_data is not None else json.loads(args.profile.read_text(encoding="utf-8"))
         public,private=run(profile,approved=args.approved)
         if args.private_out is not None:
             with args.private_out.open("x",encoding="utf-8") as target:
