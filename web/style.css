@@ -383,3 +383,13 @@ input[type="checkbox"]{width:13px!important;height:13px!important;min-width:13px
 .timeline-toolbar .timeline-title{font-weight:600}
 
 .pilot-mapping fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:8px 0;padding:8px;border:1px solid var(--line);min-width:0}.pilot-mapping fieldset label{display:flex;flex-direction:column;gap:3px;min-width:0}.pilot-mapping fieldset input{width:100%;min-width:0;box-sizing:border-box}.pilot-mapping button{margin:4px 5px 4px 0}
+
+/* Connection configuration is one settings section, never a dashboard panel. */
+#connectionSettings[hidden]{display:none!important}
+#connectionSettings{display:grid;gap:12px;min-width:0}
+.connection-controls{display:grid;gap:8px}
+.connection-controls p{margin:0}
+.connection-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.connection-links a{color:var(--accent);text-decoration:underline}
+#connectionSettings .pilot-mapping{margin:0}
+#connectionSettings .table-wrap{overflow:auto;max-width:100%}

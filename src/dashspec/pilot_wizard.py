@@ -38,6 +38,35 @@ NEXT = {
 }
 
 
+# Machine-readable, bounded operator handoff. Never return raw driver text,
+# hostnames, account names, or commands that alter network/security policy.
+REASON_ACTIONS = {
+    "connection_not_configured": ("IT", "configure_approved_environment", "Ask IT to configure the approved source environment; do not paste connection strings.", "ИТ: настроить утверждённое окружение источника; не передавать строки подключения."),
+    "expected_database_profile_mismatch": ("DBA", "confirm_database_identity", "Confirm the exact approved database in the profile and connection configuration.", "DBA: сверить точное имя разрешённой БД в карте и настройке подключения."),
+    "approved_driver_required": ("IT", "validate_odbc_driver", "Verify the approved SQL Server ODBC driver with IT.", "ИТ: проверить согласованный драйвер ODBC SQL Server."),
+    "configured_driver_not_installed": ("IT", "validate_odbc_driver", "Check the configured driver's installation and Python/driver architecture.", "ИТ: проверить наличие настроенного драйвера и разрядность Python/ODBC."),
+    "pyodbc_or_driver_manager_unavailable": ("IT", "validate_odbc_driver", "Check pyodbc and the ODBC driver manager locally.", "ИТ: локально проверить pyodbc и диспетчер ODBC."),
+    "odbc_driver_or_bitness": ("IT", "validate_odbc_driver", "Check ODBC driver registration and architecture; do not auto-install.", "ИТ: проверить регистрацию и разрядность ODBC; не устанавливать автоматически."),
+    "authentication": ("IT_DBA", "verify_execution_identity", "Verify the approved account and actual process identity (Windows integrated or SQL authentication); do not change credentials automatically.", "ИТ/DBA: проверить разрешённую учётную запись и фактическую личность процесса (Windows или SQL); не менять пароль автоматически."),
+    "ambiguous_authentication": ("IT", "confirm_authentication_mode", "Use exactly one approved authentication mode; no mixed Windows and SQL credentials.", "ИТ: выбрать один разрешённый режим аутентификации, не смешивать Windows и SQL."),
+    "approved_authentication_required": ("IT", "confirm_authentication_mode", "Ask IT for the approved integrated or SQL authentication configuration.", "ИТ: подтвердить разрешённую Windows- или SQL-аутентификацию."),
+    "database_access": ("DBA", "verify_database_access", "Ask DBA to verify database access for the approved identity; do not grant permissions yourself.", "DBA: проверить доступ к БД для согласованной учётной записи; самостоятельно права не выдавать."),
+    "network_or_server_connection": ("IT", "verify_approved_endpoint", "Ask IT to verify the approved endpoint, route and SQL service; no scanning or firewall changes.", "ИТ: проверить разрешённый адрес, маршрут и службу SQL; без сканирования и изменения firewall."),
+    "timeout": ("IT_DBA", "review_timeout", "Ask IT/DBA to distinguish connection latency from server load; no automatic retry.", "ИТ/DBA: отличить задержку подключения от нагрузки SQL; без автоповтора."),
+    "tls_or_certificate": ("IT", "verify_certificate", "Verify the corporate CA and SQL certificate name; preserve TLS validation.", "ИТ: проверить корпоративный CA и имя сертификата SQL; не отключать проверку TLS."),
+    "tls_required": ("IT", "verify_certificate", "Require encrypted transport; ask IT to approve the TLS configuration.", "ИТ: сохранить обязательное шифрование и согласовать TLS."),
+    "certificate_validation_required": ("IT", "verify_certificate", "Require server certificate validation; never trust an unverified certificate.", "ИТ: сохранить обязательную проверку сертификата сервера."),
+    "object_or_column_missing": ("DBA", "confirm_physical_mapping", "Confirm exact schema, object and column names and metadata visibility.", "DBA: подтвердить точные имена схемы, объекта, полей и видимость метаданных."),
+    "sql_permission_or_statement": ("DBA", "review_read_only_permissions", "Review approved metadata SELECT access and statement compatibility.", "DBA: проверить разрешённые метаданные SELECT и совместимость запроса."),
+    "application_intent_not_readonly": ("IT_DBA", "review_read_only_permissions", "Review the read-only connection policy; intent alone does not prove permissions.", "ИТ/DBA: проверить политику чтения; ApplicationIntent не подтверждает права."),
+    "dba_approval_required": ("DBA", "obtain_metadata_approval", "Obtain explicit approval before network metadata checks.", "DBA: получить явное разрешение на сетевую проверку метаданных."),
+}
+KNOWN_OTHER_REASONS = {"invalid_connection_profile", "unsupported_or_duplicate_attribute",
+                       "unclassified_driver_error", "invalid_source_or_database",
+                       "object_pair_required", "unsupported_identifier"}
+KNOWN_STAGES = set(NEXT) | {"parameters","database_metadata_only","column_metadata_only","metadata_only","projection"}
+
+
 def validate_profile(profile):
     if not isinstance(profile, dict) or set(profile) != set(DOMAINS):
         raise ValueError("exactly two source sections required")
@@ -120,8 +149,12 @@ def run(profile, *, approved=False, diagnostic=diagnose):
             target["local_only"]=True
         outcome=diagnostic(**target)
         status,stage=outcome["status"],outcome["stage"]
+        if status not in {"PASS","BLOCKED","NOT RUN","REVIEW"} or stage not in KNOWN_STAGES:
+            status,stage="BLOCKED","unclassified"
         brief={"status":status,"stage":stage}
-        if "reason" in outcome: brief["reason"]=outcome["reason"]
+        reason=outcome.get("reason")
+        if reason is not None:
+            brief["reason"]=reason if isinstance(reason,str) and (reason in REASON_ACTIONS or reason in KNOWN_OTHER_REASONS) else "unclassified_driver_error"
         details={"target":item}
         if status=="PASS" and "objects" in outcome:
             details["objects"]=outcome["objects"]
@@ -151,6 +184,12 @@ def run(profile, *, approved=False, diagnostic=diagnose):
             "local_configuration_only":"Получить разрешение DBA перед сетевой проверкой.",
             "mapping_review":"Подтвердить сопоставление, ключ, время и семантику с владельцем."
         }.get(brief["stage"],"Проверить профиль с DBA; без автоматических повторов.")
+        action=REASON_ACTIONS.get(brief.get("reason"))
+        brief.update(automatic_retry_allowed=False,production_ready=False)
+        if action:
+            brief["responsible_role"],brief["action_code"],brief["next_step"],brief["next_step_ru"]=action
+        else:
+            brief.update(responsible_role="DBA",action_code="review_metadata_stage")
         public["sources"][domain]=brief
         private["sources"][domain]=details
     public["status"]="PASS" if not approved and all(x["status"]=="PASS" for x in public["sources"].values()) else (

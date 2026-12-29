@@ -42,3 +42,22 @@ class WebFixtureTests(unittest.TestCase):
     def test_help_local_language_and_explicit_limits(self):
         html=(ROOT/"web/index.html").read_text(); app=(ROOT/"web/app.mjs").read_text()
         self.assertIn('id="helpContent"',html); self.assertIn('["Designer",',app); self.assertIn('["Конструктор",',app); self.assertNotIn("T14/T28 ·",app); self.assertIn("All data are synthetic",app); self.assertIn("renderHelp();",app)
+
+    def test_connection_controls_are_settings_only(self):
+        html=(ROOT/"web/index.html").read_text()
+        app=(ROOT/"web/app.mjs").read_text()
+        section=html.split('<dialog id="settingsDialog"',1)[1].split('</dialog>',1)[0]
+        outside=html.replace(section,"")
+        for marker in ('href="pilot-wizard.html"','href="lab-report.html"','id="enterpriseMode"','id="enterpriseDaily"','id="enterpriseCheck"','id="connectionMapping"'):
+            self.assertEqual(html.count(marker),1,marker)
+            self.assertIn(marker,section)
+            self.assertNotIn(marker,outside)
+        self.assertIn('id="connectionSettings" hidden',section)
+        self.assertIn('options=["general","connections","filtersTitle"',app)
+        self.assertIn('$("connectionSettings").hidden=settingsTarget!=="connections"',app)
+        self.assertIn('if(settingsTarget==="connections"){renderConnectionSettings();return}',app)
+        self.assertIn('connectionMap?.draft()',app)
+        self.assertIn('id="enterpriseConnection"',outside)
+        self.assertIn('id="reportSourceNotice"',outside)
+        self.assertIn('value="fixture" data-i="dbDemo"',section)
+        self.assertNotIn('localStorage.setItem("enterpriseMode"',app)

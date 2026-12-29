@@ -76,7 +76,7 @@ python setup.py sql-diagnose --source programs --database "ExamplePrograms" --sc
 
 ## 5. Согласовать карту полей
 
-Использовать существующий мастер Настройки → Общие → Мастер карты двух SQL Server источников, либо локальную копию pilot.example.json. Ничего не записывать в исходную БД. Не угадывать назначение по похожему названию.
+Использовать существующий мастер Настройки → Подключения к БД → Мастер карты двух SQL Server источников, либо локальную копию pilot.example.json. Ничего не записывать в исходную БД. Не угадывать назначение по похожему названию.
 
 | Логическое поле | Обязательно уточнить |
 |---|---|
@@ -177,3 +177,42 @@ attempt FAILED at launch: executable unavailable in environment; tool retained
 for later run, visual/runtime acceptance NOT RUN. Real SQL Server, PostgreSQL,
 corporate TLS/auth, workload, actual cursor semantics, BI, ACL and UAT NOT RUN.
 No production enablement, no schema/contract changes; Release Gate remains BLOCKED.
+
+
+## Единый раздел настройки подключения (RU/EN)
+
+В основном интерфейсе откройте **Настройки → Подключения к БД**.
+Там находятся переключатель источника трёх основных отчётов, проверка API,
+форма карты двух БД, ссылки на расширенный мастер и лабораторию, отдельный
+тестовый отчёт. Эти элементы не занимают место на страницах аналитики.
+Карта в форме сохраняется в памяти при переходах по настройкам, при смене языка
+сохраняются даже незаполненные поля. Для следующего запуска экспортируйте
+и импортируйте локальный JSON; логины, пароли и карту не сохраняйте в браузере.
+При перезапуске выбирается демо — сетевых проверок и загрузок автоматически нет.
+В строке состояния остаётся компактный признак текущего режима и состояние API,
+не утверждение, что промышленный источник подключён.
+
+В публичном результате CLI мастера для каждого источника есть
+`responsible_role`, `action_code`, локализованный `next_step`,
+`automatic_retry_allowed: false` и `production_ready: false`.
+Типовые ошибки ODBC, аутентификации Windows/SQL, доступа к базе, сети,
+таймаута, сертификата и физических имён получают разные действия оператора.
+Неизвестные причины заменяются общей категорией, без текста драйвера.
+ИИ должен выполнить только согласованные локальные проверки и передать
+проблему указанной роли; не изменять сертификаты, пароли, firewall или права.
+
+EN: Settings → Database connections centralizes controls and links. The
+in-memory mapping draft survives settings navigation and language switches.
+Save/load the mapping explicitly in a private JSON. Restart defaults to demo;
+the public CLI summary supplies bounded reason-specific IT/DBA actions and
+never permits automatic retry or production access.
+
+### Handoff — 29.12.2026
+Baseline b664ecbf4a4ba08861acb30b84e3b5433a786a37; existing DRAFT PR #2.
+M24/M02, ADS-01-FR-001/008 and MS-01-AC-11/15: central connection UI,
+preserved local draft, source-mode label, reason-specific IT/DBA diagnosis.
+Python 348 PASS (+3); targeted Node 9 PASS (+1 mapping draft test).
+Browser smoke extended for visibility and draft navigation; Chromium executable
+absent locally (NOT RUN). Real authentication/SQL Server PostgreSQL,
+production data, rights and Release Gate NOT RUN. No production API/schema
+changes, private data, archive or main changes.

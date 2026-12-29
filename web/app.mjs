@@ -44,6 +44,8 @@ Object.assign(ru,{signedChange:"Разность соседних записей
 Object.assign(en,{signedChange:"Adjacent observation difference",colorByValue:"Color by value, open outline = provisional",hexCount:"Known observation count in hexagonal bin; outline = includes provisional"});
 Object.assign(ru,{helpShort:"Справка",voice:"Голосовой ввод",close:"Закрыть",settingsSection:"Раздел настроек",general:"Общие настройки",filtersTitle:"Фильтры и период"});
 Object.assign(en,{helpShort:"Help",voice:"Voice input",close:"Close",settingsSection:"Settings section",general:"General settings",filtersTitle:"Filters and date range"});
+Object.assign(ru,{connections:"Подключения к БД",dbMode:"Источник отчётов",dbDemo:"Демо",dbTest:"SQL Server (тест)",dbModeNote:"Тестовый режим действует только для отчётов по программам, пользователям и компьютерам. Остальные страницы — демо. При перезапуске — демо; карта сохраняется отдельным локальным JSON.",dbWizard:"Мастер подключения SQL Server",dbLab:"Локальная SQL-лаборатория",dbCheck:"Проверить API",dbProductionOff:"Промышленная БД не подключена",dbTestMode:"Режим SQL Server (тест)"});
+Object.assign(en,{connections:"Database connections",dbMode:"Report source",dbDemo:"Demo",dbTest:"SQL Server (test)",dbModeNote:"Test mode applies only to software, user and computer reports. Other pages use demo data. Restart defaults to demo; save the mapping as a separate local JSON.",dbWizard:"SQL Server connection wizard",dbLab:"Local SQL lab",dbCheck:"Check API",dbProductionOff:"Production database not connected",dbTestMode:"SQL Server test mode"});
 Object.assign(ru,{sources:"Исходные данные",utilities:"По утилитам",analytics:"Аналитика ПО",utilityAnalytics:"Аналитика утилит",utilitySources:"Исходные данные утилит",agent:"Параметры агента"});
 Object.assign(en,{sources:"Source data",utilities:"By utility",analytics:"Software analytics",utilityAnalytics:"Utility analytics",utilitySources:"Utility source data",agent:"Agent parameters"});
 let sourceData;
@@ -175,8 +177,8 @@ const chartHelpRu=["Динамика показателя во времени","
 let helpSelection=0;
 const helpHistory=[];let helpHistoryIndex=-1,helpMode="contents";const helpFavorites=new Set();try{for(const x of JSON.parse(localStorage.getItem("dashspec.help.favorites")||"[]"))if(typeof x==="string")helpFavorites.add(x)}catch{}
 let helpContextRequested=false,helpTopicRequested=null;
-extraHelp.ru.push(["Мастер карт БД","Настройки → Общие: укажите утверждённые DBA имена обеих БД, схему, объект и физические колонки; загрузите или скачайте карту pilot.local.json. Пароли не вводятся, соединение не выполняется, сохранение в браузере отсутствует. Фактические метаданные проверяются отдельным setup.py preflight после разрешения DBA."]);
-extraHelp.en.push(["Database mapping wizard","General settings: enter DBA-approved database, schema, object and physical column names for both databases; import or export pilot.local.json. No credentials, connection or browser persistence. Use setup.py preflight separately after DBA approval."]);
+extraHelp.ru.push(["Мастер карт БД","Настройки → Подключения к БД: укажите утверждённые DBA имена обеих БД, схему, объект и физические колонки; загрузите или скачайте карту pilot.local.json. Пароли не вводятся, соединение не выполняется, сохранение в браузере отсутствует. Фактические метаданные проверяются отдельным setup.py preflight после разрешения DBA."]);
+extraHelp.en.push(["Database mapping wizard","Settings → Database connections: enter DBA-approved database, schema, object and physical column names for both databases; import or export pilot.local.json. No credentials, connection or browser persistence. Use setup.py preflight separately after DBA approval."]);
 extraHelp.ru.push(["Информационная безопасность — журнал аудита","В настройках «Общие» проверьте состояние локального журнала. Установщик создаёт соседний каталог -audit, либо оператор указывает --audit-dir. Записываются категории действий и результаты серверных запросов без значений фильтров, токенов, SQL, голосового текста и реквизитов БД. Идентификация пользователя не подтверждена; журнал кандидата не является промышленным аудитом. Когда лимит 4 МиБ достигнут, оператор должен архивировать журнал в соответствии с правилами ИБ. Не удаляйте записи без разрешения."]);
 extraHelp.en.push(["Information security — audit journal","Check local audit status in General settings. The installer uses a sibling -audit directory or operator-selected --audit-dir. Action categories and server request outcomes are recorded without filters, tokens, SQL, voice text or database credentials. User identity is not verified. This is not production auditing. At the 4 MiB bound the operator must archive records under approved security rules."]);
 function renderHelp(){
@@ -202,7 +204,7 @@ function setLanguage(){installFilterSearch();applyDimensionVisibility();refreshD
   document.documentElement.lang=lang;try{renderHelp()}catch(e){console.error("Help initialization failed",e);$("helpContent").textContent=String(e.message)}
   for(const [id,k] of [["openSettings","settings"],["openHelp","helpShort"],["openVoice","voice"]]){$(id).title=tr(k);$(id).setAttribute("aria-label",tr(k))}
 
-  document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));
+  document.querySelectorAll("[data-i]").forEach(node=>node.textContent=tr(node.dataset.i));sourceModeNotice();
   $("title").textContent=tr(view==="overview"?"title":view);$("subtitle").textContent=tr(view==="editor"?"editorSubtitle":"reportSubtitle");
   $("maturity").textContent=tr("snapshot")+": "+(view==="overview"?"2026-12-26":data.business_day)+" · "+tr("provisional");
   for(const id of ["product","user","device"])if($(id).options.length)$(id).options[0].textContent=tr("all");
@@ -454,12 +456,29 @@ function mirrorControl(id,caption){
   copy.onchange=()=>{original.value=copy.value;original.dispatchEvent(new Event(id==="search"?"input":"change"));};
   const l=el("label",caption);l.append(copy);return l;
 }
-let widgetSettingsTarget=null;
+let widgetSettingsTarget=null,connectionMap=null,connectionMapLanguage=null;
+function renderConnectionSettings(){
+ const host=$("connectionMapping");
+ if(connectionMapLanguage!==lang){
+   const draft=connectionMap?.draft();
+   host.replaceChildren();
+   connectionMap=renderPilotMapping(host,lang,()=>void auditAction("settings_change"),draft);
+   connectionMapLanguage=lang;
+ }
+}
+function sourceModeNotice(){
+ const test=["programs","users","computers"].includes(view)&&$("enterpriseMode").value==="test_database";
+ const label=test?tr("dbTestMode"):tr("fixture");
+ $("reportSourceNotice").textContent=label;$("sidebarSourceNotice").textContent=label;
+}
+
 function renderSettings(){
   if(!$("settingsDialog").open)return;
-  const host=$("settingsBody"),section=$("settingsNav"),options=["general","filtersTitle",...reportViews,"sources","utilities","utilityAnalytics","utilitySources","agent","catalog","editor","compare"];
+  const host=$("settingsBody"),section=$("settingsNav"),options=["general","connections","filtersTitle",...reportViews,"sources","utilities","utilityAnalytics","utilitySources","agent","catalog","editor","compare"];
   restoreEditorConfig();section.replaceChildren(...options.map(v=>{const b=el("button",tr(v));b.type="button";b.dataset.section=v;b.title=tr(v);b.classList.toggle("active",v===settingsTarget);b.setAttribute("aria-current",v===settingsTarget?"page":"false");b.onclick=()=>{widgetSettingsTarget=null;settingsTarget=v;clearError();renderSettings();installButtonTips(document,lang)};return b}));$("settingsSectionTitle").textContent=tr(settingsTarget);
   host.replaceChildren();
+  $("connectionSettings").hidden=settingsTarget!=="connections";
+  if(settingsTarget==="connections"){renderConnectionSettings();return}
   if(reportViews.has(settingsTarget)){
     const target=settingsTarget;
     if(target==="analytics"){const box=el("section",undefined,"panel"),inputs={};box.append(el("h3",lang==="ru"?"Категории компьютеров":"Computer categories"));for(const [key,values] of Object.entries(readDevicePatterns())){const label=el("label",key),input=el("input");input.value=values.join(", ");input.setAttribute("aria-label",key);inputs[key]=input;label.append(input);box.append(label)}box.append(el("p",lang==="ru"?"Подстроки через запятую, без учёта регистра. Приоритет P&ID → SPI → CAD.":"Comma-separated substrings, case-insensitive. Priority P&ID → SPI → CAD."));const save=el("button",lang==="ru"?"Сохранить правила":"Save rules"),reset=el("button",lang==="ru"?"По умолчанию":"Defaults");save.onclick=()=>{try{saveDevicePatterns(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.split(",").map(x=>x.trim()).filter(Boolean)])));render(false)}catch(e){error(e)}};reset.onclick=()=>{for(const [k,v] of Object.entries(defaultDevicePatterns()))inputs[k].value=v.join(", ")};box.append(save,reset);host.append(box)}
@@ -477,10 +496,10 @@ function renderSettings(){
     const a=el("section",undefined,"panel"),status=el("p"),check=el("button",lang==="ru"?"Проверить журнал":"Check audit journal");
     a.append(el("h3",lang==="ru"?"Информационная безопасность и журнал":"Information security and audit"),el("p",lang==="ru"?"Локальный журнал действий и запросов не содержит значений фильтров, паролей или текста голосовых команд. Личность пользователя не подтверждена. Настройка хранения выполняется оператором при запуске.":"Local action and request log excludes filter values, credentials and voice text. User identity is not verified. Storage is configured by the operator at launch."),status,check);
     status.setAttribute("role","status");
-    const refresh=async()=>{const r=await auditStatus();status.textContent=r?.enabled&&r.healthy?(lang==="ru"?"Журнал доступен; записано за запуск: ":"Journal available; records this run: ")+String(r.events_written_this_run??0):(lang==="ru"?"Журнал недоступен или не настроен. Обратитесь к оператору.":"Journal unavailable or not configured. Contact the operator.")};check.onclick=refresh;host.append(a);void refresh();renderPilotMapping(host,lang,()=>void auditAction("settings_change"));
+    const refresh=async()=>{const r=await auditStatus();status.textContent=r?.enabled&&r.healthy?(lang==="ru"?"Журнал доступен; записано за запуск: ":"Journal available; records this run: ")+String(r.events_written_this_run??0):(lang==="ru"?"Журнал недоступен или не настроен. Обратитесь к оператору.":"Journal unavailable or not configured. Contact the operator.")};check.onclick=refresh;host.append(a);void refresh();
 
     wrap.append(mirrorControl("lang",tr("language")),mirrorControl("theme",tr("theme")),mirrorControl("pageSize",tr("pageSize")));
-    host.append(wrap,el("p",lang==="ru"?"Тема и число строк вступают в силу сразу; для сохранения общего профиля используйте Сохранить в разделе конструктора. Настройки серверов, ролей и источников пока недоступны.":"Theme and row count apply immediately; use Save in the designer to persist the shared profile. Server, role and source settings are not connected."));
+    host.append(wrap,el("p",lang==="ru"?"Тема и число строк вступают в силу сразу; для сохранения общего профиля используйте Сохранить в разделе конструктора. Подключения к БД настраиваются в отдельном разделе. Промышленная авторизация пока недоступна.":"Theme and row count apply immediately; use Save in the designer to persist the shared profile. Database connections have their own section. Production authorization is not available."));
   }else if(settingsTarget==="filtersTitle"){const visibility=el("section",undefined,"panel dimension-visibility"),mode=el("select"),controls=el("div",undefined,"dimension-visibility");
     const L=(ru,en)=>lang==="ru"?ru:en;
     const period=el("select"),periodLabel=el("label",L("Период по умолчанию при запуске","Default startup period"));period.append(new Option(L("30 дней","30 days"),"30"),new Option(L("7 дней (при медленной работе)","7 days (for slower systems)"),"7"));period.value=String(defaultPeriodDays());period.onchange=()=>{try{localStorage.setItem("dashspec.defaultPeriodDays",period.value)}catch(e){error(e)}};periodLabel.append(period);host.append(periodLabel);mode.append(new Option(L("Все страницы","All pages"),"global"),new Option(L("Текущая страница","Current page"),"page"));mode.setAttribute("aria-label",L("Область настройки видимости","Visibility scope"));
@@ -573,6 +592,7 @@ function renderStartupOverview(){
 }
 let analyticsPool=null,analyticsGeneration=0,analyticsPending=false;
 function render(refreshSettings=true){
+ sourceModeNotice();
  applyDimensionVisibility();refreshDimensionPickers();
  cancelNativeReport();
  const generation=++analyticsGeneration;

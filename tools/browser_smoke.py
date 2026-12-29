@@ -26,6 +26,20 @@ def main():
             page.route("**/*",route)
             page.goto(url);page.wait_for_selector(".overview-evidence",timeout=90000)
             assert page.locator(".startup-tile").count()==20
+            for selector in ["#enterpriseMode","#enterpriseDaily",'a[href="pilot-wizard.html"]','a[href="lab-report.html"]']:
+                assert page.locator(selector).count()==1 and not page.locator(selector).is_visible()
+            page.click("#openSettings")
+            page.click("#settingsNav [data-section=connections]")
+            assert page.locator("#enterpriseMode").is_visible()
+            assert page.locator('a[href="pilot-wizard.html"]').is_visible()
+            name=page.locator("#connectionMapping input[type=text]").first
+            name.fill("ExamplePrograms")
+            page.click("#settingsNav [data-section=general]")
+            assert not page.locator("#connectionSettings").is_visible()
+            page.click("#settingsNav [data-section=connections]")
+            assert name.input_value()=="ExamplePrograms"
+            page.locator("#settingsDialog").get_by_role("button",name="Закрыть").click()
+            assert not page.locator("#enterpriseMode").is_visible()
             assert page.locator("#channel").is_disabled()
             assert "AutoCAD" in page.locator("#product").inner_text()
             page.fill("#to","2026-12-26")
@@ -78,6 +92,10 @@ def main():
             page.click("#openSettings")
             assert page.locator("#settingsDialog").is_visible()
             assert page.locator("#settingsNav [aria-current=page]").get_attribute("data-section")=="programs"
+            assert not page.locator("#connectionSettings").is_visible()
+            page.click("#settingsNav [data-section=connections]")
+            assert page.locator("#connectionMapping input[type=text]").first.input_value()=="ExamplePrograms"
+            assert page.locator("#enterpriseMode").input_value()=="fixture"
             page.click("#settingsNav [data-section=filtersTitle]")
             checks=page.locator(".dimension-visibility input[type=checkbox]")
             assert checks.count()==3

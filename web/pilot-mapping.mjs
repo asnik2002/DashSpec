@@ -18,7 +18,7 @@ export function validatePilotMapping(o){
  if(o.programs.database.toLocaleLowerCase()===o.utilities.database.toLocaleLowerCase())return "distinct_databases";
  return null;
 }
-export function renderPilotMapping(host,lang,notify=()=>{}){
+export function renderPilotMapping(host,lang,notify=()=>{},draft=null){
  const L=(ru,en)=>lang==="ru"?ru:en,el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const root=el("section");root.className="panel pilot-mapping";const area=el("div"),status=el("p");status.setAttribute("role","status");
  root.append(el("h3",L("Мастер карты двух SQL Server источников","Two SQL Server source mapping wizard")),el("p",L("Укажите утверждённые DBA физические имена. Форма не подключается к БД, не запрашивает пароль и не сохраняет карту в браузере. Экспортируйте JSON вне каталога приложения.","Enter DBA-approved physical identifiers. This form makes no database connections, asks for no password and does not store the mapping in the browser. Export JSON outside the installation folder.")),area);
@@ -29,6 +29,7 @@ export function renderPilotMapping(host,lang,notify=()=>{}){
   for(const [key,caption] of list){const label=el("label",caption),input=el("input");input.type="text";input.maxLength=128;input.autocomplete="off";input.spellcheck=false;label.append(input);box.append(label);inputs[d][key]=input}
   area.append(box);
  }
+ if(draft)for(const d of domains)for(const [k,input] of Object.entries(inputs[d]))if(typeof draft[d]?.[k]==="string")input.value=draft[d][k];
  const collect=()=>Object.fromEntries(domains.map(d=>[d,{database:inputs[d].database.value.trim(),schema:inputs[d].schema.value.trim(),object:inputs[d].object.value.trim(),columns:Object.fromEntries([...required(d),...optional(d)].filter(k=>required(d).includes(k)||inputs[d]["columns."+k].value.trim()).map(k=>[k,inputs[d]["columns."+k].value.trim()]))}]));
  const apply=o=>{for(const d of domains)for(const [k,input] of Object.entries(inputs[d]))input.value=k.startsWith("columns.")?o[d].columns[k.slice(8)]??"":o[d][k]};
  const validate=()=>{const map=collect(),error=validatePilotMapping(map);status.textContent=error?L("Проверьте обязательные поля, уникальность и допустимые имена: ","Check required fields, uniqueness and supported identifiers: ")+error:L("Формат корректен; фактический SQL-доступ не проверен.","Format valid; SQL access not verified.");return error?null:map};
@@ -37,4 +38,6 @@ export function renderPilotMapping(host,lang,notify=()=>{}){
  const save=button(L("Скачать pilot.local.json","Download pilot.local.json"),()=>{const map=validate();if(!map)return;const url=URL.createObjectURL(new Blob([JSON.stringify(map,null,2)+"\n"],{type:"application/json"}));const a=el("a");a.href=url;a.download="pilot.local.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify()});
  root.append(file,button(L("Проверить карту","Validate mapping"),validate),save,status);
  host.append(root);
+ // In-memory draft only: preserve even incomplete input when switching UI language.
+ return {draft:()=>Object.fromEntries(domains.map(d=>[d,Object.fromEntries(Object.entries(inputs[d]).map(([k,input])=>[k,input.value]))]))};
 }

@@ -95,6 +95,28 @@ class WizardTests(unittest.TestCase):
         self.assertIn("SecretField",json.dumps(private))
         self.assertEqual(public["status"],"BLOCKED")
 
+    def test_reason_specific_handoff_and_no_raw_error(self):
+        def fake(**kw):
+            return {"status":"BLOCKED","stage":"connection",
+                    "reason":"authentication" if kw["source"]=="programs" else "secret-server.example password=secret"}
+        public,_=run(profile(),approved=True,diagnostic=fake)
+        a,b=public["sources"]["programs"],public["sources"]["utilities"]
+        self.assertEqual(a["action_code"],"verify_execution_identity")
+        self.assertEqual(a["responsible_role"],"IT_DBA")
+        self.assertIn("Windows",a["next_step_ru"])
+        self.assertEqual(b["reason"],"unclassified_driver_error")
+        self.assertNotIn("secret",json.dumps(public))
+        self.assertTrue(all(not x["automatic_retry_allowed"] and not x["production_ready"] for x in (a,b)))
+    def test_connection_failure_actions_are_distinct(self):
+        for reason,action in [("tls_or_certificate","verify_certificate"),
+                              ("odbc_driver_or_bitness","validate_odbc_driver"),
+                              ("timeout","review_timeout"),
+                              ("database_access","verify_database_access"),
+                              ("network_or_server_connection","verify_approved_endpoint")]:
+            public,_=run(profile(),approved=True,diagnostic=lambda **_:{"status":"BLOCKED","stage":"connection","reason":reason})
+            self.assertEqual(public["sources"]["programs"]["action_code"],action)
+            self.assertEqual(public["status"],"BLOCKED")
+
     def test_profile_and_output_guards(self):
         p=profile();p["programs"]["object"]=None;p["programs"]["columns"]={"user":"UserName"}
         with self.assertRaises(ValueError):validate_profile(p)
