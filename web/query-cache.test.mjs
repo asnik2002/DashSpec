@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {createQueryCache} from "./query-cache.mjs";import {execute} from "./query-engine.mjs";
+test("bounded LRU cache",()=>{const c=createQueryCache({maxEntries:2,maxCells:10}),r={headers:["x"],rows:[[1]]};c.set("a",r);c.set("b",r);assert.equal(c.get("a"),r);c.set("c",r);assert.equal(c.get("b"),undefined);assert.equal(c.stats().entries,2)});
+test("unordered limit preserves total",()=>{const r=execute("SELECT product FROM software LIMIT 1",{products:[{product:"a"},{product:"b"}]});assert.deepEqual(r.rows,[["a"]]);assert.equal(r.total,2)});

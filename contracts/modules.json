@@ -1,0 +1,398 @@
+[
+  {
+    "id": "M00",
+    "title": "Интеграционное ядро, контракты и управление релизами",
+    "priority": "P0",
+    "depends_on": [],
+    "dependency_description": "—",
+    "owner": "core",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M00.md"
+  },
+  {
+    "id": "M01",
+    "title": "SQL Server и миграции",
+    "priority": "P0",
+    "depends_on": [
+      "M00"
+    ],
+    "dependency_description": "M00",
+    "owner": "dbmeta",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M01.md"
+  },
+  {
+    "id": "M02",
+    "title": "Идентификация, безопасность и аудит",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M01"
+    ],
+    "dependency_description": "M00,M01",
+    "owner": "sec,audit",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M02.md"
+  },
+  {
+    "id": "M03",
+    "title": "Справочники организации и ПО",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M01",
+      "M02"
+    ],
+    "dependency_description": "M00,M01,M02",
+    "owner": "catalog",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M03.md"
+  },
+  {
+    "id": "M04",
+    "title": "Инвентаризация рабочих станций и ПО",
+    "priority": "P1",
+    "depends_on": [
+      "M03",
+      "M05"
+    ],
+    "dependency_description": "M03,M05",
+    "owner": "inventory",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M04.md"
+  },
+  {
+    "id": "M05",
+    "title": "Коннекторы, импорт и адаптеры источников",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M01",
+      "M02",
+      "M03"
+    ],
+    "dependency_description": "M00,M01,M02,M03",
+    "owner": "ingest",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M05.md"
+  },
+  {
+    "id": "M06",
+    "title": "Адаптер существующей БД агента и актуализация",
+    "priority": "P0",
+    "depends_on": [
+      "M05",
+      "M03"
+    ],
+    "dependency_description": "M05,M03",
+    "owner": "agent (состояние адаптера)",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M06.md"
+  },
+  {
+    "id": "M07",
+    "title": "Сеансы процессов и временные ряды",
+    "priority": "P0",
+    "depends_on": [
+      "M05",
+      "M03"
+    ],
+    "dependency_description": "M05,M03",
+    "owner": "session",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M07.md"
+  },
+  {
+    "id": "M08",
+    "title": "Реестр договоров и лицензионных прав",
+    "priority": "P1",
+    "depends_on": [
+      "M03",
+      "M01",
+      "M02"
+    ],
+    "dependency_description": "M03,M01,M02",
+    "owner": "entitlement",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M08.md"
+  },
+  {
+    "id": "M09",
+    "title": "Сбор лицензионных событий и серверный мониторинг",
+    "priority": "P1",
+    "depends_on": [
+      "M05",
+      "M08"
+    ],
+    "dependency_description": "M05,M08",
+    "owner": "license",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M09.md"
+  },
+  {
+    "id": "M10",
+    "title": "Достоверность, качество и сверка данных",
+    "priority": "P0",
+    "depends_on": [
+      "M05",
+      "M07"
+    ],
+    "dependency_description": "M05,M07,M09 (необязателен для MVP)",
+    "owner": "quality",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M10.md"
+  },
+  {
+    "id": "M11",
+    "title": "Проектная и организационная аналитика",
+    "priority": "P1",
+    "depends_on": [
+      "M03",
+      "M07"
+    ],
+    "dependency_description": "M03,M07",
+    "owner": "project",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M11.md"
+  },
+  {
+    "id": "M12",
+    "title": "Движок метрик и агрегатов",
+    "priority": "P0",
+    "depends_on": [
+      "M07",
+      "M10"
+    ],
+    "dependency_description": "M07,M10; лицензии M09, проекты M11 по мере входа",
+    "owner": "metrics",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M12.md"
+  },
+  {
+    "id": "M13",
+    "title": "Веб-клиент и базовые аналитические экраны",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M02",
+      "M12"
+    ],
+    "dependency_description": "M00,M02,M12",
+    "owner": "ui (без доменных таблиц)",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M13.md"
+  },
+  {
+    "id": "M14",
+    "title": "Конструктор дашбордов, фильтров и BI",
+    "priority": "P1",
+    "depends_on": [
+      "M13",
+      "M12",
+      "M02"
+    ],
+    "dependency_description": "M13,M12,M02",
+    "owner": "dashboard",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M14.md"
+  },
+  {
+    "id": "M15",
+    "title": "Специализированная аналитика инженерного ПО",
+    "priority": "P1",
+    "depends_on": [
+      "M03",
+      "M04",
+      "M07",
+      "M12"
+    ],
+    "dependency_description": "M03,M04,M07,M12",
+    "owner": "cad",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M15.md"
+  },
+  {
+    "id": "M16",
+    "title": "Финансовая аналитика и распределение затрат",
+    "priority": "P1",
+    "depends_on": [
+      "M08",
+      "M11",
+      "M12"
+    ],
+    "dependency_description": "M08,M11,M12",
+    "owner": "finance",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M16.md"
+  },
+  {
+    "id": "M17",
+    "title": "Оптимизация лицензий и рекомендации",
+    "priority": "P1",
+    "depends_on": [
+      "M08",
+      "M09",
+      "M12",
+      "M16"
+    ],
+    "dependency_description": "M08,M09,M12,M16",
+    "owner": "optimization",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M17.md"
+  },
+  {
+    "id": "M18",
+    "title": "Прогнозирование и What-if",
+    "priority": "P2",
+    "depends_on": [
+      "M12",
+      "M11",
+      "M16",
+      "M17"
+    ],
+    "dependency_description": "M12,M11,M16,M17",
+    "owner": "forecast",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M18.md"
+  },
+  {
+    "id": "M19",
+    "title": "Отчёты, экспорт и расписания",
+    "priority": "P1",
+    "depends_on": [
+      "M12",
+      "M13",
+      "M02",
+      "M23"
+    ],
+    "dependency_description": "M12,M13,M02,M23",
+    "owner": "report",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M19.md"
+  },
+  {
+    "id": "M20",
+    "title": "Оповещения и работа с инцидентами",
+    "priority": "P1",
+    "depends_on": [
+      "M09",
+      "M10",
+      "M12",
+      "M23"
+    ],
+    "dependency_description": "M09,M10,M12,M23",
+    "owner": "notify",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M20.md"
+  },
+  {
+    "id": "M21",
+    "title": "Корпоративные интеграции",
+    "priority": "P2",
+    "depends_on": [
+      "M03",
+      "M05",
+      "M11",
+      "M02"
+    ],
+    "dependency_description": "M03,M05,M11,M02",
+    "owner": "integration",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M21.md"
+  },
+  {
+    "id": "M22",
+    "title": "Локальный ИИ-помощник и голосовое управление",
+    "priority": "P3",
+    "depends_on": [
+      "M02",
+      "M12",
+      "M14",
+      "M19"
+    ],
+    "dependency_description": "M02,M12,M14,M19",
+    "owner": "ai",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M22.md"
+  },
+  {
+    "id": "M23",
+    "title": "Фоновые задания и планировщик",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M01",
+      "M02"
+    ],
+    "dependency_description": "M00,M01,M02",
+    "owner": "jobs",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M23.md"
+  },
+  {
+    "id": "M24",
+    "title": "Эксплуатация, диагностика и восстановление",
+    "priority": "P0",
+    "depends_on": [
+      "M00",
+      "M01",
+      "M23"
+    ],
+    "dependency_description": "M00,M01,M23",
+    "owner": "ops",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M24.md"
+  },
+  {
+    "id": "M25",
+    "title": "QA, безопасность, нагрузка и Release Gate",
+    "priority": "P0",
+    "depends_on": [
+      "M00"
+    ],
+    "dependency_description": "M00; проверяет каждый готовый модуль",
+    "owner": "qa (только тестовые данные)",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M25.md"
+  },
+  {
+    "id": "M26",
+    "title": "Справка, обучение, настройки и демонстрационный режим",
+    "priority": "P1",
+    "depends_on": [
+      "M00",
+      "M13"
+    ],
+    "dependency_description": "M00,M13",
+    "owner": "help",
+    "enabled": false,
+    "version": "0.1.0",
+    "requirement_ref": "docs/modules/M26.md"
+  }
+]

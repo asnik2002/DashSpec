@@ -1,0 +1,28 @@
+{
+  "status": "DRAFT_NOT_APPLIED",
+  "dialect": "Microsoft SQL Server T-SQL",
+  "migrations": [
+    {
+      "id": "0001_core",
+      "file": "0001_core.sql",
+      "sha256": "453e3b194a2164aeb2682adb73be5f19b159ac60fdce33c203009cd4fff79b3e",
+      "depends_on": []
+    },
+    {
+      "id": "0002_ingest",
+      "file": "0002_ingest.sql",
+      "sha256": "0e3bcd5a4476829a4bedd5b38da58a92570d1e3651df395bc30efc5dda2f02b8",
+      "depends_on": [
+        "0001_core"
+      ]
+    },
+    {
+      "id": "0003_quality_metrics",
+      "file": "0003_quality_metrics.sql",
+      "sha256": "e21e61d8b87857cf2060edfc962f118f63fd9f3683d7e250176abb24eab01f7e",
+      "depends_on": [
+        "0002_ingest"
+      ]
+    }
+  ]
+}

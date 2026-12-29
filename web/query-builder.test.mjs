@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buildSql,parseBuilderSql} from "./query-builder.mjs";
+test("visual builder emits safe SELECT WHERE GROUP HAVING ORDER LIMIT",()=>{const sql=buildSql({table:"software_usage",fields:["product"],whereField:"user_id",whereOp:"=",whereValue:"O'Reilly",groupBy:"product",havingAgg:"COUNT",havingField:"",havingOp:">",havingValue:"2",orderBy:"product",orderDir:"DESC",limit:100});assert.equal(sql,"SELECT product FROM software_usage WHERE user_id = 'O''Reilly' GROUP BY product HAVING COUNT(*) > 2 ORDER BY product DESC LIMIT 100;")});
+test("builder roundtrips supported JOIN query",()=>{const q={table:"software_usage",fields:["product"],joinTable:"software",joinLeft:"product",joinRight:"product",whereField:"user_id",whereOp:"LIKE",whereValue:"DEMO%",groupBy:"product",havingAgg:"COUNT",havingValue:"1",havingOp:">=",orderBy:"product",orderDir:"ASC",limit:50};assert.deepEqual(parseBuilderSql(buildSql(q)),{...q,whereOp:"LIKE",havingField:"",joinLeft:"product",joinRight:"product",orderDir:"ASC",limit:"50"})});
+test("builder rejects unknown identifiers and unsafe values",()=>{assert.throws(()=>buildSql({table:"software; DROP TABLE x"}));assert.throws(()=>buildSql({table:"software",fields:["password"]}));assert.throws(()=>buildSql({table:"software",whereField:"product",whereOp:"; DROP",whereValue:"x"}))});
+test("parser rejects SQL outside builder grammar",()=>{assert.throws(()=>parseBuilderSql("DELETE FROM software"));assert.throws(()=>parseBuilderSql("SELECT product FROM software UNION SELECT product FROM software"))});
+
+test("reverse JOIN preserves field ownership",()=>{const q=parseBuilderSql("SELECT product FROM SOFTWARE_USAGE INNER JOIN SOFTWARE ON SOFTWARE.product = SOFTWARE_USAGE.product WHERE user_id like 'DEMO%';");assert.equal(q.table,"software_usage");assert.equal(q.joinLeft,"product");assert.equal(q.whereOp,"LIKE")});
+test("reverse parser rejects lossy quoted numeric and whitespace literals",()=>{for(const value of ["'001'","' x '","''"])assert.throws(()=>parseBuilderSql("SELECT product FROM software WHERE product = "+value))});

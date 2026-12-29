@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "poll": [
+    {"employee":"fixture-user-A","workstation":"fixture-pc-A","exe":"fixture-cad.exe","t":"2026-12-26T08:00:00","cpu":0},
+    {"employee":"fixture-user-A","workstation":"fixture-pc-A","exe":"fixture-cad.exe","t":"2026-12-26T08:05:00","cpu":12.5},
+    {"employee":"fixture-user-B","workstation":"fixture-pc-B","exe":"fixture-cad.exe","t":"2026-12-26T08:05:00","cpu":null}
+  ],
+  "guardant_gcc": {
+    "sessions": [
+      {
+        "sessionId": 101,
+        "dongle": {"dongleInfo":{"dongleId":9001},"lm":{"lmsId":8001}},
+        "product":{"productNumber":10},
+        "feature":{"featureNumber":20},
+        "host":{"name":"fixture-pc-A"},
+        "user":{"name":"fixture-user-A"},
+        "processName":"fixture-cad.exe",
+        "issueTime":1798261200
+      }
+    ]
+  },
+  "flexlm": "Fixture synthetic output\nUsers of CAD_TEST: (Total of 12 licenses issued; Total of 3 licenses in use)\n"
+}

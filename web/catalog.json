@@ -1,0 +1,1807 @@
+[
+  {
+    "id": "c1",
+    "label": "Line Chart",
+    "reference": "card",
+    "renderer": "line",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c2",
+    "label": "Pictorial Bar",
+    "reference": "card",
+    "renderer": "pictorial",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c3",
+    "label": "Area Chart",
+    "reference": "card",
+    "renderer": "area",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c4",
+    "label": "Stacked Area",
+    "reference": "card",
+    "renderer": "stacked-area",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c5",
+    "label": "Bar Chart",
+    "reference": "card",
+    "renderer": "bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c6",
+    "label": "Horizontal Bar",
+    "reference": "card",
+    "renderer": "horizontal-bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c7",
+    "label": "Grouped Bar",
+    "reference": "card",
+    "renderer": "grouped-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c8",
+    "label": "Stacked Bar",
+    "reference": "card",
+    "renderer": "stacked-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c9",
+    "label": "100% Stacked Bar",
+    "reference": "card",
+    "renderer": "stacked-percent-bar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c10",
+    "label": "Pie Chart",
+    "reference": "card",
+    "renderer": "pie",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c11",
+    "label": "Doughnut",
+    "reference": "card",
+    "renderer": "doughnut",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c12",
+    "label": "Polar Area",
+    "reference": "card",
+    "renderer": "polar-area",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c13",
+    "label": "Rose Chart",
+    "reference": "card",
+    "renderer": "polar-area",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c14",
+    "label": "Sunburst",
+    "reference": "card",
+    "renderer": "sunburst",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c15",
+    "label": "Scatter Plot",
+    "reference": "card",
+    "renderer": "scatter-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c16",
+    "label": "Bubble Chart",
+    "reference": "card",
+    "renderer": "bubble-frequency",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c17",
+    "label": "Heatmap",
+    "reference": "card",
+    "renderer": "heatmap",
+    "dataset_shape": "matrix",
+    "required_fields": [
+      "period",
+      "product",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c18",
+    "label": "Matrix Heatmap",
+    "reference": "card",
+    "renderer": "heatmap",
+    "dataset_shape": "matrix",
+    "required_fields": [
+      "period",
+      "product",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c19",
+    "label": "Radar Chart",
+    "reference": "card",
+    "renderer": "radar",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c20",
+    "label": "Funnel",
+    "reference": "card",
+    "renderer": "funnel",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "stage",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c21",
+    "label": "Waterfall",
+    "reference": "card",
+    "renderer": "waterfall",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c22",
+    "label": "Gauge",
+    "reference": "card",
+    "renderer": "gauge-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c23",
+    "label": "Bullet Chart",
+    "reference": "card",
+    "renderer": "bullet-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c24",
+    "label": "Treemap",
+    "reference": "card",
+    "renderer": "treemap",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c25",
+    "label": "Sankey",
+    "reference": "card",
+    "renderer": "sankey",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "source",
+      "target",
+      "weight"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c26",
+    "label": "Candlestick",
+    "reference": "card",
+    "renderer": "candlestick",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "open",
+      "high",
+      "low",
+      "close"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c27",
+    "label": "Box Plot",
+    "reference": "card",
+    "renderer": "box",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c28",
+    "label": "Tree",
+    "reference": "card",
+    "renderer": "tree-vertical",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c29",
+    "label": "Parallel Coordinates",
+    "reference": "card",
+    "renderer": "parallel-coordinates",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c30",
+    "label": "Graph",
+    "reference": "card",
+    "renderer": "force-graph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c31",
+    "label": "Effect Scatter",
+    "reference": "description",
+    "renderer": "effect",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c32",
+    "label": "Theme River",
+    "reference": "card",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c33",
+    "label": "Word Cloud",
+    "reference": "card",
+    "renderer": "word-cloud",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c34",
+    "label": "Liquid Fill",
+    "reference": "card",
+    "renderer": "liquid-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c35",
+    "label": "Bar3D",
+    "reference": "card",
+    "renderer": "bar3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c36",
+    "label": "Multi-pointer Gauge",
+    "reference": "card",
+    "renderer": "multi-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c37",
+    "label": "Venn Diagram",
+    "reference": "card",
+    "renderer": "venn-two",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c38",
+    "label": "Chord-style Graph",
+    "reference": "card",
+    "renderer": "co-chord",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c39",
+    "label": "Treemap / Partition",
+    "reference": "card",
+    "renderer": "treemap",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c40",
+    "label": "Calendar Heatmap",
+    "reference": "card",
+    "renderer": "calendar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c41",
+    "label": "Scatter3D",
+    "reference": "card",
+    "renderer": "scatter3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c42",
+    "label": "Solid Gauge",
+    "reference": "card",
+    "renderer": "solid-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c43",
+    "label": "Geo Map",
+    "reference": "card",
+    "renderer": "map",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "region",
+      "polygon",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c44",
+    "label": "Geo Scatter",
+    "reference": "card",
+    "renderer": "geoscatter",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "longitude",
+      "latitude",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c45",
+    "label": "Geo Lines",
+    "reference": "card",
+    "renderer": "geolines",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "origin",
+      "destination"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c46",
+    "label": "Geo Heatmap",
+    "reference": "card",
+    "renderer": "geoheat",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "longitude",
+      "latitude",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c47",
+    "label": "Circle Packing (приближение)",
+    "reference": "card",
+    "renderer": "circle-packing",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c48",
+    "label": "Dendrogram / Tree",
+    "reference": "card",
+    "renderer": "dendrogram",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c49",
+    "label": "Histogram",
+    "reference": "card",
+    "renderer": "histogram",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c50",
+    "label": "Violin-style Plot",
+    "reference": "card",
+    "renderer": "violin",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c51",
+    "label": "Slope Chart",
+    "reference": "card",
+    "renderer": "slope",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c52",
+    "label": "Dumbbell Chart",
+    "reference": "card",
+    "renderer": "dumbbell",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c53",
+    "label": "Candlestick / OHLC",
+    "reference": "description",
+    "renderer": "ohlc",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "open",
+      "high",
+      "low",
+      "close"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c54",
+    "label": "Range Area",
+    "reference": "card",
+    "renderer": "product-range",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c55",
+    "label": "Radial Bar",
+    "reference": "card",
+    "renderer": "radial-bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c56",
+    "label": "Gantt-style Chart",
+    "reference": "card",
+    "renderer": "gantt",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "entity",
+      "start",
+      "end"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c57",
+    "label": "Matrix / Correlation Matrix",
+    "reference": "description",
+    "renderer": "product-correlation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c58",
+    "label": "Surface3D",
+    "reference": "card",
+    "renderer": "surface3d",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "x",
+      "y",
+      "z"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c59",
+    "label": "Calendar Graph",
+    "reference": "card",
+    "renderer": "calendar-graph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c60",
+    "label": "Error Bar / Confidence Interval",
+    "reference": "card",
+    "renderer": "error-range",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c61",
+    "label": "Streamgraph",
+    "reference": "card",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c62",
+    "label": "Parallel Sets",
+    "reference": "card",
+    "renderer": "parallel-sets",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c63",
+    "label": "UpSet Plot",
+    "reference": "card",
+    "renderer": "upset",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c64",
+    "label": "Diverging Bar Chart",
+    "reference": "card",
+    "renderer": "diverging-delta",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c65",
+    "label": "Lollipop Chart",
+    "reference": "card",
+    "renderer": "lollipop",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c66",
+    "label": "Adjacency Matrix",
+    "reference": "card",
+    "renderer": "co-observation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c67",
+    "label": "Ridgeline Plot",
+    "reference": "card",
+    "renderer": "ridgeline",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c68",
+    "label": "Pareto Chart",
+    "reference": "card",
+    "renderer": "pareto",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c69",
+    "label": "Range Bar / интервальная",
+    "reference": "description",
+    "renderer": "range-bars",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c70",
+    "label": "Span Chart / Range Bar",
+    "reference": "card",
+    "renderer": "range-bars",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c71",
+    "label": "Population Pyramid",
+    "reference": "card",
+    "renderer": "pyramid-distribution",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c72",
+    "label": "Marimekko Chart",
+    "reference": "card",
+    "renderer": "marimekko",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c73",
+    "label": "Jitter Plot",
+    "reference": "card",
+    "renderer": "jitter",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c74",
+    "label": "Alluvial Diagram",
+    "reference": "card",
+    "renderer": "alluvial",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c75",
+    "label": "Arc Diagram",
+    "reference": "card",
+    "renderer": "co-arc",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c76",
+    "label": "Kagi Chart",
+    "reference": "card",
+    "renderer": "kagi",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c77",
+    "label": "Point & Figure",
+    "reference": "card",
+    "renderer": "pointfigure",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "time",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c78",
+    "label": "Density Plot",
+    "reference": "card",
+    "renderer": "density",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c79",
+    "label": "Pictogram / Onion Diagram",
+    "reference": "card",
+    "renderer": "onion",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c80",
+    "label": "Circular Graph",
+    "reference": "description",
+    "renderer": "co-circular",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c81",
+    "label": "Circos Plot",
+    "reference": "card",
+    "renderer": "circos",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c82",
+    "label": "Parallel Sets",
+    "reference": "description",
+    "renderer": "parallel-sets",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c83",
+    "label": "Ternary Plot",
+    "reference": "card",
+    "renderer": "ternary",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c84",
+    "label": "Tree (горизонтальное дерево)",
+    "reference": "description",
+    "renderer": "tree-horizontal",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c85",
+    "label": "Adjacency Matrix",
+    "reference": "description",
+    "renderer": "co-observation",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c86",
+    "label": "Polar Bar",
+    "reference": "description",
+    "renderer": "polar-bar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c87",
+    "label": "Streamgraph",
+    "reference": "description",
+    "renderer": "streamgraph",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c88",
+    "label": "UpSet-style Plot",
+    "reference": "description",
+    "renderer": "upset",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c89",
+    "label": "Hive Plot",
+    "reference": "card",
+    "renderer": "hive",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c90",
+    "label": "Combo Chart",
+    "reference": "card",
+    "renderer": "product-combo",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c91",
+    "label": "Pareto Chart",
+    "reference": "description",
+    "renderer": "pareto",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c92",
+    "label": "100% Stacked Line",
+    "reference": "card",
+    "renderer": "stacked-percent-line",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c93",
+    "label": "Цветовая карта рассеяния",
+    "reference": "card",
+    "renderer": "colored-scatter",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c94",
+    "label": "Gantt Project Plan",
+    "reference": "card",
+    "renderer": "project",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "entity",
+      "start",
+      "end",
+      "progress"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c95",
+    "label": "ECDF",
+    "reference": "card",
+    "renderer": "ecdf",
+    "dataset_shape": "series",
+    "required_fields": [
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c96",
+    "label": "Beeswarm Plot",
+    "reference": "card",
+    "renderer": "beeswarm",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c97",
+    "label": "Timeline",
+    "reference": "card",
+    "renderer": "timeline",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c98",
+    "label": "Pyramid Chart",
+    "reference": "card",
+    "renderer": "pyramid-frequency",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c99",
+    "label": "Violin-style Plot",
+    "reference": "description",
+    "renderer": "violin",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c100",
+    "label": "Hexbin Plot",
+    "reference": "card",
+    "renderer": "hexbin-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c101",
+    "label": "Contour Plot — heatmap approximation",
+    "reference": "card",
+    "renderer": "heat-contour",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c102",
+    "label": "Q–Q Plot",
+    "reference": "card",
+    "renderer": "qq-normal",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c103",
+    "label": "Control Chart",
+    "reference": "card",
+    "renderer": "control-imr",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c104",
+    "label": "Forest Plot",
+    "reference": "card",
+    "renderer": "forest",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "label",
+      "estimate",
+      "lower",
+      "upper"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c105",
+    "label": "Tornado Chart",
+    "reference": "card",
+    "renderer": "tornado",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c106",
+    "label": "Cohort Heatmap",
+    "reference": "card",
+    "renderer": "cohort",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "group",
+      "age",
+      "size",
+      "retained"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c107",
+    "label": "Dot Plot",
+    "reference": "card",
+    "renderer": "dot",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c108",
+    "label": "Strip Plot",
+    "reference": "card",
+    "renderer": "strip",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c109",
+    "label": "Residual Plot",
+    "reference": "card",
+    "renderer": "residual-time",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c110",
+    "label": "Mosaic Plot approximation",
+    "reference": "card",
+    "renderer": "mosaic",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c111",
+    "label": "Calendar Heatmap",
+    "reference": "card",
+    "renderer": "calendar",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value",
+      "unit"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c112",
+    "label": "Horizon Chart approximation",
+    "reference": "card",
+    "renderer": "horizon",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c113",
+    "label": "Cartogram approximation",
+    "reference": "card",
+    "renderer": "cartogram",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "region",
+      "polygon",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c114",
+    "label": "Flow Map schematic",
+    "reference": "card",
+    "renderer": "flowmap",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "origin",
+      "destination",
+      "weight"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c115",
+    "label": "Bland–Altman Plot",
+    "reference": "card",
+    "renderer": "bland",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "a",
+      "b"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c116",
+    "label": "Stem-and-Leaf display",
+    "reference": "card",
+    "renderer": "stem-leaf",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c117",
+    "label": "Bullet Graph",
+    "reference": "description",
+    "renderer": "bullet-share",
+    "dataset_shape": "multi-series",
+    "required_fields": [
+      "period",
+      "product",
+      "value",
+      "unit",
+      "definition_version",
+      "grain"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c118",
+    "label": "Geographic Hexbin approximation",
+    "reference": "card",
+    "renderer": "geohex",
+    "dataset_shape": "technical",
+    "required_fields": [
+      "longitude",
+      "latitude",
+      "value"
+    ],
+    "status": "technical-renderer",
+    "acceptance": "NOT RUN"
+  },
+  {
+    "id": "c119",
+    "label": "CUSUM Chart",
+    "reference": "card",
+    "renderer": "cusum",
+    "dataset_shape": "series",
+    "required_fields": [
+      "period",
+      "value"
+    ],
+    "status": "fixture-renderer",
+    "acceptance": "NOT RUN"
+  }
+]

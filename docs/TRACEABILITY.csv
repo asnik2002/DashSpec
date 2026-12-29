@@ -1,0 +1,253 @@
+requirement_id,source,test_status,evidence
+ADS-01-AC-01,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-02,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-03,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-04,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-05,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-06,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-07,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-08,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-09,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-10,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-11,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-AC-12,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-001,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-002,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-003,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-004,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-005,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-006,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-007,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-01-FR-008,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-01,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-02,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-03,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-04,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-05,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-06,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-07,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-08,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-09,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-10,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-11,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-12,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-AC-13,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-001,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-002,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-003,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-004,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-005,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-006,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-007,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-008,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-009,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+ADS-02-FR-010,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-01,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-02,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-03,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-04,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-05,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-06,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-07,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-08,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-09,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-10,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-11,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-12,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-13,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-14,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-AC-15,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-001,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-002,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-003,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-004,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-005,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-006,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-007,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-008,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-009,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+MS-01-FR-010,docs/REQUIREMENTS.md,NOT RUN,Требует реализации владельцем и проверки; структурные тесты не закрывают требования
+M00-FR-001,docs/modules/M00.md,PASS,Локальный узкий тестовый срез: registry/version/navigation; не означает приёмку модуля
+M00-FR-002,docs/modules/M00.md,PASS,Локальный узкий тестовый срез: draft contracts structure; не означает приёмку модуля
+M00-FR-003,docs/modules/M00.md,PASS,Локальный узкий тестовый срез: settings validation prototype; не означает приёмку модуля
+M25-FR-001,docs/modules/M25.md,PASS,Локальный узкий тестовый срез: fail-closed gate; не означает приёмку модуля
+M25-FR-002,docs/modules/M25.md,PASS,Локальный узкий тестовый срез: synthetic fixtures and negative contract tests; не означает приёмку модуля
+M01-FR-001,docs/modules/M01.md,PASS,Только offline manifest/hash/guard tests; actual T-SQL NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Локальная нормализация пяти полей и сетка; read-only live NOT RUN
+M09-FR-001,docs/modules/M09.md,PASS,Только GCC fixture pagination и FlexLM count parser; live NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Синтетический batch replay/cursor/evidence/quarantine; SQL NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Чистые интервалы и unknown; реальные сеансы NOT RUN
+M10-FR-001,docs/modules/M10.md,PASS,Fixture day maturity/late revision и exact scope priority; API/SQL NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture interval metrics/rank sample/utilization; SQL/KPI/export NOT RUN
+M02-FR-001,docs/modules/M02.md,PASS,Fixture action/row/field/scope negative tests; API/auth/ACL NOT RUN
+M03-FR-001,docs/modules/M03.md,PASS,Fixture exact alias/version/as-of/unknown/preview; SQL NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture job leases/checkpoint/retry/cancel/schedule; SQL worker NOT RUN
+M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 health and error allowlist; backup/restore/live NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture filter/compare/paging/model tests; browser runtime NOT RUN
+M14-FR-001,docs/modules/M14.md,PASS,119 registry IDs and fixture configuration/version model; full render/editor acceptance NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Fixture CSV data model and injection tests; browser download/ACL/SQL NOT RUN
+M04-FR-001,docs/modules/M04.md,PASS,Fixture explicit history and unknown/nonuse; actual inventory NOT RUN
+M08-FR-001,docs/modules/M08.md,PASS,Fixture versioned shared pools/capacity/renewal; real contracts/ACL NOT RUN
+M11-FR-001,docs/modules/M11.md,PASS,Fixture explicit temporal attribution; actual mapping/ACL NOT RUN
+M12-FR-002,docs/modules/M12.md,PASS,Fixture single pool license integral/saturation/denial; real source SQL NOT RUN
+M15-FR-001,docs/modules/M15.md,PASS,Fixture versioned grouping and clipped Gantt data; UI/real metrics NOT RUN
+M16-FR-001,docs/modules/M16.md,PASS,Fixture cost conservation FX and zero denominator; actual contracts NOT RUN
+M17-FR-001,docs/modules/M17.md,PASS,Fixture C-10 constrained no-action scenario; real data NOT RUN
+M18-FR-001,docs/modules/M18.md,PASS,Fixture time holdout and late lag revision; real demand NOT RUN
+M14-FR-002,docs/modules/M14.md,PASS,Typed catalog lollipop/dot binding; browser/full catalog NOT RUN
+M19-FR-002,docs/modules/M19.md,PASS,Fixture JSON snapshot reauthorization and integrity; actual delivery NOT RUN
+M20-FR-001,docs/modules/M20.md,PASS,Fixture local incident lifecycle; real notification NOT RUN
+M26-FR-001,docs/modules/M26.md,PASS,Static RU/EN help and limits; browser NOT RUN
+M06-FR-002,docs/modules/M06.md,PASS,Fixture read-only keyset SELECT plan; real schema execution and reconciliation NOT RUN
+M21-FR-001,docs/modules/M21.md,PASS,Fixture allowlisted versioned dimension import and cursor/replay; actual connector API/ACL/worker NOT RUN
+M22-FR-001,docs/modules/M22.md,PASS,Fixture strict controlled broker scoped read and draft/no action; actual model/voice/API/ACL NOT RUN
+M14-FR-003,docs/modules/M14.md,PASS,Fixture histogram bin model and config validation; browser runtime/full catalog NOT RUN
+M25-FR-003,docs/modules/M25.md,PASS,Fixture integrated poll-to-report negative and retry scenarios; full G1/G2 NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped as-of revision resolver on three sources and four channels; real reconciliation NOT RUN
+M24-FR-002,docs/modules/M24.md,PASS,Fixture batch/job recovery and fencing/health sequence; real SQL backup restore upgrade NOT RUN
+M25-FR-004,docs/modules/M25.md,PASS,Bounded local CPU-only benchmark 100k fixtures; SQL concurrent load and SLO NOT RUN
+M14-FR-004,docs/modules/M14.md,PASS,Fixture ECDF and Tukey box model; runtime and complete visual acceptance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,13 new fixture catalog positions model and Canvas call tests; runtime and full visual acceptance NOT RUN
+M14-FR-006,docs/modules/M14.md,PASS,Fixture config import preview export append version and rejection tests; production ACL/browser NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture provenance UTC quality and chart scope negative tests; actual API ACL browser NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture comparison quality guards; actual source reconciliation NOT RUN
+MS-01-FR-008,docs/REQUIREMENTS.md,PASS,Fixture Python equal positive coverage comparison regression; real source reconciliation NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture day maturity and coverage invalidation regression; production background invalidation NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,8 added fixture catalog positions with model and Canvas call tests; visual acceptance NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture queue order-independent identity collision and nonfixture rejection; durable SQL worker NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture nonempty evidence regression; actual source provenance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,6 additional statistical catalog positions model and Canvas call tests; visual acceptance NOT RUN
+M14-FR-006,docs/modules/M14.md,PASS,Fixture bookmarks scope and format validation and preview; production storage ACL and browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture narrowing date zoom and observation drill model tests; multiwidget and browser acceptance NOT RUN
+ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture chart height and annotation version validation; browser acceptance NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Beeswarm and observed residual models and Canvas calls; visual acceptance NOT RUN
+M25-FR-005,docs/modules/M25.md,PASS,Fixture non-string scope and invalid pagination negative tests; actual API ACL NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture report view grouping and multi-panel DOM/Canvas call tests; browser/API/ACL NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture mouse wheel and drag range models and callback smoke; real UI acceptance NOT RUN
+ADS-02-FR-005,docs/REQUIREMENTS.md,PASS,Fixture report per-widget font and axis caption validation and Canvas calls; full font and axes support NOT RUN
+ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture compatible report renderer options and color and height and annotation; browser acceptance NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture page layout and drag/drop callback and keyboard reorder and local profile validation; real browser NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Separate report scope and explicit provisional counts and heat marking; real browser NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture mixed semantics and incompatible version rejection; actual upstream contracts NOT RUN
+ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture aligned product chart bindings and stable top-four report series; real API NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture multiseries zoom and legend click narrowing callback; browser NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture profile migration and preview publish rollback and typed profile import export; real storage ACL and browser NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c7 c54 c90 model and Canvas calls; actual visual acceptance NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture direct layout gesture and bounded pointer/keyboard resize model and callbacks; actual browser NOT RUN
+ADS-02-FR-004,docs/REQUIREMENTS.md,PASS,Fixture allowed calculated ratios and nearest-rank percentiles and duplicate rejection; real metric contracts NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Fixture legacy trend metric migration and canonical configuration; browser and real storage NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c64 c93 c100 fixture model and Canvas call tests; actual visual acceptance NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture distinct per-view KPIs and identity counts and cross-dimension drill; actual browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture shared report config panel and dual dimension cross-filter; actual browser NOT RUN
+M26-FR-001,docs/modules/M26.md,PASS,Fixture global settings controls and bilingual searchable help; browser and production settings ACL NOT RUN
+M22-FR-001,docs/modules/M22.md,PASS,Fixture strict voice allowlist and on-device recognition availability and mic mock; actual hardware model API ACL NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture raw five-field poll presence rule and session gap and union across PC VDI; real source and C03 acceptance NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Separate estimated intervals versus confirmed intervals and unknown; real late revisions NOT RUN
+ADS-02-FR-011,docs/REQUIREMENTS.md,PASS,Fixture date correction and Ctrl gesture model and text matching; browser runtime NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture user union in trend ranking and matrices; explicit zero vs unknown; late slot gap bridge; actual SQL and revision NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,c57 pairwise Pearson on compatible fixture rows model and Canvas calls; actual browser acceptance NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture executive 24 indicator calculations including unknown license and coverage; real data/API NOT RUN
+M13-FR-001,docs/modules/M13.md,PASS,Fixture source tables and utility events with table scope and pagination; browser and SQL ACL NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Fixture four-by-six analytic summary and independent utility group counts; actual browser NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture versioned executive KPI presentation and saved source table visibility sort and search; remaining table configuration and browser/ACL NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Fixture full filtered visible-column source CSV metadata and formula defense; real download/ACL/SQL NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture visual toggles and logical grid coordinate model; real fullscreen drag browser NOT RUN
+M14-FR-005,docs/modules/M14.md,PASS,Four additional aligned POLL stacked chart model and Canvas tests; real browser NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,97 fixture renderer positions with compatible catalog preview scope; actual browser rendering NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Utility logical grid and local central table configuration validation; all-form browser acceptance NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,97 CAD fixture plus 22 independent typed technical renderers; Canvas-call tests; actual acceptance NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Registered block layouts and preview style controls; complete nested layout and browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture POLL Gantt model and registered section Ctrl drop logic; actual browser acceptance NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,119 individual validated local style profiles and rotation elevation Canvas tests; technical data binding NOT RUN
+ADS-02-FR-008,docs/REQUIREMENTS.md,PASS,Fixture individual KPI and zoom controls; local named templates; full-set group and session pagination; actual UI NOT RUN
+ADS-02-FR-003,docs/REQUIREMENTS.md,PASS,Fixture independent Gantt and specialized model tests; real chart acceptance NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture overview preceding five-minute interval and PC/user unions; period filter and duplicate rejection; actual source NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture overview scope filtering and Ctrl+wheel model tests; browser navigation smoke NOT RUN
+ADS-02-FR-009,docs/REQUIREMENTS.md,PASS,Validated indexed cache immutable results and annual fixture regression; SQL/browser NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture heat metric selection and intentional layout persistence; browser NOT RUN
+ADS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture integer daily/period presence maximum and unique users; not confirmed license demand; real source NOT RUN
+ADS-02-FR-006,docs/REQUIREMENTS.md,PASS,Fixture shared heat palette and contrast validation; browser and global inheritance NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Fixture concurrent cross-matrix and utility hourly reconciliation; browser NOT RUN
+MS-01-FR-009,docs/REQUIREMENTS.md,PASS,Fixture separate observed POLL and synthetic license statistics; real integration NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture old receipt replay after newer checkpoint and recovery; mismatched receipt and duplicate claim rejected; SQL worker NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture explicit batch flags and revision payload conflict checks; SQL NOT RUN
+ADS-01-FR-003,docs/REQUIREMENTS.md,PASS,Fixture digest conflict rejection and immutable cursor on failure; real watermark and SQL atomic commit NOT RUN
+M10-FR-003,docs/modules/M10.md,PASS,Fixture historical maturity sequence and closure validation; mutation isolation; production correction NOT RUN
+M02-FR-001,docs/modules/M02.md,PASS,Fixture validated principal and all grants; malformed row scopes rejected and broker reused validator; live auth/API ACL NOT RUN
+M19-FR-002,docs/modules/M19.md,PASS,Fixture snapshot rechecks predicate grants and original search scope including empty and nonempty results; real delivery NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Fixture scoped late revision replay and finite comparison arithmetic; actual reconciliation NOT RUN
+ADS-01-FR-006,docs/REQUIREMENTS.md,PASS,Fixture selected POLL revision UTC partition invalidation and historical cache replay; actual SQL/background business-day invalidation NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Fixture midnight slot partition and PC VDI union across day boundaries; actual source NOT RUN
+M12-FR-001,docs/modules/M12.md,PASS,Fixture bounded aggregate cache reuses existing POLL estimator; no SQL/API or concurrent load
+M12-FR-002,docs/modules/M12.md,PASS,Fixture finite license integral and denial identity boundary guards; real license evidence NOT RUN
+ADS-01-FR-005,tests/test_poll_maturity_cache.py,PASS,Fixture explicit business timezone/cutoff and current-day provisional state; actual source policy NOT RUN
+ADS-01-FR-006,tests/test_poll_maturity_cache.py,PASS,Fixture late correction invalidates prior maturity proof and affected aggregate windows; historical as-of and unrelated cache reuse; SQL NOT RUN
+ADS-01-FR-007,tests/test_poll_maturity_cache.py,PASS,Fixture closed-only guard rejects mixed/unknown local business-day maturity; actual API/report policy NOT RUN
+M13-FR-001,tests/test_source_pager.mjs,PASS,Immutable scoped fixture selection and pager cache; page/CSV conservation; real browser/server pagination and ACL NOT RUN
+ADS-02-FR-008,tests/test_source_pager.mjs,PASS,Fixture page-size and direct page index model; filter/sort changes recalculate; actual UI NOT RUN
+ADS-02-FR-008,tests/test_heat_palette.mjs,PASS,Integrated nine preset IDs and explicit foreground with automatic fallback; actual browser NOT RUN
+M13-FR-001,tests/test_source_columns.mjs,PASS,Fixture source column order width pin typed format density highlight and raw CSV conservation; actual browser and API ACL NOT RUN
+ADS-02-FR-008,tests/test_source_columns.mjs,PASS,Fixture local settings v1 to v2 migration and DOM-call save/render; actual browser NOT RUN
+M17-FR-001,web/license-forecast.test.mjs,PASS,Fixture conditional reserve unknown purchased capacity and support; no real procurement or entitlement action
+M18-FR-001,web/license-forecast.test.mjs,PASS,Fixture 365 day window clamped half year and missing baseline reject; provisional excluded and actual backtest NOT RUN
+ADS-01-FR-005,tests/test_web_model.mjs,PASS,Fixture daily peak explicitly carries preliminary maturity; actual source maturity NOT RUN
+M02-FR-001,tests/test_acl_regression.py,PASS,Fixture same eligible scope and field grant with typed scalar predicates; real ACL/API NOT RUN
+M10-FR-002,tests/test_acl_regression.py,PASS,Explicit denied comparison scope rejected before revision selection; real source reconciliation NOT RUN
+M19-FR-002,tests/test_acl_regression.py,PASS,Fixture snapshot original scope membership uniqueness and strict JSON integrity; actual delivery NOT RUN
+M22-FR-001,tests/test_integrations_broker.py,PASS,Fixture broker requires same scope and field grant; live model/API/ACL NOT RUN
+M19-FR-001,tests/test_forecast_export.mjs,PASS,Fixture TSV formula defense and workbook literal cells zero versus unknown and synthetic provenance; actual Excel/browser NOT RUN
+M17-FR-001,tests/test_web_model.mjs,PASS,Annual synthetic two shortages and one rental candidate; actual procurement rights NOT RUN
+M18-FR-001,web/license-forecast.test.mjs,PASS,Fixture reserve 1.05 and missing purchased capacity unknown; actual backtest NOT RUN
+M02-FR-001,tests/test_query_console.mjs,PASS,Incoming offline fixture query subset rejects DML stacked statements invalid fields and excessive LIMIT; real SQL access and ACL NOT RUN
+M13-FR-001,tests/test_query_console.mjs,PASS,Incoming all-history distinct user counts reconcile twelve products against synthetic POLL records; actual UI worker runtime NOT RUN
+M13-FR-001,web/query-context.test.mjs,PASS,Offline SQL context includes executable not-equal operator; browser real SQL and ACL NOT RUN
+M13-FR-001,web/help-training.test.mjs,PASS,Ten unique table topics in RU/EN including daily peaks; actual browser NOT RUN
+M14-FR-005,web/chart-passports.test.mjs,PASS,Fixture chart passport requires same unit definition version and aggregation grain; actual rendering acceptance NOT RUN
+M17-FR-001,tests/test_web_model.mjs,PASS,Current annual synthetic capacities 5 with actual gap zero and forecast gap one for two products; real procurement NOT RUN
+M19-FR-001,tests/test_forecast_export.mjs,PASS,Blank NULL vs numeric zero and literal OOXML with synthetic provenance and TSV leading-control formula defense; Excel and browser NOT RUN
+M23-FR-001,docs/modules/M23.md,PASS,Fixture restore rejects inconsistent lease/fence/retry and receipts; real worker/restore NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture normalized POLL digest/key validation before mutation and atomic retry; SQL NOT RUN
+M06-FR-002,docs/modules/M06.md,PASS,Fixture keyset read rejects malformed mapping and cursor; UTC DST-fold bounds; real schema/SQL NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture mode and source payload shape strict; actual imports NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Fixture POLL receipt and aware nonexistent DST rejection; real agent NOT RUN
+M07-FR-001,docs/modules/M07.md,PASS,Fixture unclosed estimated presence marked preliminary; real sessions NOT RUN
+M10-FR-002,docs/modules/M10.md,PASS,Scoped fixture revision UTC instant ordering and duplicate consistency; real reconciliation NOT RUN
+M09-FR-001,docs/modules/M09.md,PASS,GCC fixture malformed pages and FlexLM partial headers overflow rejected; real sources NOT RUN
+M24-FR-001,docs/modules/M24.md,PASS,Fixture C-11 source history preserves committed evidence during channel failure and supports as-of replay; actual monitoring NOT RUN
+M05-FR-001,docs/modules/M05.md,PASS,Fixture semantic validation of rehashed POLL payload and A-B-A revision retry; SQL NOT RUN
+M06-FR-001,docs/modules/M06.md,PASS,Fixture UTC chronology and local-zone business-day consistency; real source NOT RUN
+M24-FR-002,docs/modules/M24.md,PASS,Fixture channel isolation and recovery with historical health; real restore NOT RUN
+M13-FR-001,web/help-sql.test.mjs,PASS,21 localized help pages and all 10 offline SQL examples execute on fixture with independent row/group checks; real SQL/browser NOT RUN
+M13-FR-001,web/help-sql.test.mjs,PASS,72 RU/EN pages with unique headings and correlated topic; all 10 offline examples checked against fixture; real SQL and browser NOT RUN
+M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Synthetic loopback rejects ambiguous Host Authorization and empty duplicate invalid UTF-8 query filters before adapter; actual enterprise ACL NOT RUN
+M12-FR-001,tests/test_enterprise_dimensions.py,PASS,Fixture cursor verifies cross-dimension bound fact predicates and distinct aggregation; actual SQL execution NOT RUN
+M12-FR-001,tests/test_enterprise_sql_result_integrity.py,PASS,Synthetic cursor row bounds and order generation and numeric integrity; real SQL concurrency NOT RUN
+M13-FR-001,tests/sql_help_acceptance.test.mjs,PASS,Localized executable examples exclude guide prose and preserve groups; browser NOT RUN
+M12-FR-001,tests/test_enterprise_sql_result_integrity.py,PASS,Cross-dimensional reports reject invalid lookahead and identity for all dimensions; actual SQL NOT RUN
+M13-FR-001,tests/test_web_model.mjs,PASS,DOM call mock models native select default; actual browser NOT RUN
+M07-FR-001,web/poll-gantt-transfer.test.mjs,PASS,Incoming packed transfer regression; real worker/browser NOT RUN
+M07-FR-001,web/poll-gantt-incremental.test.mjs,PASS,Incoming incremental fixture model regression; actual sources NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Full-window test revision and clean generation guard including lookahead and changed off-page days; actual SQL snapshot NOT RUN
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Test-only continuation token and refusal on conflict; actual browser NOT RUN
+M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Synthetic loopback rejects malformed or absent revision and emits 409 on generation conflict; external ACL NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Observed-ID test catalogue generation and clean-day continuation guard; actual SQL snapshot NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Bounded catalogue navigation and revision conflict reset in DOM-call fixture; real browser NOT RUN
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Catalogue response ordering shape scope and revision negative fixtures; real API NOT RUN
+M02-FR-001,tests/test_enterprise_http_boundary.py,PASS,Test catalogue continuation rejects malformed token and returns HTTP 409 on conflict; external ACL NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Shared generation window across observed-ID catalogues and daily reports; synthetic cursor only; actual SQL isolation NOT RUN
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Strict daily response grain/count/filter/window validation; real API NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Mixed catalogue windows and report mismatch invalidate UI; DOM call model only; browser NOT RUN
+M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Shared window request validation and HTTP 409; loopback synthetic adapter only
+M13-FR-001,docs/modules/M13.md,PASS,Multi-select fixture scope and compact checkbox CSS; model tests PASS browser UAT NOT RUN
+ADS-02-FR-007,docs/REQUIREMENTS.md,PASS,Named filter presets page-specific visibility and bounded picker; browser UAT NOT RUN
+M19-FR-001,docs/modules/M19.md,PASS,Multi-select CSV scope unit test PASS; real export and ACL NOT RUN
+M12-FR-001,tests/test_enterprise_http_boundary.py,PASS,Test transport rejects malformed dates/page/dimension before SQL adapter; actual SQL ACL NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Cross-page SQL selection bound and explicit reset; stale credential results rejected; DOM calls only
+M13-FR-001,web/enterprise-provider.test.mjs,PASS,Dense canonical bounded multi-ID request and selected response identity; real API NOT RUN
+M02-FR-001,tests/test_pilot_preflight.py,PASS,Mock metadata preflight rejects elevated and unknown roles and server permissions before projection; actual SQL ACL NOT RUN
+M12-FR-001,web/enterprise-provider.test.mjs,PASS,Adjacent daily and observed-ID catalogue test-page boundary order and same-day generation checked; actual SQL isolation NOT RUN
+M13-FR-001,web/enterprise-native.test.mjs,PASS,Integrated provider and DOM-call fixture rejects duplicate boundary before rendering and recovers by reload; browser NOT RUN
+M12-FR-001,tests/test_enterprise_page_revision.py,PASS,Per-ID clean generation witness including lookahead in synthetic cursors; real SQL NOT RUN
+M13-FR-001,tests/test_enterprise_sql.py,PASS,Test SQL adapter health checks fact and complete report projections; real permissions NOT RUN
+M12-FR-001,tests/test_enterprise_refresh_draft.py,PASS,Static draft safety guards for dirty/persistent generation and legacy refresh; T-SQL execution NOT RUN
+ADS-01-AC-04,tests/test_enterprise_refresh_draft.py,PASS,Static writer raw ownership and exact prior revision replacement guards; external identity and real SQL NOT RUN

@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DashSpec proposed integration API",
+    "version": "0.1.0",
+    "description": "Candidate contracts only, not deployed or approved; all data access requires server-side M02 authorization."
+  },
+  "x-status": "PROPOSED_NOT_FROZEN",
+  "servers": [{"url": "/api/v1"}],
+  "security": [{"corporateAuth": []}],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "x-owner": "M24",
+        "responses": {
+          "200": {"description": "Authorized component health", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "contracts.schema.json#/$defs/C-11"}}}}},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "listMetrics",
+        "x-owner": "M12",
+        "parameters": [
+          {"name": "offset", "in": "query", "schema": {"type": "integer", "minimum": 0}},
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1}, "description": "Upper bound from authorized system registry"}
+        ],
+        "responses": {
+          "200": {"description": "Authorized metric page", "content": {"application/json": {"schema": {"allOf": [{"$ref": "contracts.schema.json#/$defs/Page"}, {"properties": {"items": {"type": "array", "items": {"$ref": "contracts.schema.json#/$defs/C-05"}}}}]}}}},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sources/capabilities": {
+      "get": {
+        "operationId": "listSourceCapabilities",
+        "x-owner": "M05",
+        "responses": {
+          "200": {"description": "Authorized capability matrix", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "contracts.schema.json#/$defs/SourceCapability"}}}}},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/priority-profiles/{product_id}/{metric_id}": {
+      "parameters": [
+        {"name": "product_id", "in": "path", "required": true, "schema": {"type": "string", "minLength": 1}},
+        {"name": "metric_id", "in": "path", "required": true, "schema": {"type": "string", "minLength": 1}}
+      ],
+      "get": {
+        "operationId": "getPriorityProfile",
+        "x-owner": "M10",
+        "responses": {
+          "200": {"description": "Authorized profile and current ETag", "headers": {"ETag": {"schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "contracts.schema.json#/$defs/PriorityProfile"}}}},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "operationId": "proposePriorityProfile",
+        "x-owner": "M10",
+        "description": "Proposed design; only approved scope administrators. Server validates product/metric, compatibility, scope and version; never changes source service.",
+        "parameters": [{"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "contracts.schema.json#/$defs/PriorityProfile"}}}},
+        "responses": {
+          "200": {"description": "Versioned profile in DashSpec database", "content": {"application/json": {"schema": {"$ref": "contracts.schema.json#/$defs/PriorityProfile"}}}},
+          "412": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "corporateAuth": {"type": "http", "scheme": "bearer", "description":"Proposed API boundary only. Actual authentication mechanism and token format require M02 ADR."}
+    },
+    "responses": {
+      "Error": {"description": "Safe error without secret values", "content": {"application/json": {"schema": {"$ref": "contracts.schema.json#/$defs/Error"}}}}
+    }
+  }
+}

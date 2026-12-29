@@ -1,0 +1,2132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dashspec:contracts:0.1.0",
+  "title": "DashSpec candidate contracts \u2014 not frozen",
+  "$defs": {
+    "C-01": {
+      "type": "object",
+      "properties": {
+        "organization_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "department_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "product_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mapping_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valid_from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "organization_id",
+        "department_id",
+        "user_id",
+        "device_id",
+        "product_id",
+        "version_id",
+        "project_id",
+        "mapping_version",
+        "valid_from",
+        "valid_to"
+      ],
+      "additionalProperties": false
+    },
+    "C-02": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "enum": [
+            "SRC-POLL",
+            "SRC-GUARD",
+            "SRC-SESS"
+          ]
+        },
+        "channel_id": {
+          "enum": [
+            "POLL",
+            "GUARD",
+            "SESS-COUNT",
+            "SESS-FLEX"
+          ]
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_time_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "received_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "executable_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "process_instance_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payload": {
+          "type": "object"
+        },
+        "quality": {
+          "enum": [
+            "confirmed",
+            "provisional",
+            "unknown",
+            "incomplete",
+            "conflict"
+          ]
+        },
+        "schema_version": {
+          "enum": [
+            "0.1.0"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data_mode": {
+          "enum": [
+            "fixture",
+            "observed"
+          ]
+        },
+        "day_status": {
+          "enum": [
+            "provisional",
+            "awaiting_close",
+            "closed",
+            "corrected",
+            "incomplete"
+          ]
+        }
+      },
+      "required": [
+        "source_id",
+        "channel_id",
+        "event_id",
+        "event_type",
+        "event_time_utc",
+        "received_at_utc",
+        "device_id",
+        "user_id",
+        "executable_id",
+        "process_instance_id",
+        "payload",
+        "quality",
+        "schema_version",
+        "revision",
+        "data_mode",
+        "day_status"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-POLL"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "POLL"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-GUARD"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "GUARD"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-SESS"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "SESS-COUNT",
+                  "SESS-FLEX"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "C-03": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "process_state": {
+          "enum": [
+            "running",
+            "ended",
+            "unknown"
+          ]
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "idle",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "start",
+              "end",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "metric_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              },
+              "quality": {
+                "enum": [
+                  "confirmed",
+                  "provisional",
+                  "unknown",
+                  "incomplete",
+                  "conflict"
+                ]
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "source_id": {
+                    "enum": [
+                      "SRC-POLL",
+                      "SRC-GUARD",
+                      "SRC-SESS"
+                    ]
+                  },
+                  "channel_id": {
+                    "enum": [
+                      "POLL",
+                      "GUARD",
+                      "SESS-COUNT",
+                      "SESS-FLEX"
+                    ]
+                  },
+                  "source_record_refs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "mapping_version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "rule_version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "resolution_reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "source_id",
+                  "channel_id",
+                  "source_record_refs",
+                  "mapping_version",
+                  "rule_version",
+                  "resolution_reason",
+                  "revision"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "source_id": {
+                          "const": "SRC-POLL"
+                        }
+                      },
+                      "required": [
+                        "source_id"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "channel_id": {
+                          "enum": [
+                            "POLL"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "source_id": {
+                          "const": "SRC-GUARD"
+                        }
+                      },
+                      "required": [
+                        "source_id"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "channel_id": {
+                          "enum": [
+                            "GUARD"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "source_id": {
+                          "const": "SRC-SESS"
+                        }
+                      },
+                      "required": [
+                        "source_id"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "channel_id": {
+                          "enum": [
+                            "SESS-COUNT",
+                            "SESS-FLEX"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "metric_id",
+              "value",
+              "unit",
+              "quality",
+              "provenance"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "enum": [
+                "SRC-POLL",
+                "SRC-GUARD",
+                "SRC-SESS"
+              ]
+            },
+            "channel_id": {
+              "enum": [
+                "POLL",
+                "GUARD",
+                "SESS-COUNT",
+                "SESS-FLEX"
+              ]
+            },
+            "source_record_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "mapping_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rule_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resolution_reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "source_id",
+            "channel_id",
+            "source_record_refs",
+            "mapping_version",
+            "rule_version",
+            "resolution_reason",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-POLL"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "POLL"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-GUARD"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "GUARD"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-SESS"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "SESS-COUNT",
+                      "SESS-FLEX"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "completeness": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "day_status": {
+          "enum": [
+            "provisional",
+            "awaiting_close",
+            "closed",
+            "corrected",
+            "incomplete"
+          ]
+        }
+      },
+      "required": [
+        "session_id",
+        "start",
+        "end",
+        "process_state",
+        "segments",
+        "metrics",
+        "provenance",
+        "completeness",
+        "day_status"
+      ],
+      "additionalProperties": false
+    },
+    "C-04": {
+      "type": "object",
+      "properties": {
+        "vendor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entitlement_snapshot": {
+          "type": "object"
+        },
+        "event_type": {
+          "enum": [
+            "checkout",
+            "checkin",
+            "denial",
+            "borrow",
+            "reserve",
+            "snapshot"
+          ]
+        },
+        "license_session": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_time_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "enum": [
+                "SRC-POLL",
+                "SRC-GUARD",
+                "SRC-SESS"
+              ]
+            },
+            "channel_id": {
+              "enum": [
+                "POLL",
+                "GUARD",
+                "SESS-COUNT",
+                "SESS-FLEX"
+              ]
+            },
+            "source_record_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "mapping_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rule_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resolution_reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "source_id",
+            "channel_id",
+            "source_record_refs",
+            "mapping_version",
+            "rule_version",
+            "resolution_reason",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-POLL"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "POLL"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-GUARD"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "GUARD"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-SESS"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "SESS-COUNT",
+                      "SESS-FLEX"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "billable_units": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "capacity_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "capacity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "period",
+              "capacity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "vendor",
+        "pool",
+        "feature",
+        "entitlement_snapshot",
+        "event_type",
+        "license_session",
+        "event_time_utc",
+        "provenance",
+        "reason",
+        "confidence",
+        "billable_units",
+        "capacity_history"
+      ],
+      "additionalProperties": false
+    },
+    "C-05": {
+      "type": "object",
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "object"
+        },
+        "period": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "grain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quality": {
+          "enum": [
+            "confirmed",
+            "provisional",
+            "unknown",
+            "incomplete",
+            "conflict"
+          ]
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "enum": [
+                "SRC-POLL",
+                "SRC-GUARD",
+                "SRC-SESS"
+              ]
+            },
+            "channel_id": {
+              "enum": [
+                "POLL",
+                "GUARD",
+                "SESS-COUNT",
+                "SESS-FLEX"
+              ]
+            },
+            "source_record_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "mapping_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rule_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resolution_reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "source_id",
+            "channel_id",
+            "source_record_refs",
+            "mapping_version",
+            "rule_version",
+            "resolution_reason",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-POLL"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "POLL"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-GUARD"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "GUARD"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-SESS"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "SESS-COUNT",
+                      "SESS-FLEX"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "authorization_context": {
+          "type": "string",
+          "minLength": 1
+        },
+        "computed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "day_status": {
+          "enum": [
+            "provisional",
+            "awaiting_close",
+            "closed",
+            "corrected",
+            "incomplete"
+          ]
+        },
+        "comparison_compatible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "metric_id",
+        "definition_version",
+        "dimensions",
+        "period",
+        "grain",
+        "value",
+        "unit",
+        "quality",
+        "coverage",
+        "source",
+        "authorization_context",
+        "computed_at",
+        "day_status",
+        "comparison_compatible"
+      ],
+      "additionalProperties": false
+    },
+    "C-06": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "cancellation_requested": {
+          "type": "boolean"
+        },
+        "retry_policy": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "job_id",
+        "type",
+        "idempotency_key",
+        "status",
+        "attempt",
+        "cursor",
+        "progress",
+        "error_code",
+        "created_at",
+        "updated_at",
+        "cancellation_requested",
+        "retry_policy"
+      ],
+      "additionalProperties": false
+    },
+    "C-07": {
+      "type": "object",
+      "properties": {
+        "definition_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "filters": {
+          "type": "object"
+        },
+        "widget_bindings": {
+          "type": "object"
+        },
+        "visualizations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "layout": {
+          "type": "object"
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authorized_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "draft",
+            "published"
+          ]
+        },
+        "source_profile_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "definition_id",
+        "version",
+        "datasets",
+        "filters",
+        "widget_bindings",
+        "visualizations",
+        "layout",
+        "theme",
+        "authorized_action",
+        "state",
+        "source_profile_version",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "C-08": {
+      "type": "object",
+      "properties": {
+        "principal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "field_policy": {
+          "type": "object"
+        },
+        "row_policy": {
+          "type": "object"
+        },
+        "audit_event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "principal",
+        "roles",
+        "scope",
+        "field_policy",
+        "row_policy",
+        "audit_event",
+        "correlation_id"
+      ],
+      "additionalProperties": false
+    },
+    "C-09": {
+      "type": "object",
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "criteria": {
+          "type": "object"
+        },
+        "data_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metric_versions": {
+          "type": "object"
+        },
+        "output_format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access_scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "snapshot_lineage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "enum": [
+                  "SRC-POLL",
+                  "SRC-GUARD",
+                  "SRC-SESS"
+                ]
+              },
+              "channel_id": {
+                "enum": [
+                  "POLL",
+                  "GUARD",
+                  "SESS-COUNT",
+                  "SESS-FLEX"
+                ]
+              },
+              "source_record_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "mapping_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resolution_reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "source_id",
+              "channel_id",
+              "source_record_refs",
+              "mapping_version",
+              "rule_version",
+              "resolution_reason",
+              "revision"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-POLL"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "POLL"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-GUARD"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "GUARD"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-SESS"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "SESS-COUNT",
+                        "SESS-FLEX"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "day_status": {
+          "enum": [
+            "provisional",
+            "awaiting_close",
+            "closed",
+            "corrected",
+            "incomplete"
+          ]
+        }
+      },
+      "required": [
+        "report_id",
+        "criteria",
+        "data_version",
+        "metric_versions",
+        "output_format",
+        "job_id",
+        "status",
+        "access_scope",
+        "snapshot_lineage",
+        "day_status"
+      ],
+      "additionalProperties": false
+    },
+    "C-10": {
+      "type": "object",
+      "properties": {
+        "scenario_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "type": "object"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "baseline": {
+          "type": "object"
+        },
+        "proposed_result": {
+          "type": "object"
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "uncertainty": {
+          "type": "object"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "scenario_id",
+        "input",
+        "version",
+        "baseline",
+        "proposed_result",
+        "assumptions",
+        "uncertainty",
+        "evidence_refs",
+        "status",
+        "approval"
+      ],
+      "additionalProperties": false
+    },
+    "C-11": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "enum": [
+                "SRC-POLL",
+                "SRC-GUARD",
+                "SRC-SESS"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel_id": {
+          "anyOf": [
+            {
+              "enum": [
+                "POLL",
+                "GUARD",
+                "SESS-COUNT",
+                "SESS-FLEX"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "lag_seconds": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "backlog": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_success": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error_category": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "source_id",
+        "channel_id",
+        "observed_at",
+        "status",
+        "lag_seconds",
+        "backlog",
+        "last_success",
+        "error_category"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-POLL"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "POLL"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-GUARD"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "GUARD"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": "SRC-SESS"
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  "SESS-COUNT",
+                  "SESS-FLEX"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_id": {
+                "const": null
+              }
+            },
+            "required": [
+              "source_id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "channel_id": {
+                "enum": [
+                  null
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SourceCapability": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "enum": [
+                "SRC-POLL",
+                "SRC-GUARD",
+                "SRC-SESS"
+              ]
+            },
+            "channel_id": {
+              "enum": [
+                "POLL",
+                "GUARD",
+                "SESS-COUNT",
+                "SESS-FLEX"
+              ]
+            }
+          },
+          "required": [
+            "source_id",
+            "channel_id"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-POLL"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "POLL"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-GUARD"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "GUARD"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "source_id": {
+                    "const": "SRC-SESS"
+                  }
+                },
+                "required": [
+                  "source_id"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "channel_id": {
+                    "enum": [
+                      "SESS-COUNT",
+                      "SESS-FLEX"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "semantic_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "history_available": {
+          "type": "boolean"
+        },
+        "mapping_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source",
+        "metric_id",
+        "unit",
+        "semantic_id",
+        "available",
+        "history_available",
+        "mapping_version"
+      ],
+      "additionalProperties": false
+    },
+    "PriorityProfile": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "enum": [
+            "strict",
+            "preferred-fallback",
+            "compare"
+          ]
+        },
+        "ordered_sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "enum": [
+                  "SRC-POLL",
+                  "SRC-GUARD",
+                  "SRC-SESS"
+                ]
+              },
+              "channel_id": {
+                "enum": [
+                  "POLL",
+                  "GUARD",
+                  "SESS-COUNT",
+                  "SESS-FLEX"
+                ]
+              }
+            },
+            "required": [
+              "source_id",
+              "channel_id"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-POLL"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "POLL"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-GUARD"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "GUARD"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "source_id": {
+                      "const": "SRC-SESS"
+                    }
+                  },
+                  "required": [
+                    "source_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "channel_id": {
+                      "enum": [
+                        "SESS-COUNT",
+                        "SESS-FLEX"
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "max_lag_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "product_id",
+        "metric_id",
+        "version",
+        "mode",
+        "ordered_sources",
+        "max_lag_seconds",
+        "min_coverage",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "correlation_id"
+      ],
+      "additionalProperties": false
+    },
+    "Page": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "items",
+        "offset",
+        "limit",
+        "total",
+        "next_offset"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

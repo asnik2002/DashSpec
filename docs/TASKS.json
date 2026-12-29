@@ -1,0 +1,1660 @@
+{
+  "project": "DashSpec / CAD Software Intelligence Professional Enterprise",
+  "spec_revision": "2.0 + MS-01 + ADS-01 + ADS-02",
+  "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+  "baseline_status": "Candidate ongoing; main baseline unchanged; candidate commits in PR #2.",
+  "local_root": "N:\\ПО\\II\\DashSpec",
+  "repository": "https://github.com/asnik2002/DashSpec",
+  "target_db": "Microsoft SQL Server",
+  "task_count": 38,
+  "module_count": 27,
+  "rules": {
+    "dependency_status": "Dependencies govern integration. After contracts approved, development with fixtures may start in parallel; fixture pass does not authorize real integration.",
+    "external_preconditions": "Unconfirmed external requirements must be BLOCKED/NOT RUN. Do not assume an API, schema or permissions.",
+    "gate_status": "G0–G5 remain BLOCKED until verified; production authorization required.",
+    "optional_tasks": "P2/P3 may be removed from release dependency set only with documented approval and dependency regression; never silently skip.",
+    "candidate_branches": "Separate candidate branch or worktree; integration solely through approved process.",
+    "canonical_status": "Proposed queue, not a replacement of docs/STATUS.md. Reconcile with current repository before adoption."
+  },
+  "tasks": [
+    {
+      "task_id": "T00",
+      "module_id": "M00",
+      "phase": "0",
+      "stream": "A",
+      "priority": "P0",
+      "title": "Обследование и baseline",
+      "depends_on": [],
+      "work": [
+        "Проверить актуальный HEAD, статус веток, AGENTS и Git policy",
+        "Зафиксировать список обязательных требований и владельцев",
+        "Обследовать SQL Server, ограничения Windows и локальной сети",
+        "Согласовать доступы к 3 источникам и реальные образцы обезличенных записей",
+        "Подготовить ADR выбора стека и среды"
+      ],
+      "acceptance": [
+        "Сохранён hash baseline",
+        "Утверждены параметры или записаны вопросы/блокеры",
+        "Нет изменений production и main",
+        "Без доступа ADR и G0 не объявляются пройденными"
+      ],
+      "external_preconditions": [
+        "Владелец SQL Server и источников подтверждает версию, редакцию, полномочия и тестовую среду"
+      ],
+      "requirement_refs": [
+        "docs/modules/M00.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "core",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Уточнены 5 полей и разрешён выбор документированных read-only интерфейсов; SQL/agent schema/timezone/версии реальные NOT RUN.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
+    },
+    {
+      "task_id": "T01",
+      "module_id": "M00",
+      "phase": "0",
+      "stream": "A",
+      "priority": "P0",
+      "title": "Заморозить контракты C-01–C-11",
+      "depends_on": [
+        "T00"
+      ],
+      "work": [
+        "Определить OpenAPI/JSON Schema, ошибки, UTC, пагинацию, idempotency",
+        "Сформировать fixtures и contract tests",
+        "Установить ownership, версии, правила миграций и интерфейсы модулей",
+        "Определить registry настроек, уровни и наследование",
+        "Создать TASKS, TRACEABILITY, TEST_PLAN, RELEASE_GATE и HANDOFF"
+      ],
+      "acceptance": [
+        "Контракты проверяются автоматически",
+        "Все 27 модулей имеют владельца и зависимости",
+        "Согласованы изменения контрактов и политика тестовых данных",
+        "G0 только после подтверждения реальной среды"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/REQUIREMENTS.md §6, §9",
+        "ADS-02-FR-009–010"
+      ],
+      "proposed_owned_area": "core",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Контракты ещё не заморожены; ADR-002 уточняет кандидатный mapping и семантику, интеграция не утверждена.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
+    },
+    {
+      "task_id": "T02",
+      "module_id": "M25",
+      "phase": "0",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Тестовый фундамент и CI",
+      "depends_on": [
+        "T00"
+      ],
+      "work": [
+        "Подготовить lint/type/unit/contract harness и генераторы детерминированных fixtures",
+        "Сделать тесты наличия secret/артефактов и Git policy",
+        "Задать матрицу SQL возможностей, отчёт PASS/FAIL/NOT RUN",
+        "Настроить минимальные CI jobs с лимитами хранения",
+        "Создать обязательную проверку блокировки gate"
+      ],
+      "acceptance": [
+        "CI воспроизводим на доступном окружении",
+        "Преднамеренно сломанный тест блокирует gate",
+        "Реальная SQL проверка отделена от mock",
+        "Нет секретов и больших артефактов"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M25.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "qa (только тестовые данные)",
+      "status": "REVIEW",
+      "test_status": "PASS",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "157 Python + 109 Node PASS; 10 new model/negative/Canvas tests, expanded layout callbacks. Browser runtime/CI NOT RUN. Integrated 25 newer remote commits with 72 bilingual SQL help pages and 53 additional incoming Node cases; reconciled outdated SQL help count assertion, full fixture suite PASS. Enterprise SQL drafts outside approved migrations; actual SQL/CI/browser acceptance remains blocked. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Local test SQL cursor validates row scope, order, day generation, counts and lookahead; stale generation excluded by query. SQL help separates executable examples from prose; no real SQL or browser acceptance.",
+      "local_evidence": "Local 252 Python +450 Node full PASS (702); incremental Gantt 9/9 PASS at 0e75f72; remote advanced, publication blocked; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T03",
+      "module_id": "M01",
+      "phase": "1",
+      "stream": "A",
+      "priority": "P0",
+      "title": "SQL Server: схема и миграции",
+      "depends_on": [
+        "T01",
+        "T02"
+      ],
+      "work": [
+        "Создать отдельную БД разработки и миграционный манифест",
+        "Обеспечить registry схем, UTC, ключи версий и idempotency",
+        "Создать общие таблицы настроек/метаданных, права runtime и migration",
+        "Определить индексы и план архивирования",
+        "Проверить обновление и откат на копии"
+      ],
+      "acceptance": [
+        "Миграции повторяемы на подтверждённом SQL Server",
+        "Не требуют неподтверждённых Enterprise-функций",
+        "Нет PostgreSQL",
+        "Проверены права и сохранение данных"
+      ],
+      "external_preconditions": [
+        "Разрешённая тестовая SQL Server; без неё только статические/fixture тесты, G1/G3 не пройдены"
+      ],
+      "requirement_refs": [
+        "docs/modules/M01.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "dbmeta",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Кандидатные 3 T-SQL миграции, offline plan, checksum/transaction/DB guard; SQL execution/ACL/upgrade/restore NOT RUN; G0 блокирует внедрение.",
+      "local_evidence": "26 unit/contract/repository/normalization/plan tests PASS; real SQL/source/CI NOT RUN"
+    },
+    {
+      "task_id": "T04",
+      "module_id": "M02",
+      "phase": "1",
+      "stream": "A",
+      "priority": "P0",
+      "title": "Доступ, роли и аудит",
+      "depends_on": [
+        "T03"
+      ],
+      "work": [
+        "Реализовать идентификацию, роли, scope и проверку строк/полей на сервере",
+        "Разрешённые SSO/AD/LDAP или тестовый вход",
+        "Аудит изменений/экспорта, correlation ID и безопасные секреты",
+        "Негативные проверки API и экспорта"
+      ],
+      "acceptance": [
+        "Чужая область недоступна даже через API",
+        "Фильтры не обходят ACL",
+        "Секреты отсутствуют в репозитории",
+        "Журнал защищён"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M02.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "sec,audit",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture-only row/field/action policy, scoped priority/mapping change. Real auth, API, protected audit, export and SQL ACL NOT RUN. Strict fixture principal/all grants validation and explicit row scope; invalid filter/field and edit scope fail closed; production identity/API/ACL NOT RUN. Explicit requested scope and all fields must be covered by the same eligible grant; typed scalar filter equality; invalid scalar rejected. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Loopback HTTP rejects malformed date/page/dimension before adapter access. Pilot metadata-only preflight rejects elevated/ambiguous classic role membership and unexpected effective server permissions before DB/object/projection; protected audit and actual ACL still unverified.",
+      "local_evidence": "245 Python + 374 Node PASS (619); incoming CI 52138540089 FAIL; synthetic loopback HTTP only; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 92baea1: 276 Python +534 Node PASS (810; +4 own tests); real SQL/browser/API/ACL NOT RUN; CI FAILURE. Reconciled c85dbe5; 291 Python +540 Node PASS (831; +1 own Python; cursor fixtures only); hosted CI FAILURE; actual SQL/ACL/browser/restore NOT RUN."
+    },
+    {
+      "task_id": "T05",
+      "module_id": "M03",
+      "phase": "1",
+      "stream": "A",
+      "priority": "P0",
+      "title": "Справочники и маппинг",
+      "depends_on": [
+        "T04"
+      ],
+      "work": [
+        "Справочники организаций, людей, устройств, продуктов, версий, модулей и executable/feature aliases",
+        "Версионные правила маппинга с периодом действия",
+        "Очередь неизвестных и неоднозначных идентичностей",
+        "Массовое согласование с предпросмотром"
+      ],
+      "acceptance": [
+        "Чужие ID не объединяются автоматически",
+        "Изменения исторически воспроизводимы",
+        "Неизвестные записи сохранены"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M03.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "catalog",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture exact source/channel/organization/entity alias resolution, effective and recorded revisions, unknown and ambiguity, immutable preview. Real dictionaries, SQL and approval UI not yet implemented.",
+      "local_evidence": "76 local unit/contract tests PASS (25 new); required SQL/API/CI/ACL/restore NOT RUN"
+    },
+    {
+      "task_id": "T06",
+      "module_id": "M23",
+      "phase": "1",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Очереди и планировщик",
+      "depends_on": [
+        "T04"
+      ],
+      "work": [
+        "Реализовать jobs, lease, cursor, checkpoint, retry/backoff, dead-letter, cancel",
+        "Статус/прогресс, расписания, лимиты источников и concurrency",
+        "Восстановление после перезапуска без SQL Server Agent"
+      ],
+      "acceptance": [
+        "Убийство worker не теряет задание и не дублирует результат",
+        "Повтор задания идемпотентен",
+        "Прогресс и ошибка доступны через C-06"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M23.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "jobs",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture enqueue scans complete queue before replay; rejects duplicate identity, collision and nonfixture tail. SQL transactions/worker NOT RUN. Per-effect immutable checkpoint receipts; replay earlier page after later commits and lease recovery without rollback, conflicting replay and duplicate claim identity rejected; durable SQL worker NOT RUN. Reject malformed restored lease/fence/attempt and receipt/cursor/progress before claim/recover/status; actual durable worker NOT RUN.",
+      "local_evidence": "214 Python + 316 Node PASS (530); actual SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T07",
+      "module_id": "M24",
+      "phase": "1",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Диагностика и резервирование",
+      "depends_on": [
+        "T06"
+      ],
+      "work": [
+        "Health endpoints, метрики lag/backlog/last_success",
+        "Логи с correlation ID без секретов",
+        "Настройки и диагностика SQL/коннекторов",
+        "Backup/restore plan и проверка на отдельной БД"
+      ],
+      "acceptance": [
+        "Демонстрация сбоя и восстановления",
+        "Проверена тестовая копия либо NOT RUN",
+        "Bundle без секретов"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M24.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "ops",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture C-11 channel health, lag, stale/unknown/error states; strict category allowlist. No live health endpoints, backup/restore or support bundle. Scoped fixture C-11 health from strict completion receipts: configured lag, isolated failure, last_success/event preservation, no raw details or correlation IDs.",
+      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T08",
+      "module_id": "M05",
+      "phase": "2",
+      "stream": "B",
+      "priority": "P0",
+      "title": "Общее ядро источников и импорт",
+      "depends_on": [
+        "T05",
+        "T06"
+      ],
+      "work": [
+        "Единый контракт plugin adapter",
+        "Хранение исходных наблюдений раздельно по source/channel, ревизии, UTC и payload",
+        "Пакетное чтение, cursor/watermark, quarantine, preview, retry",
+        "Импорт CSV/XLSX/JSON/XML и согласованных API/SQL",
+        "Capability matrix трёх источников"
+      ],
+      "acceptance": [
+        "Повторная загрузка не дублирует",
+        "Ошибка сохраняет исходную запись",
+        "Адаптеры не пишут в источники",
+        "Недоступное поле неизвестно"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "MS-01-FR-001–003",
+        "ADS-01-FR-001–003",
+        "docs/modules/M05.md"
+      ],
+      "proposed_owned_area": "ingest",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Pure fixture batch planning, per-channel cursor, idempotent replay, quarantine/preview and revision evidence. No SQL transaction, retries scheduler, file adapters or authoritative key validation. Exact boolean batch flags, transactional rejection of mismatched normalized payload under same revision digest and event key kind, nonserializable data rejected; live SQL NOT RUN. POLL envelope digest and key validation before first/later batch revision, atomic cursor and valid retry tests; actual source storage NOT RUN. Reject nonboolean fixture flags, malformed normalized input/receipt before admission; real storage NOT RUN. POLL normalized envelope checked semantically against existing normalizer before mutation, not only its digests; valid late A-B-A and retry tested.",
+      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T09",
+      "module_id": "M06",
+      "phase": "2",
+      "stream": "B",
+      "priority": "P0",
+      "title": "Адаптер действующей БД агента",
+      "depends_on": [
+        "T08"
+      ],
+      "work": [
+        "Обследовать таблицы, первичные/устойчивые ключи и поля изменения",
+        "Реализовать read-only пакетное чтение всей согласованной истории",
+        "Инкрементальные изменения и перекрывающее окно, поздние вставки, cursor checkpoint",
+        "Порог нагрузки, график/статус подключения",
+        "Проверить реальные образцы только после разрешения"
+      ],
+      "acceptance": [
+        "Агент не устанавливается и ПК не опрашиваются",
+        "История и late arrivals учтены без дублей",
+        "today provisional",
+        "Выход соответствует контракту",
+        "Реальное испытание read-only или NOT RUN"
+      ],
+      "external_preconditions": [
+        "Образцы и разрешённый read-only доступ к БД агента"
+      ],
+      "requirement_refs": [
+        "ADS-01-FR-001–008",
+        "ADS-01-AC-01–12",
+        "docs/modules/M06.md"
+      ],
+      "proposed_owned_area": "agent (состояние адаптера)",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture normalization and bounded SQL SELECT keyset planner using explicit confirmed mapping. Real schema/execution/overlap persistence/ACL NOT RUN. Reject malformed mapping/cursor; compare aware bounds and cursors by UTC including DST folds; SELECT parameters preserved; actual source metadata/SQL NOT RUN. Reject future POLL relative to receipt and nonexistent explicit DST wall time; real agent data NOT RUN. POLL UTC receipt/modification chronology, zone/local/offset/business-day and current maturity cross-check; real read NOT RUN. Test-only SQL catalogue per-ID clean generation witness, complete adapter health projections; draft writer raw ownership and exact replacement guards, refresh dirty generation acknowledgement checks. No actual SQL execution.",
+      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN. 28.12.2026: 299 Python +544 Node=843 PASS; 5 new synthetic cursor tests and 3 static T-SQL guard tests. Actual SQL runtime/ACL/plans/concurrency/source/restore/browser NOT RUN."
+    },
+    {
+      "task_id": "T10",
+      "module_id": "M07",
+      "phase": "2",
+      "stream": "B",
+      "priority": "P0",
+      "title": "Сеансы, временные ряды и зрелость",
+      "depends_on": [
+        "T08"
+      ],
+      "work": [
+        "Нормализовать интервалы с [start,end), разрывы и неизвестные состояния",
+        "Различать процессы, пользователя и выданную лицензию",
+        "CPU/GPU/сеть/мощность с единицами и происхождением",
+        "Ввести статус дня, контроль полноты, late revisions и события инвалидации агрегатов"
+      ],
+      "acceptance": [
+        "Пересечение двух часовых сеансов = сумма 2 ч, union 1,5 ч",
+        "Неизвестное не заменяется нулём",
+        "Вчера закрывается только после проверки",
+        "Поздняя правка создаёт ревизию"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "ADS-01-FR-003–008",
+        "docs/REQUIREMENTS.md §8",
+        "docs/modules/M07.md"
+      ],
+      "proposed_owned_area": "session",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "User-approved 5m preceding-slot estimated presence, consecutive merge, gaps split, PC+VDI user union, CPU=0 presence. Python normalized fixture and C05 fixture JS; actual agent, timezone, late revision and production C03 validation NOT RUN. Explicit zero separate from unknown, late slot gap bridge and arrival-order fixture regression. Heatmap estimated POLL session starts integer; explicit hours distinct; unknown null. Day revision append/replay copies historical records; malformed sequence, timestamp, closure and timezone rejected; real agent and SQL maturity NOT RUN. Fixture preceding-slot UTC partition respects midnight; stable-key relocation invalidates old and new day, provisional key cannot relocate; explicit selected revision only. Independent M10 fixture business-day policy and as-of decision lineage: today provisional, past waiting without fresh proof, late selected change invalidates old coverage, no clock-only closure. Estimated POLL session remains preliminary with any awaiting_close/incomplete/provisional slot; unknown maturity rejected. Integrated 82 incoming Gantt commits with pending SQL/help fixes; cross-filtered report results use shared integrity validation and fixture DOM select semantics corrected.",
+      "local_evidence": "224 Python + 316 Node PASS (540); SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 8e7793a: 254 Python + 488 Node PASS (742); 1M packed Gantt fixture calculation 834.58 ms; actual browser/SQL/source/API/ACL/restore/UAT NOT RUN; CI FAILURE."
+    },
+    {
+      "task_id": "T11",
+      "module_id": "M10",
+      "phase": "2",
+      "stream": "B",
+      "priority": "P0",
+      "title": "Приоритеты и сверка источников",
+      "depends_on": [
+        "T08",
+        "T10"
+      ],
+      "work": [
+        "Создать profile product/metric/пул/версия, ordered fallback, правила свежести и полноты",
+        "Strict, preferred fallback, compare",
+        "Реестр совместимости, причины выбора, provenance, ревизии",
+        "Раздельные серии и расхождения, quarantine, drill-to-source",
+        "API версии и preview массового изменения"
+      ],
+      "acceptance": [
+        "Смена приоритета не стирает историю",
+        "Valid zero не переключает источник",
+        "Сравнение разных единиц запрещено",
+        "Поздние записи и старые отчёты воспроизводимы"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "MS-01-FR-004–010",
+        "MS-01-AC-01–15",
+        "ADS-01-FR-004–008",
+        "docs/modules/M10.md"
+      ],
+      "proposed_owned_area": "quality",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture source comparisons now fail closed for differing mapping/rule versions or wrong source ID/auth; preserves paired evidence. Real source compatibility and API NOT RUN. Day history validation and immutable historical decisions strengthen late-correction quality path; actual source comparison and SQL NOT RUN. Finite comparison arithmetic with divide-before-scale; scoped late revision as-of replay regression preserves previous result and excludes foreign department. Maturity decisions and selected revisions staged atomically; stale evidence rejected even after explicit pending revision; historical maturity preserved. Forbidden explicit compare scope fails before reading rows; unknown permitted scope remains distinct from denial. Canonical UTC instants for scoped revision selection; DST-fold distinct and equivalent timestamps dedup.",
+      "local_evidence": "224 Python + 316 Node PASS (540); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T12",
+      "module_id": "M12",
+      "phase": "3",
+      "stream": "D",
+      "priority": "P0",
+      "title": "Канонический движок метрик",
+      "depends_on": [
+        "T10",
+        "T11"
+      ],
+      "work": [
+        "Каталог версий формул и единиц",
+        "Runtime, union, concurrency, unique users, P50/90/95/99, grain 5m/day/month",
+        "Кеширование по версиям фильтров и данных, инкрементальный пересчёт",
+        "API C-05 с evidence, quality, source"
+      ],
+      "acceptance": [
+        "Сумма, union, пики и неизвестные знаменатели проверены",
+        "KPI, таблица и экспорт используют одну формулу",
+        "Пересчёт только затронутых диапазонов"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M12.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "metrics",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture runtime/union/average/peak, nearest-rank sample percentile candidate, utilization integral over provided intervals; no persisted versioned SQL/API, grain/cache, actual coverage or production acceptance. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Bounded fixture LRU aggregate cache by publication lineage and UTC day partitions; uses existing presence estimator; historical as-of horizon and copy isolation. License integral numeric bounds; no SQL aggregate or production maturity dependency yet. Internal fixture aggregate result cache now includes independent M10 maturity lineage with explicit timezone/cutoff; closed-only guard rejects mixed or unknown windows; actual DB persistence and scheduler NOT RUN. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Local test SQL cursor validates row scope, order, day generation, counts and lookahead; stale generation excluded by query. SQL help separates executable examples from prose; no real SQL or browser acceptance. Integrated 82 incoming Gantt commits with pending SQL/help fixes; cross-filtered report results use shared integrity validation and fixture DOM select semantics corrected. Test-only daily report pagination uses window generation/dirty manifest token; rejects mismatched continuation, stale lookahead and in-read manifest changes. No snapshot isolation or production API assertion. Test-only observed-ID catalogues use scoped generation guard and clean-day SQL, per-dimension bounded navigation and conflict reset; not cross-catalogue snapshot or authoritative catalogue. Shared test-only generation window for catalogue and report; strict daily client payload validation; mixed window rejected. Dense canonical multi-ID request validation and page bounds; test transport only. Adjacent test report/catalogue page boundary validation in both directions; inconsistent generations or repeated/reversed keys rejected before rendering; no proof of real SQL snapshot. Test-only SQL catalogue per-ID clean generation witness, complete adapter health projections; draft writer raw ownership and exact replacement guards, refresh dirty generation acknowledgement checks. No actual SQL execution.",
+      "local_evidence": "Local 252 Python +450 Node full PASS (702); incremental Gantt 9/9 PASS at 0e75f72; remote advanced, publication blocked; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 8e7793a: 254 Python + 488 Node PASS (742); 1M packed Gantt fixture calculation 834.58 ms; actual browser/SQL/source/API/ACL/restore/UAT NOT RUN; CI FAILURE. Reconciled d1562e5: 264 Python +490 Node PASS (754); 10 new synthetic Python and 2 Node; real SQL concurrency/ACL/API/browser NOT RUN; CI FAILURE. Reconciled 10965ce: 270 Python +494 Node PASS (764); 6 new Python and 4 Node including DOM-call model; real SQL/API/ACL/browser NOT RUN; CI FAILURE. Reconciled bf8ccbc: 273 Python +497 Node PASS (770); 4 own new tests and 2 incoming, DOM-call only; real SQL/API/ACL/browser NOT RUN; CI FAILURE. Reconciled 92baea1: 276 Python +534 Node PASS (810; +4 own tests); real SQL/browser/API/ACL NOT RUN; CI FAILURE. 28.12.2026: 291 Python +544 Node =835 PASS; four new Node model/DOM-call tests; real SQL/API/ACL/browser NOT RUN, previous hosted CI FAILURE. 28.12.2026: 299 Python +544 Node=843 PASS; 5 new synthetic cursor tests and 3 static T-SQL guard tests. Actual SQL runtime/ACL/plans/concurrency/source/restore/browser NOT RUN."
+    },
+    {
+      "task_id": "T13",
+      "module_id": "M13",
+      "phase": "3",
+      "stream": "D",
+      "priority": "P0",
+      "title": "Веб-клиент и навигация",
+      "depends_on": [
+        "T04",
+        "T12"
+      ],
+      "work": [
+        "Общая оболочка, RU/EN, тема, адаптивная сетка, статусная строка",
+        "Фильтры по периоду, ПО, пользователю, компьютеру и источнику",
+        "KPI/line/bar/table/heatmap, Gantt и drill-through по доступным данным",
+        "Состояния загрузки/ошибки/пусто/предварительно",
+        "Форма приоритетов и сравнения"
+      ],
+      "acceptance": [
+        "Фильтры, ACL, сортировка/пагинация и детализация проверены",
+        "Текущий день маркируется во всех виджетах",
+        "Нет обязательных CDN"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M13.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "ui (без доменных таблиц)",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Contextual chart title search, column filters, corrected date range in both directions, Ctrl+pointer grid reorder, icon tooltips, report view estimates and session table; actual browser/SQL/API/ACL NOT RUN. User report union time in daily trend, ranking and matrix; no additive double count. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. Requested sidebar order; separate utility analytics/raw, local agent proposal, chart fullscreen and corrected layout action handling; browser NOT RUN. In-catalog preview UI and central source table settings plus separate layouts utility forms. Derived POLL Gantt with UTC lanes, gaps, midnight clipping, drill and pages; browser and real sources NOT RUN. Independent configurable POLL Gantt plus full group/session pagination and whole-set column search. Annual fixture overview/model filter consistency, 3 calendar month reset and scope navigation; current UI acceptance remains NOT RUN. Integrated nine newer remote UI commits; configurable concurrent heat/Max; validated period peak and intentional layout persistence. Shared tested heat palettes/contrast, per-scope concurrent cross-matrix and independent utility/hour model; restored separate synthetic license summary; full regression PASS. Fixture raw table selection cached per immutable source/report and global/local filters (4-entry LRU); mounted pager reuses latest sorted selection for page changes and jumps; direct page number, bounded DOM rows, no unnecessary utility raw KPI summary, replaced fullscreen listener and added table fullscreen. Real server pagination/browser/ACL NOT RUN. Integrated 3 newer remote commits for peak heatmap/foreground with unchanged incoming code; old palette count regression corrected and explicit foreground test added. Local source profile v2 migration, per-column order/width/pin/format/highlight and table density; CSV raw preserved; DOM-call model only. Actual browser and server settings NOT RUN. Integrated common c5cdd16 and preserved source profile v2 and incoming UI changes. Forecast maturity and calendar/unknown capacity guards; real integration NOT RUN. Incoming offline context and help regressions aligned with actual supported syntax and ten bilingual table topics; real browser runtime NOT RUN. Integrated incoming help SQL command palette and 10 examples through f4af751; outdated exact page count replaced with explicit 21 RU/EN pages and actual fixture query regression. Integrated 25 newer remote commits with 72 bilingual SQL help pages and 53 additional incoming Node cases; reconciled outdated SQL help count assertion, full fixture suite PASS. Enterprise SQL drafts outside approved migrations; actual SQL/CI/browser acceptance remains blocked. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Local test SQL cursor validates row scope, order, day generation, counts and lookahead; stale generation excluded by query. SQL help separates executable examples from prose; no real SQL or browser acceptance. Integrated 82 incoming Gantt commits with pending SQL/help fixes; cross-filtered report results use shared integrity validation and fixture DOM select semantics corrected. Test-only daily report pagination uses window generation/dirty manifest token; rejects mismatched continuation, stale lookahead and in-read manifest changes. No snapshot isolation or production API assertion. Test-only observed-ID catalogues use scoped generation guard and clean-day SQL, per-dimension bounded navigation and conflict reset; not cross-catalogue snapshot or authoritative catalogue. Shared test-only generation window for catalogue and report; strict daily client payload validation; mixed window rejected. Multi-page SQL-test selection retained with 100-ID bound, explicit clear, stale request invalidation and conflict lock. Adjacent test report/catalogue page boundary validation in both directions; inconsistent generations or repeated/reversed keys rejected before rendering; no proof of real SQL snapshot. Test-only SQL catalogue per-ID clean generation witness, complete adapter health projections; draft writer raw ownership and exact replacement guards, refresh dirty generation acknowledgement checks. No actual SQL execution.",
+      "local_evidence": "Local 252 Python +450 Node full PASS (702); incremental Gantt 9/9 PASS at 0e75f72; remote advanced, publication blocked; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 8e7793a: 254 Python + 488 Node PASS (742); 1M packed Gantt fixture calculation 834.58 ms; actual browser/SQL/source/API/ACL/restore/UAT NOT RUN; CI FAILURE. Reconciled d1562e5: 264 Python +490 Node PASS (754); 10 new synthetic Python and 2 Node; real SQL concurrency/ACL/API/browser NOT RUN; CI FAILURE. Reconciled 10965ce: 270 Python +494 Node PASS (764); 6 new Python and 4 Node including DOM-call model; real SQL/API/ACL/browser NOT RUN; CI FAILURE. Reconciled bf8ccbc: 273 Python +497 Node PASS (770); 4 own new tests and 2 incoming, DOM-call only; real SQL/API/ACL/browser NOT RUN; CI FAILURE. Reconciled 92baea1: 276 Python +534 Node PASS (810; +4 own tests); real SQL/browser/API/ACL NOT RUN; CI FAILURE. 28.12.2026: 291 Python +544 Node =835 PASS; four new Node model/DOM-call tests; real SQL/API/ACL/browser NOT RUN, previous hosted CI FAILURE. 28.12.2026: 299 Python +544 Node=843 PASS; 5 new synthetic cursor tests and 3 static T-SQL guard tests. Actual SQL runtime/ACL/plans/concurrency/source/restore/browser NOT RUN."
+    },
+    {
+      "task_id": "T14",
+      "module_id": "M14",
+      "phase": "3",
+      "stream": "D",
+      "priority": "P0",
+      "title": "Базовый конструктор и реестр настроек MVP",
+      "depends_on": [
+        "T13"
+      ],
+      "work": [
+        "Создать схемы конфигурации, inheritance, scope и валидацию",
+        "Редактор базовых диаграмм, метрик/полей, осей, шрифтов, цветов, легенд, layout",
+        "Личные/общие настройки, версии, preview/publish/rollback/hot reload",
+        "Зарегистрировать все 119 позиций каталога с честными статусами"
+      ],
+      "acceptance": [
+        "Изменение оси, цвета и вида сохраняется без кода",
+        "Несовместимый тип блокируется с причинами",
+        "Некорректный конфиг не рушит рабочий",
+        "119 ID учтены, неподдержанные обозначены"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "ADS-02-FR-001–010",
+        "ADS-02-AC-01–13",
+        "docs/modules/M14.md"
+      ],
+      "proposed_owned_area": "dashboard",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Report title filters and Ctrl drag order using existing profile draft. POLL main trend/rank/heat estimated hours, session duration distribution, separate user overlap hours. 47/119 fixture-renderer; actual visual acceptance NOT RUN. User report union measure with explicit cross-cell labels; 47/119 fixture renderers (c57 added). Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. Report settings add visual toggles, logical grid coordinates and explicit position; no free pixel placement of all forms. Local utility layout order/visibility/width/height and central table profiles; no arbitrary position of every element. Registered layout profiles for sources/editor/compare/catalog/agent additional to report and utility forms; not arbitrary nested controls. Browser NOT RUN. Ctrl drop additional registered form blocks, persisted logical coordinates; nested control placement not complete. Local named dashboard templates and individual KPI/zoom controls; arbitrary positions of all fields incomplete. Shared tested heat palettes/contrast, per-scope concurrent cross-matrix and independent utility/hour model; restored separate synthetic license summary; full regression PASS. Fixture table navigation supports direct page number and existing page-size settings; cache invalidates on column filters/sort, CSV remains all matching records. Full nested controls and browser acceptance NOT RUN. Integrated 3 newer remote commits for peak heatmap/foreground with unchanged incoming code; old palette count regression corrected and explicit foreground test added. Local source profile v2 migration, per-column order/width/pin/format/highlight and table density; CSV raw preserved; DOM-call model only. Actual browser and server settings NOT RUN. Integrated common c5cdd16 and preserved source profile v2 and incoming UI changes. Forecast maturity and calendar/unknown capacity guards; real integration NOT RUN. Incoming chart passport regression checks unit, definition version and aggregation grain; no rendering acceptance.",
+      "local_evidence": "206 Python + 316 Node PASS (522); incoming CI e83d5f7 FAILURE; actual SQL/API/ACL/real sources/restore/UAT/browser/Excel NOT RUN."
+    },
+    {
+      "task_id": "T15",
+      "module_id": "M19",
+      "phase": "3",
+      "stream": "F",
+      "priority": "P1",
+      "title": "Базовые отчёты MVP",
+      "depends_on": [
+        "T13",
+        "T14",
+        "T06"
+      ],
+      "work": [
+        "Табличная выгрузка CSV/XLSX и печатный отчёт при поддержке",
+        "Снимок фильтров, версии метрик, происхождение и зрелость",
+        "ACL и job progress"
+      ],
+      "acceptance": [
+        "Экспорт совпадает с экраном",
+        "Сегодня помечен предварительным",
+        "Чужие данные не попадают в файл"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M19.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "report",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Source-scoped synthetic CSV export with provenance, status, settings version, formula injection guard and null/zero; model tests PASS. Browser download, XLSX/PDF, ACL and job integration NOT RUN. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. Fixture JSON snapshot reauthorization includes filter predicates and original search scopes; no internal metadata returned. Snapshot original search scope and JSON integrity validation; fixture forecast TSV/XLSX literal value export regression. Preserved incoming blank NULL export; numeric zero distinct, XLSX fixture marker and TSV whitespace/control formula defense. Integrated incoming help SQL command palette and 10 examples through f4af751; outdated exact page count replaced with explicit 21 RU/EN pages and actual fixture query regression.",
+      "local_evidence": "233 Python + 318 Node PASS (551); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T16",
+      "module_id": "M25",
+      "phase": "3",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Интеграционный MVP / G1–G2",
+      "depends_on": [
+        "T07",
+        "T09",
+        "T11",
+        "T12",
+        "T13",
+        "T14",
+        "T15"
+      ],
+      "work": [
+        "Проверить контракты, миграции, ACL, инкрементальный импорт, 3-source fixtures, формулы и UI",
+        "Проверить offline, регресс, retry и late revision",
+        "Зафиксировать статус источников и обязательные испытания G0/G1/G2"
+      ],
+      "acceptance": [
+        "Все обязательные тесты выполнены либо блокировка gate",
+        "Реальные коннекторы не объявлены готовыми по fixtures",
+        "MVP кандидат, не production"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M25.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "qa (только тестовые данные)",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture integration of poll import/retry/mapping/day revision/ACL/report and scoped cross-source comparison. Real SQL/ACL/API/browser/G1/G2 NOT RUN. Integration regression of scoped late revisions and snapshot permission revocation; real endpoints and SQL NOT RUN. Fixture committed batch revisions explicitly selected and consumed; incomplete batch not published and previous as-of preserved. Fixture integration of M10 decisions and selected POLL M12 cache, including midnight source endpoint, maturity-only change and unrelated cache reuse; actual API/SQL/ACL NOT RUN.",
+      "local_evidence": "199 Python + 243 Node PASS (442; +8 Python); actual SQL/API/ACL/sources/restore/CI/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T17",
+      "module_id": "M04",
+      "phase": "4",
+      "stream": "B",
+      "priority": "P1",
+      "title": "Инвентаризация ПК и ПО",
+      "depends_on": [
+        "T08"
+      ],
+      "work": [
+        "История доступных установок/удалений, устройства/VDI, конфигурации и last seen",
+        "EOL/EOS, разрешённое/неразрешённое ПО и неиспользуемое по достаточной телеметрии",
+        "Визуальный отчёт"
+      ],
+      "acceptance": [
+        "Неизвестная телеметрия не превращается в неиспользование",
+        "Никакого нового сканера"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M04.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "inventory",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture explicit install/remove/seen history with as-of revisions and conflict, unused only on verified closed coverage; policy EOL/EOS. Hardware inventory, SQL and visual report NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
+    },
+    {
+      "task_id": "T18",
+      "module_id": "M08",
+      "phase": "4",
+      "stream": "C",
+      "priority": "P1",
+      "title": "Лицензионные права и договоры",
+      "depends_on": [
+        "T05"
+      ],
+      "work": [
+        "Договоры, вендоры, пулы/feature, модели floating/named/node locked/token и др.",
+        "История ёмкости и сроков, календарь продлений, резервы",
+        "Сопоставление общих прав без двойного учёта"
+      ],
+      "acceptance": [
+        "Пул 40 прав для двух продуктов остаётся 40",
+        "Ёмкость версионируется",
+        "Договорные ограничения видимы"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M08.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "entitlement",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture versioned contractual pool snapshots, renewals, reservations, shared pool deduplication and separate units; real contracts, feature/rights validation, SQL and ACL NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
+    },
+    {
+      "task_id": "T19",
+      "module_id": "M09",
+      "phase": "4",
+      "stream": "C",
+      "priority": "P1",
+      "title": "Guardant Net и события лицензий",
+      "depends_on": [
+        "T08",
+        "T18"
+      ],
+      "work": [
+        "Подтвердить название, документированный интерфейс, поля и права",
+        "Написать адаптер Guardant Net через общий M05",
+        "Нормализовать checkout/checkin/deny/borrow/reserve при наличии",
+        "Health/lag, история и дельты"
+      ],
+      "acceptance": [
+        "Capability matrix согласована",
+        "Реальные чтения проверены или NOT RUN",
+        "Никаких вымышленных API, полей и записи в сервис"
+      ],
+      "external_preconditions": [
+        "Владелец Guardant Net предоставляет разрешённый интерфейс, спецификацию и образцы"
+      ],
+      "requirement_refs": [
+        "docs/modules/M09.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "license",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Документированы классический монитор и GCC GET; чистый разбор fixture, не production коннектор; T08/T18 и реальный endpoint открыты. Common M12 denial identity conflict checked before period clipping; no real Guardant endpoint acceptance. Strict documented GCC fixture response envelope and optional identity shape; empty/partial ambiguity rejected; no real Guardant Net read.",
+      "local_evidence": "224 Python + 316 Node PASS (540); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T20",
+      "module_id": "M09",
+      "phase": "4",
+      "stream": "C",
+      "priority": "P1",
+      "title": "Третий источник: активные сеансы и FlexLM",
+      "depends_on": [
+        "T08",
+        "T18"
+      ],
+      "work": [
+        "Обследовать SESS-COUNT и SESS-FLEX как каналы одного логического источника",
+        "Реализовать документированные адаптеры и ограничения",
+        "Проверить семантику active sessions, pool/feature, ёмкость и отказы",
+        "Не восстанавливать пользователей из агрегатных наблюдений"
+      ],
+      "acceptance": [
+        "Реальные read-only испытания или NOT RUN",
+        "Источник зарегистрирован один раз",
+        "Агрегаты не подменяют процессы"
+      ],
+      "external_preconditions": [
+        "Разрешённые интерфейсы третьего источника/FlexLM и образцы"
+      ],
+      "requirement_refs": [
+        "docs/modules/M09.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "license",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Документированы lmstat feature totals; argv builder и parse fixture, не запуск; SESS-COUNT самостоятельный интерфейс неизвестен; T08/T18 открыты. Common M12 license integral avoids float intermediate overflow/underflow and rejects unrepresentable ratio; actual FlexLM counts NOT RUN. Strict FlexLM fixture count-only capability/path and total headers; partial/multiline/overflow rejected, valid zero/overcapacity preserved.",
+      "local_evidence": "224 Python + 316 Node PASS (540); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T21",
+      "module_id": "M10",
+      "phase": "4",
+      "stream": "B",
+      "priority": "P0",
+      "title": "Интеграция трёх реальных источников и сверка",
+      "depends_on": [
+        "T09",
+        "T11",
+        "T19",
+        "T20"
+      ],
+      "work": [
+        "Объединить capability/mapping с версиями",
+        "Сверить реальные наблюдения по продукту и метрике, охват и временное окно",
+        "Проверить strict/fallback/compare и смену приоритета, lag и late revisions",
+        "Документировать границы истории"
+      ],
+      "acceptance": [
+        "MS-01-AC-15 по каждому отдельно",
+        "Несопоставимые данные обозначены",
+        "При отсутствии доступа gate остаётся BLOCKED"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "MS-01-AC-01–15",
+        "ADS-01-AC-01–12"
+      ],
+      "proposed_owned_area": "quality",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Scoped fixture as-of resolver strengthened: no delta for unequal coverage; zero coverage not eligible. Live reconciliation NOT RUN. Scoped fixture reconciliation DST fold and source count regressions; actual three-source API/SQL comparison NOT RUN.",
+      "local_evidence": "224 Python + 316 Node PASS (540); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T22",
+      "module_id": "M11",
+      "phase": "4",
+      "stream": "E",
+      "priority": "P1",
+      "title": "Организационная и проектная аналитика",
+      "depends_on": [
+        "T05",
+        "T10"
+      ],
+      "work": [
+        "Модель проект/дисциплина/стадия и исторические связи",
+        "Правила attribution и неизвестный проект",
+        "Разрезы использования и план ресурсов"
+      ],
+      "acceptance": [
+        "Неизвестный проект не угадывается",
+        "История связей воспроизводима"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M11.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "project",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture explicit project/discipline/stage temporal attribution with unknown/ambiguous segments, historical as-of; resource plans, access and actual mappings NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
+    },
+    {
+      "task_id": "T23",
+      "module_id": "M12",
+      "phase": "4",
+      "stream": "D",
+      "priority": "P1",
+      "title": "Расширение метрик лицензий и проектов",
+      "depends_on": [
+        "T12",
+        "T18",
+        "T19",
+        "T20",
+        "T22"
+      ],
+      "work": [
+        "Метрики ёмкости, насыщения, отказов, лицензий и проектных разрезов",
+        "Интеграл потребления/доступной ёмкости",
+        "Связь с источниками и правилами приоритета",
+        "Расширить сравнение периодов"
+      ],
+      "acceptance": [
+        "Нулевой/неизвестный знаменатель не вычисляется",
+        "Сумма общих пулов не удваивается",
+        "Процесс не равен лицензии"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M12.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "metrics",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture single-source/pool/unit capacity integral, saturation and deduplicated denials, null on incomplete window; real licenses, source compatibility and C-05 SQL/API NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
+    },
+    {
+      "task_id": "T24",
+      "module_id": "M15",
+      "phase": "4",
+      "stream": "D",
+      "priority": "P1",
+      "title": "Специализированные отчёты CAD/BIM/CAE",
+      "depends_on": [
+        "T17",
+        "T23"
+      ],
+      "work": [
+        "Группировка инженерного ПО, версии и модули, активность и параллельные сеансы",
+        "Gantt, календарные/матричные heatmap, детали CPU/GPU/энергия",
+        "Отчёты по доступным полям"
+      ],
+      "acceptance": [
+        "Оси, единицы и исходные записи доступны",
+        "Нет ложных показателей отсутствующего поля"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M15.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "cad",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture engineering grouped intervals by explicit product/version/module, clipped Gantt rows and existing M12 formulas, unknown module kept distinct; real mapping/CPU/GPU/energy, specialized UI and actual reports NOT RUN.",
+      "local_evidence": "108 Python + 12 Node PASS (29 new); required SQL/API/ACL/source tests NOT RUN"
+    },
+    {
+      "task_id": "T25",
+      "module_id": "M16",
+      "phase": "5",
+      "stream": "E",
+      "priority": "P1",
+      "title": "Финансы и распределение затрат",
+      "depends_on": [
+        "T18",
+        "T22",
+        "T23"
+      ],
+      "work": [
+        "Стоимость договора и распределение по проектам/организациям, неизвестный остаток",
+        "Валюта, курс и дата, стоимость часа",
+        "Сопоставление прав и модели затрат"
+      ],
+      "acceptance": [
+        "600 + 300 + 100 = 1000",
+        "Деление на ноль исключено",
+        "Валюты и версии воспроизводимы"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M16.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "finance",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture minor-unit cost allocation, explicit FX version/rate date, residual and rounding conservation; real contracts, budget and SQL/ACL NOT RUN.",
+      "local_evidence": "127 Python + 13 Node PASS (20 new); required SQL/API/ACL/browser/real source tests NOT RUN"
+    },
+    {
+      "task_id": "T26",
+      "module_id": "M17",
+      "phase": "5",
+      "stream": "C",
+      "priority": "P1",
+      "title": "Оптимизация лицензий",
+      "depends_on": [
+        "T21",
+        "T23",
+        "T25"
+      ],
+      "work": [
+        "Избыточные/дефицитные права, idle candidates, отказы и резерв",
+        "Сценарии перераспределения и закупок, ограничения договора",
+        "Рекомендации с доказательствами и утверждением",
+        "Внешние действия выключены по умолчанию"
+      ],
+      "acceptance": [
+        "Рекомендация объяснима",
+        "Не обещает экономию",
+        "Лицензии и процессы не меняются автоматически"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M17.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "optimization",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture bounded concurrent-seat scenario, reserve/buffer/contract limits, C-10 schema, no external action or approval; actual demand/contracts/UAT NOT RUN. Fixture POLL planning estimate excludes provisional peaks, bounds 365-day window and clamped half-year; unknown capacity/insufficient history explicit; no entitlement actions, real backtest NOT RUN. Incoming annual synthetic purchase scenario reconciled; two synthetic shortages and one rental; absent capacity stays unknown. Updated actual gap 0 and forecast gap 1 for Inventor/SolidWorks at synthetic capacity 5; no true procurement evidence.",
+      "local_evidence": "206 Python + 316 Node PASS (522); incoming CI e83d5f7 FAILURE; actual SQL/API/ACL/real sources/restore/UAT/browser/Excel NOT RUN."
+    },
+    {
+      "task_id": "T27",
+      "module_id": "M18",
+      "phase": "5",
+      "stream": "E",
+      "priority": "P2",
+      "title": "Прогнозы и What-if",
+      "depends_on": [
+        "T22",
+        "T25",
+        "T26"
+      ],
+      "work": [
+        "Прогноз спроса на неделю/месяц/квартал/год/3 года",
+        "Наивный/сезонный baseline, временное разделение train/test, MAE/RMSE",
+        "Версии сценариев, стоимость и неопределённость",
+        "План/факт"
+      ],
+      "acceptance": [
+        "Backtesting без утечки будущего",
+        "Недостаток истории обозначен",
+        "Прогноз не гарантирует результат"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M18.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "forecast",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture daily naive/seasonal baselines, rolling one-step temporal holdout as-of visible lag observations, MAE/RMSE, uncalibrated error band; missing/stale/provisional history blocked. Real horizon validation/SQL/API NOT RUN. Fixture POLL planning estimate excludes provisional peaks, bounds 365-day window and clamped half-year; unknown capacity/insufficient history explicit; no entitlement actions, real backtest NOT RUN. Fixture reserve threshold assertion 1.05 corrected and annual trend scenario verified; no actual capacity/backtest. Updated annual synthetic expected peaks/capacities and forecast; absent capacity remains unknown.",
+      "local_evidence": "206 Python + 316 Node PASS (522); incoming CI e83d5f7 FAILURE; actual SQL/API/ACL/real sources/restore/UAT/browser/Excel NOT RUN."
+    },
+    {
+      "task_id": "T28",
+      "module_id": "M14",
+      "phase": "6",
+      "stream": "D",
+      "priority": "P1",
+      "title": "Полный BI-конструктор и каталог 119 позиций",
+      "depends_on": [
+        "T14",
+        "T23"
+      ],
+      "work": [
+        "Реализовать типы или корректные пресеты всех 119 позиций с mapping и support matrix",
+        "Расширенный редактор осей/серий/шрифтов/палитр/шкал/порогов/подсказок",
+        "Drag-resize, cross-filter, drill, zoom, bookmarks, calculated metrics, аннотации",
+        "Импорт/экспорт конфигов, история и откат",
+        "Автотесты каждого типа"
+      ],
+      "acceptance": [
+        "Каждая позиция имеет type/preset и контракт совместимости",
+        "Нет фиктивного OHLC/3D, приближения маркированы",
+        "Полнота релиза только после тестов/согласованных исключений"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "ADS-02-FR-001–010",
+        "ADS-02-AC-01–13",
+        "docs/VISUALIZATION_CATALOG.md"
+      ],
+      "proposed_owned_area": "dashboard",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "47/119 fixture-renderer, 72 not implemented; central layout editing and contextual chart/column filtering, estimated POLL hours and session table. Actual browser acceptance NOT RUN. c57 matched-pair Pearson correlation renderer; current 47/119 fixture-renderer, 72 not implemented, 0 accepted. User photo-derived field-level fixture projection and 24 executive KPIs, utilities and source-data tables; schema/ACL and real coverage not verified. Configurable fixture executive KPI presentation in existing report history, local table view profiles and full filtered source CSV; actual UI, SQL and access acceptance remain blocked. 51/119 fixture-renderer (+4), 68 not implemented, 0 accepted. Compatible preview in designer, unsupported reference link, stacked charts c4/c8/c9/c92. 97/119 fixture-renderer, 22 not implemented, 0 accepted; 46 additional presets, all 97 compatible preview scopes, isolated catalog preview, configurable demo bullet target. 97 CAD fixture plus 22 technical typed renderers = 119 catalog positions with preview code; 0 accepted. Real data binding for technical types and specialized rendering acceptance remain blocked. Per-type validated local style profiles for all 119, explicit save/reset; technical rotation/elevation and reversal settings. 97 CAD plus 22 technical, 0 accepted. P&F box/reversal and Kagi swing changes; Forest intervals; 3D vertical scale/marker size. 119 renderer positions; none accepted. Regression fixtures for column configuration and Ctrl-wheel; 119 renderers remain not accepted. Integrated nine newer remote UI commits; configurable concurrent heat/Max; validated period peak and intentional layout persistence. Shared tested heat palettes/contrast, per-scope concurrent cross-matrix and independent utility/hour model; restored separate synthetic license summary; full regression PASS. All 119 incoming passports exercised by metadata tests; no browser or visual acceptance. Preserved incoming row-count heatmap height settings, independent of backend changes; incoming test PASS, browser NOT RUN. Integrated 82 incoming Gantt commits with pending SQL/help fixes; cross-filtered report results use shared integrity validation and fixture DOM select semantics corrected.",
+      "local_evidence": "233 Python + 318 Node PASS (551); SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 8e7793a: 254 Python + 488 Node PASS (742); 1M packed Gantt fixture calculation 834.58 ms; actual browser/SQL/source/API/ACL/restore/UAT NOT RUN; CI FAILURE."
+    },
+    {
+      "task_id": "T29",
+      "module_id": "M19",
+      "phase": "6",
+      "stream": "F",
+      "priority": "P1",
+      "title": "Профессиональные отчёты, расписания, экспорт",
+      "depends_on": [
+        "T15",
+        "T23",
+        "T28",
+        "T06"
+      ],
+      "work": [
+        "Конструктор и шаблоны, снимки, форматы CSV/JSON/XLSX/PDF/HTML/PNG/SVG при подтверждении",
+        "Расписания/получатели, печать, архив и lineage",
+        "ACL при исполнении и выдаче"
+      ],
+      "acceptance": [
+        "Экспорт сверяется с виджетами",
+        "Рассылки изолированы и разрешены",
+        "Ошибки в журнале"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M19.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "report",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture immutable serialized JSON snapshot with digest and reauthorization using row/field grants at delivery; not authenticated server, real formats/schedules/delivery NOT RUN. Fixture report delivery enforces original search universe for both empty/nonempty results, requiring regeneration of legacy snapshots without search scope; no live delivery. Snapshot duplicate JSON keys/nonfinite numbers and out-of-recorded-scope rows denied; offline forecast export verified in-memory, no real Excel/ACL. Preserved incoming XLSX column naming and blank NULL; literal XML and synthetic evidence tested. Integrated incoming help SQL command palette and 10 examples through f4af751; outdated exact page count replaced with explicit 21 RU/EN pages and actual fixture query regression.",
+      "local_evidence": "233 Python + 318 Node PASS (551); SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T30",
+      "module_id": "M20",
+      "phase": "6",
+      "stream": "F",
+      "priority": "P1",
+      "title": "Оповещения и инциденты",
+      "depends_on": [
+        "T21",
+        "T23",
+        "T06"
+      ],
+      "work": [
+        "Пороги дефицита, отказы, expiry, бюджет и health",
+        "Dedup, suppression, ack, escalation",
+        "Разрешённые каналы и журнал доставки"
+      ],
+      "acceptance": [
+        "Повтор не спамит",
+        "Сбой источника виден",
+        "Секреты/персональные данные защищены"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M20.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "notify",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture local incident lifecycle with unknown capacity, dedup suppression, escalation, acknowledgement and resolution; no messages, real source/endpoints/delivery NOT RUN.",
+      "local_evidence": "127 Python + 13 Node PASS (20 new); required SQL/API/ACL/browser/real source tests NOT RUN"
+    },
+    {
+      "task_id": "T31",
+      "module_id": "M21",
+      "phase": "6",
+      "stream": "F",
+      "priority": "P2",
+      "title": "Корпоративные интеграции",
+      "depends_on": [
+        "T22",
+        "T08",
+        "T04"
+      ],
+      "work": [
+        "AD/LDAP, HR, CMDB, ITSM, ERP, закупки, проекты, BI/API/email только согласованные интерфейсы",
+        "Mapping, cursor, retries, ошибки",
+        "Capability и dry-run"
+      ],
+      "acceptance": [
+        "Нет скрытого обхода доступа",
+        "Неподтверждённый интерфейс NOT RUN",
+        "Нет обязательных платных сервисов"
+      ],
+      "external_preconditions": [
+        "Согласование доступных корпоративных систем"
+      ],
+      "requirement_refs": [
+        "docs/modules/M21.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "integration",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Independent fixture external-dimension mapping/cursor/atomic replay/dry-run. Real corporate interfaces, durable storage/retry and ACL NOT RUN.",
+      "local_evidence": "141 Python + 14 Node PASS; real integration and mandatory acceptance NOT RUN."
+    },
+    {
+      "task_id": "T32",
+      "module_id": "M22",
+      "phase": "6",
+      "stream": "G",
+      "priority": "P3",
+      "title": "Локальный ИИ-помощник и голос",
+      "depends_on": [
+        "T28",
+        "T29",
+        "T04"
+      ],
+      "work": [
+        "Локальный Ollama или совместимый runtime, защищённый tool broker",
+        "Запросы к разрешённым метрикам, объяснения и ссылки на evidence",
+        "Черновики отчётов и конфигов, голос опционально",
+        "Защита от утечки и инъекций"
+      ],
+      "acceptance": [
+        "Запрос чужих данных отклонён",
+        "Рекомендации без произвольного SQL и действий",
+        "Без внешнего платного API",
+        "Необязательный модуль"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M22.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "ai",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture RU/EN strict voice-command allowlist; typed command execution, on-device recognition only after language-pack availability, microphone test using local stream level, stop lifecycle; cloud prohibited. Real hardware recognition/model/API/ACL NOT RUN. Fixture broker validates full principal before scope check; actual local model/audio/browser NOT RUN. Controlled broker rejects scope not covered by same grant with required fields before querying. Incoming fixture-only query console preserved; its example distinct user counts and four rejected query inputs tested (2 focused tests PASS); no real SQL/API/ACL or browser execution.",
+      "local_evidence": "206 Python + 316 Node PASS (522); incoming CI e83d5f7 FAILURE; actual SQL/API/ACL/real sources/restore/UAT/browser/Excel NOT RUN."
+    },
+    {
+      "task_id": "T33",
+      "module_id": "M26",
+      "phase": "6",
+      "stream": "G",
+      "priority": "P1",
+      "title": "Настройки, справка, обучение, демо",
+      "depends_on": [
+        "T13",
+        "T14"
+      ],
+      "work": [
+        "RU/EN справка, глоссарий формул, FAQ и обучающие сценарии",
+        "Мастер первого запуска, персональные настройки",
+        "Демо в отдельном профиле и синтетические данные",
+        "Обновлять справку при публикации модулей"
+      ],
+      "acceptance": [
+        "Демо не пишет в production",
+        "Справка объясняет зрелость, приоритеты и unknown",
+        "Все изменяемые параметры доступны по ACL"
+      ],
+      "external_preconditions": [],
+      "requirement_refs": [
+        "docs/modules/M26.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "help",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Settings left navigation matching main forms and auto-selected current report, no duplicate inline report settings, icon-only header and tooltips, updated help. Actual browser/production settings ACL NOT RUN. Integrated 25 newer remote commits with 72 bilingual SQL help pages and 53 additional incoming Node cases; reconciled outdated SQL help count assertion, full fixture suite PASS. Enterprise SQL drafts outside approved migrations; actual SQL/CI/browser acceptance remains blocked. Local test SQL cursor validates row scope, order, day generation, counts and lookahead; stale generation excluded by query. SQL help separates executable examples from prose; no real SQL or browser acceptance. Integrated 82 incoming Gantt commits with pending SQL/help fixes; cross-filtered report results use shared integrity validation and fixture DOM select semantics corrected.",
+      "local_evidence": "Local 252 Python +450 Node full PASS (702); incremental Gantt 9/9 PASS at 0e75f72; remote advanced, publication blocked; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled 8e7793a: 254 Python + 488 Node PASS (742); 1M packed Gantt fixture calculation 834.58 ms; actual browser/SQL/source/API/ACL/restore/UAT NOT RUN; CI FAILURE."
+    },
+    {
+      "task_id": "T34",
+      "module_id": "M24",
+      "phase": "7",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Эксплуатационная проверка и восстановление",
+      "depends_on": [
+        "T07",
+        "T16",
+        "T21"
+      ],
+      "work": [
+        "Проверить health, мониторинг SQL/очередей, lag и recovery",
+        "Реальный backup/restore, обновление на копии, rollback rehearsals",
+        "Ротация логов и архивирование по утверждённой политике"
+      ],
+      "acceptance": [
+        "Восстановление проверено",
+        "Зафиксированы время и потеря данных/границы",
+        "При недоступной SQL серверной среде NOT RUN"
+      ],
+      "external_preconditions": [
+        "Разрешённый тестовый SQL Server и стенд восстановления"
+      ],
+      "requirement_refs": [
+        "docs/modules/M24.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "ops",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Fixture crash-after-batch-commit replay/retry/fence/checkpoint and health. Real runtime process loss, SQL backup/restore/upgrade and RPO/RTO NOT RUN. Invalid restored fixture jobs rejected before recovery; valid receipts retained; real restore NOT RUN. Fixture history demonstrates failed channel recovery and historical replay; actual SQL backup/restore NOT RUN. Pilot metadata-only preflight rejects elevated/ambiguous classic role membership and unexpected effective server permissions before DB/object/projection; protected audit and actual ACL still unverified.",
+      "local_evidence": "233 Python + 371 Node PASS (604); incoming CI 52129122805 FAIL; SQL/API/ACL/sources/restore/UAT/browser NOT RUN. Reconciled c85dbe5; 291 Python +540 Node PASS (831; +1 own Python; cursor fixtures only); hosted CI FAILURE; actual SQL/ACL/browser/restore NOT RUN."
+    },
+    {
+      "task_id": "T35",
+      "module_id": "M25",
+      "phase": "7",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Полный регресс, нагрузка, G3",
+      "depends_on": [
+        "T24",
+        "T26",
+        "T27",
+        "T28",
+        "T29",
+        "T30",
+        "T31",
+        "T32",
+        "T33",
+        "T34"
+      ],
+      "work": [
+        "Пройти матрицу SQL, e2e/security, 50–20k hosts и 100k–100m событий согласно утверждённому профилю",
+        "Измерить p50/p95 фильтров, импорт, SQL, ресурс, concurrency",
+        "119 визуализаций, keyboard, export, idempotency, offline, backup/restore",
+        "Обновить traceability и отчёт G3"
+      ],
+      "acceptance": [
+        "Профиль и числовые SLO согласованы",
+        "Все обязательные тесты выполнены и доказаны",
+        "FAIL/NOT RUN обязательных = BLOCKED",
+        "Необязательный модуль исключается только согласованно"
+      ],
+      "external_preconditions": [
+        "Фактический SQL Server, утверждённые объёмы и профиль нагрузки"
+      ],
+      "requirement_refs": [
+        "docs/modules/M25.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "qa (только тестовые данные)",
+      "status": "BLOCKED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/M00-T00-T02-foundation",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6",
+      "progress_note": "Executed bounded synthetic CPU-only normalization benchmark 100000 observations and 1000 hosts (3.264171 s normalization); real SQL/API/UI/concurrency SLO, G3 NOT RUN. Immutable channel index and one-pass estimated session group aggregation; bounded 100k fixture report benchmark 1219/1148/1151 ms median (3 runs); real SQL/API/browser concurrency NOT RUN. Sorted streaming POLL summary benchmark PASS at 1m/10m rows: 1326/13971 ms and peak RSS 75512/111152 KiB; no real SQL/API/UI performance evidence. Streaming collector integrated into buildReport; 100k synthetic full report model benchmark medians 1252/956/996 ms, conservation PASS; actual SQL/API/browser/concurrency NOT RUN. Bounded rows/frequency rendering and exact nearest-rank quantiles; 100k model medians 1162/1397/1332 ms; full materialization and SQL/concurrency unverified. Validated immutable report cache, measured 100k first builds and cache hits; annual overview selection conservation PASS. Integrated latest remote changes; full regression PASS on merged candidate; no new throughput claim. Shared tested heat palettes/contrast, per-scope concurrent cross-matrix and independent utility/hour model; restored separate synthetic license summary; full regression PASS. Ten additional P0 fixture/negative tests for recovery, ingest and day maturity; full regression 170 Python + 243 Node PASS (413). Twelve new fixture ACL/negative/integration regressions; full 182 Python + 243 Node PASS (425). 9 new Python fixture tests, full 191 Python + 243 Node PASS (434). Synthetic 21,504 rows/14 days measured one partition update 0.23 ms, unchanged day cache hit 0.25 ms; not SQL/API/browser load. Eight extra maturity/cache negative and regression tests; no new throughput or browser claim. Six extra source selection/paging/CSV regressions. CPU-only fixture benchmark 302052 process rows, 40 page requests size 50: 258.089 ms cold model, 7232.049 ms repeated uncached vs 0.248 ms cached slice; exact page equality, one cached sort. No SQL/API/DOM/SLO claim. Integrated 3 newer remote commits for peak heatmap/foreground with unchanged incoming code; old palette count regression corrected and explicit foreground test added. Local source profile v2 migration, per-column order/width/pin/format/highlight and table density; CSV raw preserved; DOM-call model only. Actual browser and server settings NOT RUN. Integrated common c5cdd16 and preserved source profile v2 and incoming UI changes. Forecast maturity and calendar/unknown capacity guards; real integration NOT RUN. Integrated five incoming commits with exact fixture counts, retained Gantt, full regression and no network assets; no real runtime/load. Incoming fixture-only query console preserved; its example distinct user counts and four rejected query inputs tested (2 focused tests PASS); no real SQL/API/ACL or browser execution. Reconciled 42 incoming commits; actual 206 Python +316 Node PASS after fixing three stale assertions; incoming CI e83d5f7 FAILURE, new CI not yet evaluated. 8 new P0 Python integrity regressions; complete fixture suite 214 Python +316 Node PASS (530); previous CI run 52096891834 FAILURE (logs unavailable). 10 Python negative/regression tests; complete suite 224 Python +316 Node PASS (540); prior CI 52103093419 FAILURE log unavailable. Integrated 2 incoming frontend commits (1 Node test), 9 new Python regressions, full 233 Python +317 Node PASS (550); incoming hosted CI 52116658842 FAILURE. Integrated incoming help SQL command palette and 10 examples through f4af751; outdated exact page count replaced with explicit 21 RU/EN pages and actual fixture query regression. Final safely integrated f4af751; 1 stale SQL help test fixed, 10 provided SQL examples executed by fixture engine; 233 Python +318 Node PASS (551). Integrated 25 newer remote commits with 72 bilingual SQL help pages and 53 additional incoming Node cases; reconciled outdated SQL help count assertion, full fixture suite PASS. Enterprise SQL drafts outside approved migrations; actual SQL/CI/browser acceptance remains blocked. Integrated native test SQL report candidate; duplicate headers and blank/duplicate/invalid UTF-8 query filters fail closed before adapter access; cross-dimension fixture cursor confirms bound fact predicates before distinct aggregation. No approved DDL executed. Local test SQL cursor validates row scope, order, day generation, counts and lookahead; stale generation excluded by query. SQL help separates executable examples from prose; no real SQL or browser acceptance.",
+      "local_evidence": "Local 252 Python +450 Node full PASS (702); incremental Gantt 9/9 PASS at 0e75f72; remote advanced, publication blocked; real SQL/API/ACL/sources/restore/UAT/browser NOT RUN."
+    },
+    {
+      "task_id": "T36",
+      "module_id": "M25",
+      "phase": "8",
+      "stream": "H",
+      "priority": "P0",
+      "title": "Пилот UAT / G4",
+      "depends_on": [
+        "T35"
+      ],
+      "work": [
+        "Пилот на согласованном сегменте и read-only источниках",
+        "Представители САПР, ИТ, лицензий, финансов проверяют сценарии",
+        "Сверить фактические отчёты и причины расхождений",
+        "Обучение, feedback, исправление и повторный тест"
+      ],
+      "acceptance": [
+        "Подписаны критерии приёмки и список ограничений",
+        "Эксплуатация согласована",
+        "Необязательные исключения документированы"
+      ],
+      "external_preconditions": [
+        "Владельцы данных и представители пользователей"
+      ],
+      "requirement_refs": [
+        "docs/modules/M25.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "qa (только тестовые данные)",
+      "status": "NOT STARTED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/t36",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+    },
+    {
+      "task_id": "T37",
+      "module_id": "M00",
+      "phase": "8",
+      "stream": "A",
+      "priority": "P0",
+      "title": "Релиз и эксплуатационная передача / G5",
+      "depends_on": [
+        "T36"
+      ],
+      "work": [
+        "Собрать кандидатный релиз, манифест миграций, rollback, инструкции, контроль сумм и CHANGELOG",
+        "Проверить Git policy, не хранить архивы/дампы/логи",
+        "Получить отдельное разрешение production",
+        "Интегратор завершает PR только по утверждённому процессу"
+      ],
+      "acceptance": [
+        "G0–G5 подтверждены по согласованному объёму",
+        "Разрешение production и проверенный rollback",
+        "Никакого автоматического изменения main/MASTER/production"
+      ],
+      "external_preconditions": [
+        "Владелец системы и утверждение production"
+      ],
+      "requirement_refs": [
+        "docs/modules/M00.md",
+        "docs/REQUIREMENTS.md"
+      ],
+      "proposed_owned_area": "core",
+      "status": "NOT STARTED",
+      "test_status": "NOT RUN",
+      "branch": "candidate/t37",
+      "deliverables": [
+        "candidate commit/diff",
+        "реализация или согласуемый документ",
+        "тесты и доказательства запуска",
+        "трассируемость",
+        "HANDOFF"
+      ],
+      "baseline_commit": "60b248400d93be39cc46d604204115db90b28ce6"
+    }
+  ],
+  "canonical_status": "Кандидатная очередь; не production. Статусы подтверждаются docs/STATUS.md и HANDOFF.md."
+}

@@ -1,0 +1,2 @@
+# Development-only contract validation; provision from an approved offline wheelhouse as needed.
+jsonschema==4.26.0

@@ -1,0 +1,26 @@
+{
+  "programs": {
+    "database": "ExamplePrograms",
+    "schema": "dbo",
+    "object": "ApprovedProgramsView",
+    "columns": {
+      "record_id": "EventId",
+      "event_time": "ObservedAt",
+      "product": "ProductName",
+      "user": "UserName",
+      "device": "DeviceName"
+    }
+  },
+  "utilities": {
+    "database": "ExampleUtilities",
+    "schema": "dbo",
+    "object": "ApprovedUtilityView",
+    "columns": {
+      "record_id": "EventId",
+      "event_time": "ObservedAt",
+      "utility": "UtilityName",
+      "user": "UserName",
+      "device": "DeviceName"
+    }
+  }
+}

@@ -33,4 +33,19 @@ git clone https://github.com/asnik2002/DashSpec.git "N:\ПО\II\DashSpec"
 
 `python tools/check_repo.py` проверяет уже отслеживаемые файлы; `python tools/check_repo.py --staged` — содержимое индекса перед коммитом. Сначала `git add` только нужных файлов, затем проверка, затем коммит. Запуск проверки вручную пока не является серверной блокировкой.
 
-**Текущий статус:** ТЗ и карточки размещены. Программный код, SQL-миграции и интеграционные контракты ещё предстоит разработать.
+**Текущий статус кандидата:** T00–T02 начаты, черновые контракты и тестовый фундамент; SQL-миграции и реальные интеграции не выполнены, Release Gate BLOCKED. См. [HANDOFF](docs/HANDOFF.md).
+
+## Проверка фундамента (кандидат)
+
+Python 3.12 и утверждённая dev-зависимость requirements-dev.txt: `python -m unittest discover -s tests -v`. Контракты не заморожены; fixture-режим не разрешён для production.
+
+Офлайн-проверка запуска, не сервер: Linux `PYTHONPATH=src python -m dashspec --profile test`; Windows CMD: `set PYTHONPATH=src`, затем `python -m dashspec --profile test`. Production запрещён.
+
+Проект схемы SQL Server: [sql/README.md](sql/README.md), `python tools/sql_migration_plan.py` (offline dry plan, SQL не исполняется). Источники и уточнённые поля: [ADR-002](docs/decisions/ADR-002.md).
+
+## Автономный установочный комплект ОПЭ (кандидат)
+
+[Инструкция](deployment/INSTALL_RU.md) · [Подготовка двух SQL Server источников](docs/PILOT_READINESS_RU.md). Собрать из зафиксированного дерева Git: `python tools/build_pilot_kit.py --output artifacts/DashSpec_OPE_candidate.zip` (каталог artifacts предварительно создать). Проверка воспроизводимости, установки и запуска: `python tools/pilot_kit_smoke.py`. Архивы не коммитить. Сервер демонстрации не активирует подключение к SQL; G0–G5 BLOCKED.
+
+## Техническая документация ОПЭ
+[Комплект Word (.doc): ТЗ, технический проект и ИБ, эксплуатация, ПМИ](docs/technical/README.md). Проект по структуре ГОСТ/ЕСПД для согласования; промышленный допуск не выдан.
